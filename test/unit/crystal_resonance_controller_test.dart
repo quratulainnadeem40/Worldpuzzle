@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:world_puzzle_game/features/puzzles/crystal/crystal_resonance_controller.dart';
-import 'package:world_puzzle_game/features/worlds/domain/world_level_models.dart';
+import 'package:world_puzzle/features/puzzles/core/puzzle_controller.dart';
+import 'package:world_puzzle/features/worlds/domain/world_level_model.dart';
+
 
 void main() {
   test('CrystalResonanceController solves valid sequence and resets on wrong tap', () {

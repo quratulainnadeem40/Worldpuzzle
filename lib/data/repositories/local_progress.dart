@@ -4,7 +4,6 @@ import 'package:world_puzzle/core/errors/puzzle_contracts.dart';
 import '../../core/constants/storage_keys.dart';
 import '../../core/services/hive_storage_service.dart';
 
-
 class LevelRecord {
   final String levelId;
   final String worldId;
@@ -206,7 +205,8 @@ class LocalProgressRepository {
             );
           }
         } else {
-          final nextMeta = allLevels.where((e) => e.levelId == nextLevelId).firstOrNull;
+          final nextMeta =
+              allLevels.where((e) => e.levelId == nextLevelId).firstOrNull;
           if (nextMeta != null) {
             await levelBox.put(
               nextKey,
@@ -238,7 +238,7 @@ class LocalProgressRepository {
         });
       }
 
-      return loadSnapshot(playerId: playerId, allLevels: allLevels);
+      return await loadSnapshot(playerId: playerId, allLevels: allLevels);
     } catch (e) {
       throw LocalStorageFailure(
         'Failed to save level completion: $e',

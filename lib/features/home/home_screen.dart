@@ -21,6 +21,13 @@ class HomeScreen extends ConsumerWidget {
       appBar: AppBar(
         backgroundColor: AppColors.secondaryNavy,
         title: const Text('WorldPuzzle Hub'),
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.settings),
+            tooltip: 'Settings',
+            onPressed: () => context.go(AppRoutes.settings),
+          ),
+        ],
       ),
       body: SafeArea(
         child: profileAsync.when(
@@ -46,92 +53,112 @@ class HomeScreen extends ConsumerWidget {
               }
             }
 
-            return Padding(
+            return ListView(
               padding: const EdgeInsets.all(AppSpacing.lg),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Card(
-                    child: Padding(
-                      padding: const EdgeInsets.all(AppSpacing.md),
-                      child: Row(
-                        children: [
-                          const CircleAvatar(
-                            radius: 24,
-                            backgroundColor: AppColors.mysticPurple,
-                            child: Icon(
-                              Icons.person,
-                              color: AppColors.cloudWhite,
-                            ),
+              children: [
+                Card(
+                  child: Padding(
+                    padding: const EdgeInsets.all(AppSpacing.md),
+                    child: Row(
+                      children: [
+                        const CircleAvatar(
+                          radius: 24,
+                          backgroundColor: AppColors.mysticPurple,
+                          child: Icon(
+                            Icons.person,
+                            color: AppColors.cloudWhite,
                           ),
-                          const SizedBox(width: AppSpacing.md),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  name,
-                                  style: const TextStyle(
-                                    fontSize: 18,
-                                    fontWeight: FontWeight.w700,
-                                  ),
+                        ),
+                        const SizedBox(width: AppSpacing.md),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                name,
+                                style: const TextStyle(
+                                  fontSize: 18,
+                                  fontWeight: FontWeight.w700,
                                 ),
-                                Text(
-                                  'Lv. $playerLevel • $totalXp XP • $crystals Crystals',
-                                  style: const TextStyle(
-                                    color: AppColors.royalGold,
-                                    fontSize: 13,
-                                    fontWeight: FontWeight.w600,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: AppSpacing.md),
-                  Card(
-                    child: Padding(
-                      padding: const EdgeInsets.all(AppSpacing.md),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          const Text(
-                            'Crystal Haven (World 01)',
-                            style: TextStyle(
-                              fontSize: 17,
-                              fontWeight: FontWeight.w700,
-                              color: AppColors.crystalCyan,
-                            ),
-                          ),
-                          const SizedBox(height: AppSpacing.xs),
-                          Text(
-                            'Next: Level ${nextLevel.number} — ${nextLevel.title}',
-                            style: const TextStyle(color: AppColors.mutedBlue),
-                          ),
-                          const SizedBox(height: AppSpacing.md),
-                          SizedBox(
-                            width: double.infinity,
-                            child: ElevatedButton(
-                              onPressed: () => context.go(
-                                '${AppRoutes.gameplay}/${nextLevel.levelId}',
                               ),
-                              child: const Text('Continue Playing'),
-                            ),
+                              Text(
+                                'Lv. $playerLevel • $totalXp XP • $crystals Crystals',
+                                style: const TextStyle(
+                                  color: AppColors.royalGold,
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ],
                           ),
-                        ],
-                      ),
+                        ),
+                      ],
                     ),
                   ),
-                  const SizedBox(height: AppSpacing.sm),
-                  OutlinedButton(
-                    onPressed: () => context.go(AppRoutes.worlds),
-                    child: const Text('Explore Worlds & Level Map'),
+                ),
+                const SizedBox(height: AppSpacing.md),
+                Card(
+                  child: Padding(
+                    padding: const EdgeInsets.all(AppSpacing.md),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Text(
+                          'Crystal Haven (World 01)',
+                          style: TextStyle(
+                            fontSize: 17,
+                            fontWeight: FontWeight.w700,
+                            color: AppColors.crystalCyan,
+                          ),
+                        ),
+                        const SizedBox(height: AppSpacing.xs),
+                        Text(
+                          'Next: Level ${nextLevel.number} — ${nextLevel.title}',
+                          style: const TextStyle(color: AppColors.mutedBlue),
+                        ),
+                        const SizedBox(height: AppSpacing.md),
+                        SizedBox(
+                          width: double.infinity,
+                          child: ElevatedButton(
+                            onPressed: () => context.go(
+                              '${AppRoutes.gameplay}/${nextLevel.levelId}',
+                            ),
+                            child: const Text('Continue Playing'),
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
-                ],
-              ),
+                ),
+                const SizedBox(height: AppSpacing.sm),
+                OutlinedButton(
+                  onPressed: () => context.go(AppRoutes.worlds),
+                  child: const Text('Explore Worlds & Level Map'),
+                ),
+                const SizedBox(height: AppSpacing.sm),
+                OutlinedButton(
+                  onPressed: () => context.go(AppRoutes.daily),
+                  child: const Text('Daily Puzzle'),
+                ),
+                const SizedBox(height: AppSpacing.sm),
+                Row(
+                  children: [
+                    Expanded(
+                      child: OutlinedButton(
+                        onPressed: () => context.go(AppRoutes.achievements),
+                        child: const Text('Achievements'),
+                      ),
+                    ),
+                    const SizedBox(width: AppSpacing.sm),
+                    Expanded(
+                      child: OutlinedButton(
+                        onPressed: () => context.go(AppRoutes.inventory),
+                        child: const Text('Inventory'),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
             );
           },
         ),
