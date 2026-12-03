@@ -1,0 +1,39 @@
+{
+  "worldId": "world_01_crystal_haven",
+  "worldName": "Crystal Haven",
+  "levels": [
+    {
+      "levelId": "ch_01",
+      "number": 1,
+      "title": "First Chime",
+      "objective": "Watch the crystal sequence and tap the glowing crystals in order.",
+      "mechanic": "crystal_resonance",
+      "crystalCount": 4,
+      "sequence": [0, 2],
+      "baseXp": 50,
+      "parMoves": 2
+    },
+    {
+      "levelId": "ch_02",
+      "number": 2,
+      "title": "Twin Resonance",
+      "objective": "Repeat the three-crystal harmonic pattern without missteps.",
+      "mechanic": "crystal_resonance",
+      "crystalCount": 4,
+      "sequence": [1, 3, 0],
+      "baseXp": 75,
+      "parMoves": 3
+    },
+    {
+      "levelId": "ch_03",
+      "number": 3,
+      "title": "Haven Gate",
+      "objective": "Align four crystals to open the sanctuary seal.",
+      "mechanic": "crystal_resonance",
+      "crystalCount": 5,
+      "sequence": [2, 0, 4, 1],
+      "baseXp": 100,
+      "parMoves": 4
+    }
+  ]
+}
