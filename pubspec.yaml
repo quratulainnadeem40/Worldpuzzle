@@ -1,19 +1,15 @@
 name: world_puzzle
-description: "WorldPuzzle - Offline-first 2.5D puzzle-adventure game in Flutter and Flame."
+description: WorldPuzzle - Flutter Splash, Home Hub, Galaxy Map, Planets & Puzzles
 publish_to: "none"
-version: 0.1.0+1
+version: 1.0.0+1
 
 environment:
-  sdk: ">=3.4.0 <4.0.0"
+  sdk: ">=3.3.0 <4.0.0"
 
 dependencies:
   flutter:
     sdk: flutter
-  flame: ^1.21.0
-  go_router: ^14.6.2
-  flutter_riverpod: ^2.6.1
-  hive_flutter: ^1.1.0
-  google_fonts: ^6.2.1
+  shared_preferences: ^2.3.3
 
 dev_dependencies:
   flutter_test:
@@ -22,14 +18,3 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
-  assets:
-    - assets/data/
-    - assets/data/levels/
-    - assets/images/logo/
-    - assets/images/worlds/
-    - assets/images/characters/
-    - assets/images/puzzles/
-    - assets/images/ui/
-    - assets/audio/music/
-    - assets/audio/sfx/
-    - assets/fonts/
