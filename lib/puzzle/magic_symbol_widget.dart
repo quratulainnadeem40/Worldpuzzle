@@ -1,0 +1,122 @@
+import 'package:flutter/material.dart';
+import 'package:world_puzzle/core/theme.dart';
+import 'package:world_puzzle/service/feedback_service.dart';
+
+
+class MagicSymbolsWidget extends StatefulWidget {
+  final int stage;
+  final int hintTrigger;
+  final VoidCallback onSolved;
+
+  const MagicSymbolsWidget({
+    super.key,
+    required this.stage,
+    required this.hintTrigger,
+    required this.onSolved,
+  });
+
+  @override
+  State<MagicSymbolsWidget> createState() => _MagicSymbolsWidgetState();
+}
+
+class _MagicSymbolsWidgetState extends State<MagicSymbolsWidget> {
+  final List<_RuneItem> _runes = const [
+    _RuneItem('Star', Icons.star_rounded, Color(0xFFFACC15)),
+    _RuneItem('Heart', Icons.favorite_rounded, Color(0xFFEC4899)),
+    _RuneItem('Moon', Icons.nightlight_round, Color(0xFFFDE047)),
+    _RuneItem('Diamond', Icons.diamond_rounded, Color(0xFFC084FC)),
+  ];
+
+  final List<int> _targetOrder = [0, 1, 2, 3];
+  final List<int> _entered = [];
+  int _flashingIdx = -1;
+
+  @override
+  void initState() {
+    super.initState();
+    _playDemo();
+  }
+
+  Future<void> _playDemo() async {
+    for (int i in _targetOrder) {
+      if (!mounted) return;
+      await Future.delayed(const Duration(milliseconds: 350));
+      setState(() => _flashingIdx = i);
+      await Future.delayed(const Duration(milliseconds: 350));
+      if (!mounted) return;
+      setState(() => _flashingIdx = -1);
+    }
+  }
+
+  @override
+  void didUpdateWidget(covariant MagicSymbolsWidget oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.hintTrigger != oldWidget.hintTrigger) {
+      _playDemo();
+    }
+  }
+
+  void _tapRune(int idx) {
+    final expected = _targetOrder[_entered.length];
+    if (idx == expected) {
+      FeedbackService.tap();
+      setState(() => _entered.add(idx));
+      if (_entered.length == _targetOrder.length) {
+        widget.onSolved();
+      }
+    } else {
+      FeedbackService.error();
+      setState(() => _entered.clear());
+      _playDemo();
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        Text(
+          'Repeat the Castle Sequence (${_entered.length}/4)',
+          style: const TextStyle(
+              fontWeight: FontWeight.w800, color: Color(0xFFF5D0FE)),
+        ),
+        const SizedBox(height: 16),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: List.generate(4, (i) {
+            final r = _runes[i];
+            final lit = _flashingIdx == i || _entered.contains(i);
+            return GestureDetector(
+              onTap: () => _tapRune(i),
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 180),
+                width: 68,
+                height: 74,
+                margin: const EdgeInsets.symmetric(horizontal: 6),
+                decoration: BoxDecoration(
+                  color: lit
+                      ? r.color.withValues(alpha: 0.35)
+                      : const Color(0xFF3B0764),
+                  borderRadius: BorderRadius.circular(18),
+                  border: Border.all(
+                    color: lit ? AppColors.royalGold : const Color(0xFFD946EF),
+                    width: lit ? 3 : 2,
+                  ),
+                ),
+                child: Icon(r.icon, color: r.color, size: 38),
+              ),
+            );
+          }),
+        ),
+      ],
+    );
+  }
+}
+
+class _RuneItem {
+  final String name;
+  final IconData icon;
+  final Color color;
+  const _RuneItem(this.name, this.icon, this.color);
+}
