@@ -13,7 +13,6 @@ import 'package:world_puzzle/service/feedback_service.dart';
 import 'package:world_puzzle/service/storage_service.dart';
 import 'package:world_puzzle/widgets/arcade_button.dart';
 
-
 class GameplayScreen extends StatefulWidget {
   final PlanetConfig planet;
   final int stage;
@@ -33,14 +32,14 @@ class _GameplayScreenState extends State<GameplayScreen> {
   int _hintTrigger = 0;
   bool _solved = false;
 
-  void _handleSolved() async {
+  Future<void> _handleSolved() async {
     if (_solved) return;
     setState(() => _solved = true);
     await FeedbackService.success();
     await GameState.instance.recordStageWin(widget.planet.id, widget.stage, 3);
   }
 
-  void _triggerHint() async {
+  Future<void> _triggerHint() async {
     final ok = await GameState.instance.useHint();
     if (!ok && mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -52,6 +51,7 @@ class _GameplayScreenState extends State<GameplayScreen> {
   }
 
   void _triggerReset() {
+    FeedbackService.tap();
     setState(() {
       _solved = false;
       _resetSeed++;
@@ -60,6 +60,7 @@ class _GameplayScreenState extends State<GameplayScreen> {
 
   void _goNext() {
     if (!_solved) {
+      FeedbackService.error();
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text('Solve the current puzzle first to unlock Next!'),
@@ -68,11 +69,14 @@ class _GameplayScreenState extends State<GameplayScreen> {
       );
       return;
     }
+    FeedbackService.tap();
     if (widget.stage < 8) {
       Navigator.of(context).pushReplacement(
         MaterialPageRoute(
-          builder: (_) =>
-              GameplayScreen(planet: widget.planet, stage: widget.stage + 1),
+          builder: (_) => GameplayScreen(
+            planet: widget.planet,
+            stage: widget.stage + 1,
+          ),
         ),
       );
     } else {
@@ -144,6 +148,11 @@ class _GameplayScreenState extends State<GameplayScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final primaryColor = widget.planet.gradientColors.first;
+    final secondaryColor = widget.planet.gradientColors.length > 1
+        ? widget.planet.gradientColors[1]
+        : primaryColor;
+
     return Scaffold(
       body: Container(
         decoration: BoxDecoration(
@@ -151,262 +160,363 @@ class _GameplayScreenState extends State<GameplayScreen> {
             center: Alignment.center,
             radius: 1.2,
             colors: [
-              widget.planet.gradientColors[1].withValues(alpha: 0.55),
+              secondaryColor.withValues(alpha: 0.55),
               AppColors.midnightNavy,
             ],
           ),
         ),
         child: SafeArea(
-          child: Center(
-            child: Container(
-              margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                  colors: [
-                    widget.planet.gradientColors[0].withValues(alpha: 0.25),
-                    AppColors.secondaryNavy.withValues(alpha: 0.95),
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              final isCompact = constraints.maxWidth < 520;
+
+              return Container(
+                margin: EdgeInsets.symmetric(
+                  horizontal: isCompact ? 8 : 16,
+                  vertical: isCompact ? 6 : 8,
+                ),
+                padding: EdgeInsets.all(isCompact ? 9 : 12),
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: [
+                      primaryColor.withValues(alpha: 0.25),
+                      AppColors.secondaryNavy.withValues(alpha: 0.95),
+                    ],
+                  ),
+                  borderRadius: BorderRadius.circular(24),
+                  border: Border.all(color: primaryColor, width: 3),
+                  boxShadow: [
+                    BoxShadow(
+                      color: widget.planet.glowColor.withValues(alpha: 0.35),
+                      blurRadius: 20,
+                    ),
                   ],
                 ),
-                borderRadius: BorderRadius.circular(24),
-                border: Border.all(
-                    color: widget.planet.gradientColors[0], width: 3),
-                boxShadow: [
-                  BoxShadow(
-                    color: widget.planet.glowColor.withValues(alpha: 0.35),
-                    blurRadius: 20,
-                  )
-                ],
-              ),
-              child: Column(
-                children: [
-                  // TOP CARD HEADER: Back | Planet Emblem + Name + Level X ★★★ | Hint Badge
-                  Row(
-                    children: [
-                      ArcadeButton(
-                        padding: const EdgeInsets.all(8),
-                        borderRadius: 14,
-                        onTap: () => Navigator.of(context).pop(),
-                        child: const Icon(Icons.arrow_back_rounded, size: 18),
-                      ),
-                      const SizedBox(width: 10),
-                      CircleAvatar(
-                        radius: 18,
-                        backgroundColor: widget.planet.gradientColors[1],
-                        child: Icon(widget.planet.emblem,
-                            color: Colors.white, size: 20),
-                      ),
-                      const SizedBox(width: 10),
-                      Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            '${widget.planet.name} Planet',
-                            style: const TextStyle(
-                                fontSize: 16, fontWeight: FontWeight.w900),
+                child: Column(
+                  children: [
+                    // TOP CARD HEADER
+                    Row(
+                      children: [
+                        ArcadeButton(
+                          padding: const EdgeInsets.all(7),
+                          borderRadius: 14,
+                          onTap: () => Navigator.of(context).pop(),
+                          child: const Icon(Icons.arrow_back_rounded, size: 18),
+                        ),
+                        const SizedBox(width: 8),
+                        CircleAvatar(
+                          radius: isCompact ? 15 : 18,
+                          backgroundColor: secondaryColor,
+                          child: Icon(
+                            widget.planet.emblem,
+                            color: Colors.white,
+                            size: isCompact ? 17 : 20,
                           ),
-                          Row(
+                        ),
+                        const SizedBox(width: 8),
+                        Flexible(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            mainAxisSize: MainAxisSize.min,
                             children: [
                               Text(
-                                'Level ${widget.stage}  ',
-                                style: const TextStyle(
-                                    fontSize: 12,
-                                    fontWeight: FontWeight.w700,
-                                    color: AppColors.cloudWhite),
-                              ),
-                              ...List.generate(
-                                3,
-                                (i) => Icon(
-                                  Icons.star_rounded,
-                                  size: 16,
-                                  color: _solved
-                                      ? AppColors.royalGold
-                                      : AppColors.royalGold.withValues(alpha: 0.4),
+                                '${widget.planet.name} Planet',
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontSize: isCompact ? 13 : 16,
+                                  fontWeight: FontWeight.w900,
                                 ),
+                              ),
+                              Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Text(
+                                    'Level ${widget.stage} ',
+                                    style: const TextStyle(
+                                      fontSize: 11,
+                                      fontWeight: FontWeight.w700,
+                                      color: AppColors.cloudWhite,
+                                    ),
+                                  ),
+                                  ...List.generate(
+                                    3,
+                                    (i) => Icon(
+                                      Icons.star_rounded,
+                                      size: 15,
+                                      color: _solved
+                                          ? AppColors.royalGold
+                                          : AppColors.royalGold
+                                              .withValues(alpha: 0.38),
+                                    ),
+                                  ),
+                                ],
                               ),
                             ],
                           ),
-                        ],
-                      ),
-                      const Spacer(),
-                      AnimatedBuilder(
-                        animation: GameState.instance,
-                        builder: (_, __) => Container(
-                          padding: const EdgeInsets.symmetric(
-                              horizontal: 10, vertical: 5),
-                          decoration: BoxDecoration(
-                            color: Colors.black45,
-                            borderRadius: BorderRadius.circular(14),
-                            border: Border.all(color: AppColors.royalGold),
-                          ),
-                          child: Text(
-                            '💡 ${GameState.instance.hints}   🪙 ${GameState.instance.coins}',
-                            style: const TextStyle(
-                                fontSize: 12, fontWeight: FontWeight.w800),
+                        ),
+                        const SizedBox(width: 6),
+                        FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: AnimatedBuilder(
+                            animation: GameState.instance,
+                            builder: (_, __) => Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 9,
+                                vertical: 5,
+                              ),
+                              decoration: BoxDecoration(
+                                color: Colors.black45,
+                                borderRadius: BorderRadius.circular(14),
+                                border: Border.all(color: AppColors.royalGold),
+                              ),
+                              child: Text(
+                                '💡 ${GameState.instance.hints}   🪙 ${GameState.instance.coins}',
+                                style: const TextStyle(
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w800,
+                                ),
+                              ),
+                            ),
                           ),
                         ),
-                      ),
-                    ],
-                  ),
+                      ],
+                    ),
 
-                  const SizedBox(height: 8),
+                    const SizedBox(height: 8),
 
-                  // PUZZLE STAGE AREA
-                  Expanded(
-                    child: Stack(
-                      alignment: Alignment.center,
-                      children: [
-                        _buildPuzzleBody(),
-                        if (_solved)
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                                horizontal: 24, vertical: 16),
-                            decoration: BoxDecoration(
-                              color: const Color(0xFF0B1026).withValues(alpha: 0.92),
-                              borderRadius: BorderRadius.circular(22),
-                              border: Border.all(
-                                  color: AppColors.royalGold, width: 2.5),
-                            ),
-                            child: Column(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                const Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    Icon(Icons.star_rounded,
-                                        color: AppColors.royalGold, size: 34),
-                                    Icon(Icons.star_rounded,
-                                        color: AppColors.royalGold, size: 42),
-                                    Icon(Icons.star_rounded,
-                                        color: AppColors.royalGold, size: 34),
-                                  ],
-                                ),
-                                const SizedBox(height: 6),
-                                const Text(
-                                  'STAGE CLEARED!',
-                                  style: TextStyle(
-                                    fontSize: 22,
-                                    fontWeight: FontWeight.w900,
-                                    color: AppColors.success,
+                    // PUZZLE STAGE AREA
+                    Expanded(
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(18),
+                        child: Stack(
+                          alignment: Alignment.center,
+                          children: [
+                            Positioned.fill(
+                              child: Center(
+                                child: FittedBox(
+                                  fit: BoxFit.scaleDown,
+                                  child: SizedBox(
+                                    width: isCompact ? 340 : 480,
+                                    height: isCompact ? 230 : 270,
+                                    child: _buildPuzzleBody(),
                                   ),
                                 ),
-                                const Text(
-                                  '+120 Coins  •  +10 Gems',
-                                  style: TextStyle(
+                              ),
+                            ),
+                            if (_solved)
+                              SingleChildScrollView(
+                                padding: const EdgeInsets.all(12),
+                                child: Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 20,
+                                    vertical: 14,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: const Color(0xFF0B1026)
+                                        .withValues(alpha: 0.94),
+                                    borderRadius: BorderRadius.circular(22),
+                                    border: Border.all(
                                       color: AppColors.royalGold,
-                                      fontWeight: FontWeight.w700),
+                                      width: 2.5,
+                                    ),
+                                  ),
+                                  child: Column(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      const Row(
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          Icon(
+                                            Icons.star_rounded,
+                                            color: AppColors.royalGold,
+                                            size: 30,
+                                          ),
+                                          Icon(
+                                            Icons.star_rounded,
+                                            color: AppColors.royalGold,
+                                            size: 38,
+                                          ),
+                                          Icon(
+                                            Icons.star_rounded,
+                                            color: AppColors.royalGold,
+                                            size: 30,
+                                          ),
+                                        ],
+                                      ),
+                                      const SizedBox(height: 4),
+                                      const Text(
+                                        'STAGE CLEARED!',
+                                        textAlign: TextAlign.center,
+                                        style: TextStyle(
+                                          fontSize: 20,
+                                          fontWeight: FontWeight.w900,
+                                          color: AppColors.success,
+                                        ),
+                                      ),
+                                      const Text(
+                                        '+120 Coins  •  +10 Gems',
+                                        style: TextStyle(
+                                          color: AppColors.royalGold,
+                                          fontWeight: FontWeight.w700,
+                                        ),
+                                      ),
+                                      const SizedBox(height: 10),
+                                      ArcadeButton(
+                                        gradient: const [
+                                          AppColors.playGreenTop,
+                                          AppColors.playGreenBot,
+                                        ],
+                                        borderColor: Colors.white,
+                                        onTap: _goNext,
+                                        child: Text(
+                                          widget.stage < 8
+                                              ? 'Next Level ▶'
+                                              : 'Back to Planet Map',
+                                          style: const TextStyle(
+                                            fontSize: 15,
+                                            fontWeight: FontWeight.w900,
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
                                 ),
-                                const SizedBox(height: 12),
-                                ArcadeButton(
-                                  gradient: const [
-                                    AppColors.playGreenTop,
-                                    AppColors.playGreenBot,
-                                  ],
-                                  borderColor: Colors.white,
-                                  onTap: _goNext,
-                                  child: Text(
-                                    widget.stage < 8
-                                        ? 'Next Level ▶'
-                                        : 'Back to Planet Map',
-                                    style: const TextStyle(
-                                        fontSize: 16,
-                                        fontWeight: FontWeight.w900),
+                              ),
+                          ],
+                        ),
+                      ),
+                    ),
+
+                    const SizedBox(height: 6),
+
+                    // WOODEN OBJECTIVE BANNER
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 4,
+                      ),
+                      decoration: BoxDecoration(
+                        gradient: const LinearGradient(
+                          colors: [AppColors.woodLight, AppColors.woodDark],
+                        ),
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(
+                          color: AppColors.royalGold,
+                          width: 1.5,
+                        ),
+                      ),
+                      child: Text(
+                        widget.planet.subtitle,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w900,
+                          color: Color(0xFFFEF08A),
+                        ),
+                      ),
+                    ),
+
+                    const SizedBox(height: 6),
+
+                    // HINT / RESET / NEXT CONTROLS
+                    FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          ArcadeButton(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 14,
+                              vertical: 6,
+                            ),
+                            onTap: _triggerHint,
+                            child: const Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(
+                                  Icons.lightbulb_rounded,
+                                  color: AppColors.royalGold,
+                                  size: 18,
+                                ),
+                                SizedBox(width: 4),
+                                Text(
+                                  'Hint',
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w800,
                                   ),
                                 ),
                               ],
                             ),
                           ),
-                      ],
+                          const SizedBox(width: 12),
+                          ArcadeButton(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 14,
+                              vertical: 6,
+                            ),
+                            onTap: _triggerReset,
+                            child: const Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(
+                                  Icons.refresh_rounded,
+                                  color: Color(0xFF38BDF8),
+                                  size: 18,
+                                ),
+                                SizedBox(width: 4),
+                                Text(
+                                  'Reset',
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w800,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(width: 12),
+                          ArcadeButton(
+                            gradient: _solved
+                                ? const [
+                                    AppColors.playGreenTop,
+                                    AppColors.playGreenBot,
+                                  ]
+                                : const [Color(0xFF2B6CB0), Color(0xFF132D63)],
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 14,
+                              vertical: 6,
+                            ),
+                            onTap: _goNext,
+                            child: const Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(
+                                  Icons.arrow_forward_rounded,
+                                  color: AppColors.royalGold,
+                                  size: 18,
+                                ),
+                                SizedBox(width: 4),
+                                Text(
+                                  'Next',
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w800,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
-                  ),
-
-                  const SizedBox(height: 8),
-
-                  // WOODEN OBJECTIVE BANNER + HINT / RESET / NEXT CONTROLS (Exact Mockup Match)
-                  Container(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-                    decoration: BoxDecoration(
-                      gradient: const LinearGradient(
-                        colors: [AppColors.woodLight, AppColors.woodDark],
-                      ),
-                      borderRadius: BorderRadius.circular(12),
-                      border:
-                          Border.all(color: AppColors.royalGold, width: 1.5),
-                    ),
-                    child: Text(
-                      widget.planet.subtitle,
-                      style: const TextStyle(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w900,
-                        color: Color(0xFFFEF08A),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 6),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      ArcadeButton(
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 14, vertical: 6),
-                        onTap: _triggerHint,
-                        child: const Row(
-                          children: [
-                            Icon(Icons.lightbulb_rounded,
-                                color: AppColors.royalGold, size: 18),
-                            SizedBox(width: 4),
-                            Text('Hint',
-                                style: TextStyle(
-                                    fontSize: 12, fontWeight: FontWeight.w800)),
-                          ],
-                        ),
-                      ),
-                      const SizedBox(width: 14),
-                      ArcadeButton(
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 14, vertical: 6),
-                        onTap: _triggerReset,
-                        child: const Row(
-                          children: [
-                            Icon(Icons.refresh_rounded,
-                                color: Color(0xFF38BDF8), size: 18),
-                            SizedBox(width: 4),
-                            Text('Reset',
-                                style: TextStyle(
-                                    fontSize: 12, fontWeight: FontWeight.w800)),
-                          ],
-                        ),
-                      ),
-                      const SizedBox(width: 14),
-                      ArcadeButton(
-                        gradient: _solved
-                            ? const [
-                                AppColors.playGreenTop,
-                                AppColors.playGreenBot
-                              ]
-                            : const [Color(0xFF2B6CB0), Color(0xFF132D63)],
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 14, vertical: 6),
-                        onTap: _goNext,
-                        child: const Row(
-                          children: [
-                            Icon(Icons.arrow_forward_rounded,
-                                color: AppColors.royalGold, size: 18),
-                            SizedBox(width: 4),
-                            Text('Next',
-                                style: TextStyle(
-                                    fontSize: 12, fontWeight: FontWeight.w800)),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-                ],
-              ),
-            ),
+                  ],
+                ),
+              );
+            },
           ),
         ),
       ),
