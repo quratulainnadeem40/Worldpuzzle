@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:world_puzzle/model/game_model.dart' show kAchievements;
 import 'feedback_service.dart';
 
 class GameState extends ChangeNotifier {
@@ -86,6 +87,27 @@ class GameState extends ChangeNotifier {
 
   int get totalStars => stageStars.values.fold(0, (a, b) => a + b);
 
+  /// Returns the live progress value used by an achievement.
+  int achievementProgress(String id) {
+    switch (id) {
+      case 'first_star':
+      case 'five_stars':
+        return totalStars;
+      case 'earth_master':
+        return getPlanetCompletedStages(1);
+      case 'rich_astronaut':
+        return coins;
+      default:
+        return 0;
+    }
+  }
+
+  bool isAchievementUnlocked(String id) {
+    final achievement = kAchievements.where((item) => item.id == id);
+    if (achievement.isEmpty) return false;
+    return achievementProgress(id) >= achievement.first.target;
+  }
+
   int get unclaimedRewardsCount {
     int count = dailyClaimedToday ? 0 : 1;
     if (totalStars >= 1 && !claimedAchievements.contains('first_star')) count++;
@@ -157,20 +179,32 @@ class GameState extends ChangeNotifier {
     }
   }
 
-  Future<void> claimDailyBonus() async {
-    if (dailyClaimedToday) return;
+  Future<bool> claimDailyBonus() async {
+    if (dailyClaimedToday) return false;
+
+    // Set the claim flag before changing balances so repeated taps cannot
+    // award the same daily gift twice while persistence is in progress.
+    dailyClaimedToday = true;
     coins += 200 * dailyStreakDay;
     gems += 15;
-    dailyClaimedToday = true;
     if (dailyStreakDay < 7) dailyStreakDay++;
     await _save();
+    return true;
   }
 
-  Future<void> claimAchievement(String id, int reward) async {
-    if (claimedAchievements.contains(id)) return;
+  Future<bool> claimAchievement(String id) async {
+    // Validate the ID, unlock requirement and canonical reward in the model.
+    final matches = kAchievements.where((item) => item.id == id);
+    if (matches.isEmpty || claimedAchievements.contains(id)) return false;
+
+    final achievement = matches.first;
+    if (achievementProgress(id) < achievement.target) return false;
+
+    // Never trust a reward amount supplied by a UI callback.
     claimedAchievements.add(id);
-    coins += reward;
+    coins += achievement.rewardCoins;
     await _save();
+    return true;
   }
 
   Future<void> submitRating() async {

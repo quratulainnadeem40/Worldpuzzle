@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 import 'package:world_puzzle/core/theme.dart';
 import 'package:world_puzzle/model/hub_modal.dart';
@@ -203,12 +202,6 @@ class RewardsAndMoreScreen extends StatelessWidget {
                                       vertical: 12,
                                     ),
                                     borderRadius: 22,
-                                    gradient: const [
-                                      Color(0xFF091A4A),
-                                      Color(0xFF020622),
-                                    ],
-                                    shadowColor: const Color(0xFF020622),
-                                    borderColor: const Color(0xFF27DFFF),
                                     onTap: item.onTap,
                                     child: Column(
                                       mainAxisAlignment:
@@ -385,7 +378,6 @@ class DailyBonusModal extends StatefulWidget {
 
 class _DailyBonusModalState extends State<DailyBonusModal> {
   late final ScrollController _scrollController;
-  bool _claimedToday = false;
 
   static const double _cardWidth = 84;
   static const double _cardSpacing = 10;
@@ -413,6 +405,7 @@ class _DailyBonusModalState extends State<DailyBonusModal> {
         final state = GameState.instance;
         final currentDay = state.dailyStreakDay.clamp(1, 7);
         final todayCoins = currentDay * 200;
+        final claimedToday = state.dailyClaimedToday;
 
         return Dialog(
           backgroundColor: Colors.transparent,
@@ -525,17 +518,15 @@ class _DailyBonusModalState extends State<DailyBonusModal> {
                           final day = index + 1;
                           final coins = day * 200;
                           final isClaimed = day < currentDay ||
-                              (day == currentDay && _claimedToday);
+                              (day == currentDay && claimedToday);
                           final isCurrent =
-                              day == currentDay && !_claimedToday;
+                              day == currentDay && !claimedToday;
                           final isMegaDay = day == 7;
 
                           return GestureDetector(
                             onTap: isCurrent
-                                ? () {
-                                    state.coins += coins;
-                                    state.notifyListeners();
-                                    setState(() => _claimedToday = true);
+                                ? () async {
+                                    await state.claimDailyBonus();
                                   }
                                 : null,
                             child: Container(
@@ -658,23 +649,15 @@ class _DailyBonusModalState extends State<DailyBonusModal> {
                     vertical: 12,
                   ),
                   borderRadius: 16,
-                  gradient: const [
-                    Color(0xFF0753D7),
-                    Color(0xFF091A4A),
-                  ],
-                  shadowColor: const Color(0xFF020622),
-                  borderColor: const Color(0xFF27DFFF),
-                  onTap: () {
-                    if (!_claimedToday) {
-                      state.coins += todayCoins;
-                      state.notifyListeners();
-                      setState(() => _claimedToday = true);
+                  onTap: () async {
+                    if (!state.dailyClaimedToday) {
+                      await state.claimDailyBonus();
                     } else {
                       Navigator.of(context).pop();
                     }
                   },
                   child: Text(
-                    _claimedToday
+                    claimedToday
                         ? 'Come Back Tomorrow ✓'
                         : 'Claim Day $currentDay (+$todayCoins)',
                     maxLines: 1,
@@ -826,7 +809,7 @@ class ShopModal extends StatelessWidget {
                     color: const Color(0xFF020622).withValues(alpha: 0.85),
                     borderRadius: BorderRadius.circular(14),
                     border: Border.all(
-                      color: const Color(0xFF00CFFF).withValues(alpha: 0.65),
+                      color: const Color(0xFF27DFFF).withValues(alpha: 0.45),
                     ),
                   ),
                   child: Row(
@@ -871,15 +854,15 @@ class ShopModal extends StatelessWidget {
                       return Container(
                         padding: const EdgeInsets.all(12),
                         decoration: BoxDecoration(
-                          color: const Color(0xFF020622)
-                              .withValues(alpha: 0.85),
+                          color: const Color(0xFF06134A)
+                              .withValues(alpha: 0.92),
                           borderRadius: BorderRadius.circular(16),
                           border: Border.all(
                             color: entry.isEquippedOrDone
-                                ? const Color(0xFF37EFA0)
+                                ? const Color(0xFF27DFFF)
                                     .withValues(alpha: 0.65)
-                                : const Color(0xFF00CFFF)
-                                    .withValues(alpha: 0.45),
+                                : const Color(0xFF27DFFF)
+                                    .withValues(alpha: 0.25),
                             width: 1.2,
                           ),
                         ),
@@ -940,12 +923,6 @@ class ShopModal extends StatelessWidget {
                                 vertical: 8,
                               ),
                               borderRadius: 14,
-                              gradient: const [
-                                Color(0xFF0753D7),
-                                Color(0xFF091A4A),
-                              ],
-                              shadowColor: const Color(0xFF020622),
-                              borderColor: const Color(0xFF27DFFF),
                               onTap: entry.onAction,
                               child: Row(
                                 mainAxisSize: MainAxisSize.min,
@@ -1193,8 +1170,7 @@ class _ExplorerSuitsModalState extends State<ExplorerSuitsModal> {
                       ),
                       borderRadius: BorderRadius.circular(16),
                       border: Border.all(
-                        color: const Color(0xFFFFD52F)
-                            .withValues(alpha: 0.65),
+                        color: AppColors.royalGold.withValues(alpha: 0.65),
                         width: 1.4,
                       ),
                     ),
@@ -1245,14 +1221,14 @@ class _ExplorerSuitsModalState extends State<ExplorerSuitsModal> {
                       margin: const EdgeInsets.only(bottom: 10),
                       padding: const EdgeInsets.all(12),
                       decoration: BoxDecoration(
-                        color: const Color(0xFF020622)
-                            .withValues(alpha: 0.85),
+                        color: const Color(0xFF06134A)
+                            .withValues(alpha: 0.92),
                         borderRadius: BorderRadius.circular(16),
                         border: Border.all(
                           color: isEquipped
                               ? suit.accent
-                              : const Color(0xFF00CFFF)
-                                  .withValues(alpha: 0.45),
+                              : const Color(0xFF27DFFF)
+                                  .withValues(alpha: 0.3),
                           width: isEquipped ? 1.8 : 1.2,
                         ),
                       ),
@@ -1309,12 +1285,6 @@ class _ExplorerSuitsModalState extends State<ExplorerSuitsModal> {
                               vertical: 8,
                             ),
                             borderRadius: 14,
-                            gradient: const [
-                              Color(0xFF0753D7),
-                              Color(0xFF091A4A),
-                            ],
-                            shadowColor: const Color(0xFF020622),
-                            borderColor: const Color(0xFF27DFFF),
                             onTap: () {
                               if (isFreeOrOwned) {
                                 setState(() => _selectedSuitId = suit.id);

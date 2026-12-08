@@ -89,15 +89,8 @@ class AchievementsModal extends StatelessWidget {
             itemCount: kAchievements.length,
             itemBuilder: (_, idx) {
               final item = kAchievements[idx];
-              int current = 0;
-              if (item.id == 'first_star' || item.id == 'five_stars') {
-                current = state.totalStars;
-              } else if (item.id == 'earth_master') {
-                current = state.getPlanetCompletedStages(1);
-              } else if (item.id == 'rich_astronaut') {
-                current = state.coins;
-              }
-              final unlocked = current >= item.target;
+              final current = state.achievementProgress(item.id);
+              final unlocked = state.isAchievementUnlocked(item.id);
               final claimed = state.claimedAchievements.contains(item.id);
 
               return ListTile(
@@ -111,26 +104,37 @@ class AchievementsModal extends StatelessWidget {
                     style: const TextStyle(fontWeight: FontWeight.w800)),
                 subtitle: Text('${item.description} ($current/${item.target})'),
                 trailing: claimed
-                    ? const Text('Claimed ✓',
+                    ? const Text(
+                        'Claimed ✓',
                         style: TextStyle(
-                            color: AppColors.success,
-                            fontWeight: FontWeight.w800))
-                    : ArcadeButton(
-                        gradient: unlocked
-                            ? const [
-                                AppColors.playGreenTop,
-                                AppColors.playGreenBot
-                              ]
-                            : const [Colors.grey, Colors.blueGrey],
-                        onTap: () {
-                          if (unlocked) {
-                            state.claimAchievement(item.id, item.rewardCoins);
-                          }
-                        },
-                        child: Text('+${item.rewardCoins} 🪙',
-                            style: const TextStyle(
-                                fontSize: 12, fontWeight: FontWeight.w900)),
-                      ),
+                          color: AppColors.success,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      )
+                    : unlocked
+                        ? ArcadeButton(
+                            gradient: const [
+                              AppColors.playGreenTop,
+                              AppColors.playGreenBot,
+                            ],
+                            onTap: () async {
+                              await state.claimAchievement(item.id);
+                            },
+                            child: Text(
+                              'Claim +${item.rewardCoins} 🪙',
+                              style: const TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w900,
+                              ),
+                            ),
+                          )
+                        : const Text(
+                            'Locked 🔒',
+                            style: TextStyle(
+                              color: Colors.white54,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
               );
             },
           ),
