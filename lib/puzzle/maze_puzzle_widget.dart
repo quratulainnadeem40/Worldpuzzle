@@ -1,6 +1,10 @@
+
+import 'dart:collection';
+import 'dart:math';
+
 import 'package:flutter/material.dart';
 import 'package:world_puzzle/service/feedback_service.dart';
-import '../../widgets/arcade_button.dart';
+import 'package:world_puzzle/widgets/arcade_button.dart';
 
 class MazePuzzleWidget extends StatefulWidget {
   final int stage;
@@ -19,131 +23,509 @@ class MazePuzzleWidget extends StatefulWidget {
 }
 
 class _MazePuzzleWidgetState extends State<MazePuzzleWidget> {
-  // 0 = Ice Path, 1 = Snow Wall
-  final List<List<int>> _grid = const [
-    [0, 0, 1, 0, 0],
-    [1, 0, 1, 0, 1],
-    [0, 0, 0, 0, 0],
-    [0, 1, 1, 1, 0],
-    [0, 0, 0, 1, 0],
-  ];
+  late List<List<int>> _grid;
 
-  int _r = 0;
-  int _c = 0;
+  late int _playerRow;
+  late int _playerCol;
+  late int _goalRow;
+  late int _goalCol;
+
+  List<int>? _hintCell;
+  bool _completed = false;
+
+  int get _size => _grid.length;
+
+  @override
+  void initState() {
+    super.initState();
+    _setupMaze();
+  }
+
+  void _setupMaze() {
+    _grid = _createMaze(widget.stage);
+
+    if (widget.stage == 1) {
+      // Original Level 1 maze: intentionally preserved.
+      _playerRow = 0;
+      _playerCol = 0;
+      _goalRow = 4;
+      _goalCol = 4;
+    } else {
+      _playerRow = 0;
+      _playerCol = 1;
+      _goalRow = _grid.length - 1;
+      _goalCol = _grid.length - 2;
+    }
+
+    _hintCell = null;
+    _completed = false;
+  }
 
   @override
   void didUpdateWidget(covariant MazePuzzleWidget oldWidget) {
     super.didUpdateWidget(oldWidget);
+
     if (widget.hintTrigger != oldWidget.hintTrigger) {
-      setState(() {
-        _r = 4;
-        _c = 4;
-      });
-      widget.onSolved();
+      _showNextMoveHint();
     }
   }
 
-  void _move(int dr, int dc) {
-    final nr = _r + dr;
-    final nc = _c + dc;
-    if (nr < 0 || nr >= 5 || nc < 0 || nc >= 5 || _grid[nr][nc] == 1) {
+  // ---------------------------------------------------------------------------
+  // MAZE GENERATION
+  // ---------------------------------------------------------------------------
+
+  List<List<int>> _createMaze(int stage) {
+    if (stage == 1) {
+      return [
+        [0, 0, 1, 0, 0],
+        [1, 0, 1, 0, 1],
+        [0, 0, 0, 0, 0],
+        [0, 1, 1, 1, 0],
+        [0, 0, 0, 1, 0],
+      ];
+    }
+
+    // Larger mazes are introduced gradually.
+    final size = switch (stage) {
+      2 || 3 => 7,
+      4 || 5 => 9,
+      6 || 7 => 11,
+      _ => 13,
+    };
+
+    return _generatePerfectMaze(size, stage);
+  }
+
+  List<List<int>> _generatePerfectMaze(int size, int stage) {
+    // 1 = wall, 0 = walkable path.
+    final maze = List.generate(
+      size,
+      (_) => List<int>.filled(size, 1),
+    );
+
+    // A fixed seed makes each level's layout repeatable.
+    final random = Random(9281 + (stage * 7919));
+
+    final visited = List.generate(
+      size,
+      (_) => List<bool>.filled(size, false),
+    );
+
+    final stack = <List<int>>[];
+
+    // Carve the maze using randomized depth-first search.
+    const startRow = 1;
+    const startCol = 1;
+
+    maze[startRow][startCol] = 0;
+    visited[startRow][startCol] = true;
+    stack.add([startRow, startCol]);
+
+    const directions = [
+      [-2, 0],
+      [2, 0],
+      [0, -2],
+      [0, 2],
+    ];
+
+    while (stack.isNotEmpty) {
+      final current = stack.last;
+      final row = current[0];
+      final col = current[1];
+
+      final available = <List<int>>[];
+
+      for (final direction in directions) {
+        final nextRow = row + direction[0];
+        final nextCol = col + direction[1];
+
+        if (nextRow > 0 &&
+            nextRow < size - 1 &&
+            nextCol > 0 &&
+            nextCol < size - 1 &&
+            !visited[nextRow][nextCol]) {
+          available.add(direction);
+        }
+      }
+
+      if (available.isEmpty) {
+        stack.removeLast();
+        continue;
+      }
+
+      final direction = available[random.nextInt(available.length)];
+
+      final nextRow = row + direction[0];
+      final nextCol = col + direction[1];
+
+      final wallRow = row + (direction[0] ~/ 2);
+      final wallCol = col + (direction[1] ~/ 2);
+
+      // Open the wall between the current cell and next cell.
+      maze[wallRow][wallCol] = 0;
+      maze[nextRow][nextCol] = 0;
+
+      visited[nextRow][nextCol] = true;
+      stack.add([nextRow, nextCol]);
+    }
+
+    // Entrance and exit.
+    maze[0][1] = 0;
+    maze[size - 1][size - 2] = 0;
+
+    return maze;
+  }
+
+  // ---------------------------------------------------------------------------
+  // PLAYER MOVEMENT
+  // ---------------------------------------------------------------------------
+
+  void _move(int rowChange, int colChange) {
+    if (_completed) return;
+
+    final nextRow = _playerRow + rowChange;
+    final nextCol = _playerCol + colChange;
+
+    final outsideGrid = nextRow < 0 ||
+        nextRow >= _size ||
+        nextCol < 0 ||
+        nextCol >= _size;
+
+    if (outsideGrid || _grid[nextRow][nextCol] == 1) {
       FeedbackService.error();
       return;
     }
+
     FeedbackService.tap();
+
     setState(() {
-      _r = nr;
-      _c = nc;
+      _playerRow = nextRow;
+      _playerCol = nextCol;
+
+      // Remove the previous hint after a successful move.
+      _hintCell = null;
     });
-    if (_r == 4 && _c == 4) {
-      widget.onSolved();
+
+    if (_playerRow == _goalRow && _playerCol == _goalCol) {
+      _completeMaze();
     }
   }
 
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.center,
-      children: [
-        // 5x5 Ice Maze Grid
-        Container(
-          width: 190,
-          height: 190,
-          padding: const EdgeInsets.all(6),
-          decoration: BoxDecoration(
-            color: const Color(0xFF0C4A6E),
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: const Color(0xFF7DD3FC), width: 2.5),
-          ),
-          child: GridView.builder(
-            physics: const NeverScrollableScrollPhysics(),
-            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-              crossAxisCount: 5,
-              crossAxisSpacing: 3,
-              mainAxisSpacing: 3,
-            ),
-            itemCount: 25,
-            itemBuilder: (_, idx) {
-              final r = idx ~/ 5;
-              final c = idx % 5;
-              final isWall = _grid[r][c] == 1;
-              final isPlayer = r == _r && c == _c;
-              final isGoal = r == 4 && c == 4;
+  void _completeMaze() {
+    if (_completed) return;
 
-              return Container(
-                decoration: BoxDecoration(
-                  color: isWall
-                      ? const Color(0xFFBAE6FD)
-                      : const Color(0xFF0369A1),
-                  borderRadius: BorderRadius.circular(6),
-                ),
-                child: Center(
-                  child: isPlayer
-                      ? const Text('🐧', style: TextStyle(fontSize: 18))
-                      : isGoal
-                          ? const Icon(Icons.flag_rounded,
-                              color: Color(0xFFEF4444), size: 20)
-                          : null,
-                ),
-              );
-            },
-          ),
+    setState(() {
+      _completed = true;
+      _hintCell = null;
+    });
+
+    FeedbackService.success();
+    widget.onSolved();
+  }
+
+  // ---------------------------------------------------------------------------
+  // HINT SYSTEM
+  // ---------------------------------------------------------------------------
+
+  void _showNextMoveHint() {
+    if (_completed) return;
+
+    final nextMove = _findNextMove();
+
+    setState(() {
+      _hintCell = nextMove;
+    });
+  }
+
+  List<int>? _findNextMove() {
+    if (_playerRow == _goalRow && _playerCol == _goalCol) {
+      return null;
+    }
+
+    final visited = List.generate(
+      _size,
+      (_) => List<bool>.filled(_size, false),
+    );
+
+    final firstStep = List.generate(
+      _size,
+      (_) => List<List<int>?>.filled(_size, null),
+    );
+
+    final queue = Queue<List<int>>();
+
+    queue.add([_playerRow, _playerCol]);
+    visited[_playerRow][_playerCol] = true;
+
+    const directions = [
+      [-1, 0],
+      [1, 0],
+      [0, -1],
+      [0, 1],
+    ];
+
+    while (queue.isNotEmpty) {
+      final current = queue.removeFirst();
+
+      final row = current[0];
+      final col = current[1];
+
+      if (row == _goalRow && col == _goalCol) {
+        return firstStep[row][col];
+      }
+
+      for (final direction in directions) {
+        final nextRow = row + direction[0];
+        final nextCol = col + direction[1];
+
+        if (nextRow < 0 ||
+            nextRow >= _size ||
+            nextCol < 0 ||
+            nextCol >= _size) {
+          continue;
+        }
+
+        if (_grid[nextRow][nextCol] == 1 ||
+            visited[nextRow][nextCol]) {
+          continue;
+        }
+
+        visited[nextRow][nextCol] = true;
+
+        if (row == _playerRow && col == _playerCol) {
+          firstStep[nextRow][nextCol] = [nextRow, nextCol];
+        } else {
+          firstStep[nextRow][nextCol] = firstStep[row][col];
+        }
+
+        queue.add([nextRow, nextCol]);
+      }
+    }
+
+    return null;
+  }
+
+  // ---------------------------------------------------------------------------
+  // RESPONSIVE MAZE BOARD
+  // ---------------------------------------------------------------------------
+
+  Widget _buildMazeBoard(double boardSize) {
+    return Container(
+      width: boardSize,
+      height: boardSize,
+      padding: const EdgeInsets.all(5),
+      decoration: BoxDecoration(
+        color: const Color(0xFF082F49),
+        borderRadius: BorderRadius.circular(15),
+        border: Border.all(
+          color: const Color(0xFF7DD3FC),
+          width: 2,
         ),
-        const SizedBox(width: 24),
-        // D-Pad Controls
-        Column(
+        boxShadow: [
+          BoxShadow(
+            color: const Color(0xFF38BDF8).withValues(alpha: 0.25),
+            blurRadius: 12,
+            spreadRadius: 1,
+          ),
+        ],
+      ),
+      child: Column(
+        children: List.generate(_size, (row) {
+          return Expanded(
+            child: Row(
+              children: List.generate(_size, (col) {
+                return Expanded(
+                  child: _buildCell(row, col),
+                );
+              }),
+            ),
+          );
+        }),
+      ),
+    );
+  }
+
+  Widget _buildCell(int row, int col) {
+    final isWall = _grid[row][col] == 1;
+
+    final isPlayer = row == _playerRow && col == _playerCol;
+
+    final isGoal = row == _goalRow && col == _goalCol;
+
+    final isHint = _hintCell != null &&
+        _hintCell![0] == row &&
+        _hintCell![1] == col;
+
+    return AnimatedContainer(
+      duration: const Duration(milliseconds: 150),
+      margin: const EdgeInsets.all(1),
+      decoration: BoxDecoration(
+        color: isWall
+            ? const Color(0xFF164E63)
+            : isHint
+                ? const Color(0xFFFDE68A)
+                : const Color(0xFFE0F2FE),
+        borderRadius: BorderRadius.circular(4),
+        border: isHint
+            ? Border.all(
+                color: const Color(0xFFF59E0B),
+                width: 2,
+              )
+            : null,
+        boxShadow: isHint
+            ? [
+                BoxShadow(
+                  color: const Color(0xFFFACC15).withValues(alpha: 0.55),
+                  blurRadius: 6,
+                ),
+              ]
+            : null,
+      ),
+      child: Center(
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: isPlayer
+              ? const Text('🐧', style: TextStyle(fontSize: 22))
+              : isGoal
+                  ? const Text('🏁', style: TextStyle(fontSize: 20))
+                  : isHint
+                      ? const Icon(
+                          Icons.lightbulb_rounded,
+                          color: Color(0xFF92400E),
+                          size: 17,
+                        )
+                      : null,
+        ),
+      ),
+    );
+  }
+
+  // ---------------------------------------------------------------------------
+  // MOVEMENT CONTROLS
+  // ---------------------------------------------------------------------------
+
+  Widget _directionButton(
+    IconData icon,
+    VoidCallback onTap,
+  ) {
+    return SizedBox(
+      width: 38,
+      height: 36,
+      child: ArcadeButton(
+        padding: const EdgeInsets.all(4),
+        borderRadius: 10,
+        gradient: const [
+          Color(0xFF38BDF8),
+          Color(0xFF0369A1),
+        ],
+        borderColor: const Color(0xFFBAE6FD),
+        onTap: onTap,
+        child: Icon(
+          icon,
+          size: 20,
+          color: Colors.white,
+        ),
+      ),
+    );
+  }
+
+  Widget _buildControls() {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        _directionButton(
+          Icons.keyboard_arrow_up_rounded,
+          () => _move(-1, 0),
+        ),
+        const SizedBox(height: 4),
+        Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            ArcadeButton(
-              padding: const EdgeInsets.all(10),
-              onTap: () => _move(-1, 0),
-              child: const Icon(Icons.keyboard_arrow_up_rounded, size: 24),
+            _directionButton(
+              Icons.keyboard_arrow_left_rounded,
+              () => _move(0, -1),
             ),
-            const SizedBox(height: 6),
-            Row(
-              children: [
-                ArcadeButton(
-                  padding: const EdgeInsets.all(10),
-                  onTap: () => _move(0, -1),
-                  child: const Icon(Icons.keyboard_arrow_left_rounded, size: 24),
-                ),
-                const SizedBox(width: 28),
-                ArcadeButton(
-                  padding: const EdgeInsets.all(10),
-                  onTap: () => _move(0, 1),
-                  child: const Icon(Icons.keyboard_arrow_right_rounded, size: 24),
-                ),
-              ],
+            const SizedBox(width: 4),
+            _directionButton(
+              Icons.keyboard_arrow_down_rounded,
+              () => _move(1, 0),
             ),
-            const SizedBox(height: 6),
-            ArcadeButton(
-              padding: const EdgeInsets.all(10),
-              onTap: () => _move(1, 0),
-              child: const Icon(Icons.keyboard_arrow_down_rounded, size: 24),
+            const SizedBox(width: 4),
+            _directionButton(
+              Icons.keyboard_arrow_right_rounded,
+              () => _move(0, 1),
             ),
           ],
         ),
       ],
+    );
+  }
+
+  // ---------------------------------------------------------------------------
+  // MAIN UI
+  // ---------------------------------------------------------------------------
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final availableWidth = constraints.maxWidth;
+        final availableHeight = constraints.maxHeight;
+
+        final boardSize = min(
+          availableHeight - 8,
+          availableWidth * 0.61,
+        ).clamp(100.0, 210.0);
+
+        return Center(
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              _buildMazeBoard(boardSize),
+              const SizedBox(width: 12),
+              SizedBox(
+                width: 120,
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    const Text(
+                      'MOVE',
+                      style: TextStyle(
+                        color: Color(0xFFBAE6FD),
+                        fontSize: 11,
+                        fontWeight: FontWeight.w900,
+                        letterSpacing: 1.5,
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    _buildControls(),
+                    const SizedBox(height: 12),
+                    Text(
+                      'LEVEL ${widget.stage}',
+                      style: const TextStyle(
+                        color: Colors.white70,
+                        fontSize: 10,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      _hintCell == null ? 'Find the exit!' : 'Follow the clue!',
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(
+                        color: Color(0xFFFDE68A),
+                        fontSize: 10,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        );
+      },
     );
   }
 }
