@@ -23,7 +23,7 @@ class ShapeMatchWidget extends StatefulWidget {
 }
 
 class _ShapeMatchWidgetState extends State<ShapeMatchWidget> {
-  final List<bool> _levelOneMatched = List<bool>.filled(4, false);
+  late List<bool> _levelOneMatched;
   late List<bool> _matched;
   int? _selected;
   int? _wrongSlot;
@@ -36,6 +36,7 @@ class _ShapeMatchWidgetState extends State<ShapeMatchWidget> {
   void initState() {
     super.initState();
     _matched = List<bool>.filled(_level.pieces.length, false);
+    _levelOneMatched = List<bool>.filled(_level.pieces.length, false);
   }
 
   @override
@@ -43,12 +44,10 @@ class _ShapeMatchWidgetState extends State<ShapeMatchWidget> {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.stage != widget.stage) {
       _matched = List<bool>.filled(_level.pieces.length, false);
+      _levelOneMatched = List<bool>.filled(_level.pieces.length, false);
       _selected = null;
       _wrongSlot = null;
       _reportedSolved = false;
-      for (var i = 0; i < _levelOneMatched.length; i++) {
-        _levelOneMatched[i] = false;
-      }
     }
     if (oldWidget.hintTrigger != widget.hintTrigger) _useHint();
   }
@@ -220,7 +219,7 @@ class _ShapeMatchWidgetState extends State<ShapeMatchWidget> {
               title: 'PICK A PIECE',
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                children: List.generate(4, (index) {
+                children: List.generate(_level.pieces.length, (index) {
                   final piece = _level.pieces[index];
                   final matched = _levelOneMatched[index];
                   final selected = _selected == index;
@@ -411,37 +410,46 @@ class _MarsLevel {
 }
 
 const _marsLevels = <_MarsLevel>[
-  _MarsLevel('LEVEL 1 • SHAPE BASICS', 'Learn the four basic shapes', 'SHAPE MATCH BOARD', 2, [
+  _MarsLevel('LEVEL 1 • SHAPE BASICS', 'Learn six basic shapes', 'SHAPE MATCH BOARD', 2, [
     _PuzzlePiece('Circle', _ShapeKind.circle, Color(0xFFFF75A8)),
     _PuzzlePiece('Triangle', _ShapeKind.triangle, Color(0xFFFFC857)),
     _PuzzlePiece('Star', _ShapeKind.star, Color(0xFF8EE3A8)),
     _PuzzlePiece('Square', _ShapeKind.square, Color(0xFF69CFFF)),
-  ], [0, 1, 2, 3]),
+    _PuzzlePiece('Diamond', _ShapeKind.diamond, Color(0xFFB8A0FF)),
+    _PuzzlePiece('Pentagon', _ShapeKind.pentagon, Color(0xFFFFA76B)),
+  ], [0, 1, 2, 3, 4, 5]),
   _MarsLevel('LEVEL 2 • SHAPE GARAGE', 'Fit the shapes into the toy garage', 'GARAGE SHAPE SLOTS', 2, [
     _PuzzlePiece('Circle', _ShapeKind.circle, Color(0xFFFF75A8)),
     _PuzzlePiece('Triangle', _ShapeKind.triangle, Color(0xFFFFC857)),
     _PuzzlePiece('Diamond', _ShapeKind.diamond, Color(0xFF69CFFF)),
     _PuzzlePiece('Hexagon', _ShapeKind.hexagon, Color(0xFF8EE3A8)),
-  ], [2, 0, 3, 1]),
+    _PuzzlePiece('Pentagon', _ShapeKind.pentagon, Color(0xFFB8A0FF)),
+    _PuzzlePiece('Heart', _ShapeKind.heart, Color(0xFFFF75A8)),
+  ], [2, 0, 3, 1, 5, 4]),
   _MarsLevel('LEVEL 3 • BUILD A FARM', 'Complete the friendly farm animals', 'FARM ANIMAL SILHOUETTES', 2, [
     _PuzzlePiece('Cow', _ShapeKind.cow, Color(0xFFFFD5A6)),
     _PuzzlePiece('Cat', _ShapeKind.cat, Color(0xFFFFA76B)),
     _PuzzlePiece('Fish', _ShapeKind.fish, Color(0xFF69CFFF)),
     _PuzzlePiece('Butterfly', _ShapeKind.butterfly, Color(0xFFB8A0FF)),
-  ], [2, 0, 3, 1]),
+    _PuzzlePiece('Star', _ShapeKind.star, Color(0xFFFFD16E)),
+    _PuzzlePiece('Heart', _ShapeKind.heart, Color(0xFFFF75A8)),
+  ], [2, 0, 3, 1, 5, 4]),
   _MarsLevel('LEVEL 4 • LITTLE VEHICLES', 'Place each vehicle in its outline', 'TOY VEHICLE BOARD', 2, [
     _PuzzlePiece('Truck', _ShapeKind.truck, Color(0xFFFF9B67)),
     _PuzzlePiece('Train', _ShapeKind.train, Color(0xFF69CFFF)),
     _PuzzlePiece('Car', _ShapeKind.car, Color(0xFF8EE3A8)),
     _PuzzlePiece('Airplane', _ShapeKind.airplane, Color(0xFFFFD16E)),
-  ], [1, 3, 0, 2]),
+    _PuzzlePiece('Rocket', _ShapeKind.rocket, Color(0xFFB8A0FF)),
+    _PuzzlePiece('Star', _ShapeKind.star, Color(0xFFFF75A8)),
+  ], [1, 3, 0, 2, 4, 5]),
   _MarsLevel('LEVEL 5 • SPACE CREW', 'Complete the space explorer set', 'SPACE SHAPE SLOTS', 3, [
     _PuzzlePiece('Rocket', _ShapeKind.rocket, Color(0xFFFF9B67)),
     _PuzzlePiece('Moon', _ShapeKind.moon, Color(0xFFFFD16E)),
     _PuzzlePiece('Sun', _ShapeKind.sun, Color(0xFFFFA75E)),
     _PuzzlePiece('Planet', _ShapeKind.planet, Color(0xFFB8A0FF)),
     _PuzzlePiece('Comet', _ShapeKind.comet, Color(0xFF69CFFF)),
-  ], [3, 0, 4, 1, 2]),
+    _PuzzlePiece('Star', _ShapeKind.star, Color(0xFF8EE3A8)),
+  ], [3, 0, 4, 1, 2, 5]),
   _MarsLevel('LEVEL 6 • TOY WORKSHOP', 'Match the objects to their shadows', 'WORKSHOP SHADOW BOARD', 3, [
     _PuzzlePiece('Key', _ShapeKind.key, Color(0xFFFFD16E)),
     _PuzzlePiece('Crown', _ShapeKind.crown, Color(0xFFB8A0FF)),
