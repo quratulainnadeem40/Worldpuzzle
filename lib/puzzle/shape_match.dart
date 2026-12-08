@@ -1,7 +1,11 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
-import 'package:world_puzzle/core/theme.dart';
 import 'package:world_puzzle/service/feedback_service.dart';
 
+/// Mars Planet's eight-stage shape-building puzzle.
+/// Level 1 keeps the original tap-a-piece / tap-its-matching-slot interaction.
+/// Levels 2-8 use drag-and-drop into illustrated silhouette slots.
 class ShapeMatchWidget extends StatefulWidget {
   final int stage;
   final int hintTrigger;
@@ -19,443 +23,622 @@ class ShapeMatchWidget extends StatefulWidget {
 }
 
 class _ShapeMatchWidgetState extends State<ShapeMatchWidget> {
-  // Level 1 deliberately retains its original four-piece state and interaction.
-  final List<bool> _legacyMatched = [false, false, false, false];
-  int? _pickedShape;
-
+  final List<bool> _levelOneMatched = List<bool>.filled(4, false);
   late List<bool> _matched;
-  int? _wrongTarget;
+  int? _selected;
+  int? _wrongSlot;
+  bool _reportedSolved = false;
 
-  static const List<_ShapeSpec> _levelOneShapes = [
-    _ShapeSpec('Circle', Icons.circle, Color(0xFFEC4899)),
-    _ShapeSpec('Triangle', Icons.change_history_rounded, Color(0xFFFACC15)),
-    _ShapeSpec('Star', Icons.star_rounded, Color(0xFF4ADE80)),
-    _ShapeSpec('Square', Icons.square_rounded, Color(0xFF38BDF8)),
-  ];
+  _MarsLevel get _level => _marsLevels[(widget.stage - 1).clamp(0, 7).toInt()];
+  bool get _isLevelOne => widget.stage == 1;
 
   @override
   void initState() {
     super.initState();
-    _matched = List<bool>.filled(_config.shapes.length, false);
+    _matched = List<bool>.filled(_level.pieces.length, false);
   }
-
-  _LevelConfig get _config => _levels[(widget.stage - 1).clamp(0, 7).toInt()];
 
   @override
   void didUpdateWidget(covariant ShapeMatchWidget oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (widget.stage != oldWidget.stage) {
-      _matched = List<bool>.filled(_config.shapes.length, false);
-      _wrongTarget = null;
-      _pickedShape = null;
-    }
-    if (widget.hintTrigger != oldWidget.hintTrigger) {
-      if (widget.stage == 1) {
-        final idx = _legacyMatched.indexOf(false);
-        if (idx != -1) _matchLegacy(idx);
-      } else {
-        final idx = _matched.indexOf(false);
-        if (idx != -1) _matchNew(idx);
+    if (oldWidget.stage != widget.stage) {
+      _matched = List<bool>.filled(_level.pieces.length, false);
+      _selected = null;
+      _wrongSlot = null;
+      _reportedSolved = false;
+      for (var i = 0; i < _levelOneMatched.length; i++) {
+        _levelOneMatched[i] = false;
       }
     }
+    if (oldWidget.hintTrigger != widget.hintTrigger) _useHint();
   }
 
-  // Original Level 1 matching behavior — intentionally unchanged.
-  void _matchLegacy(int idx) {
+  void _useHint() {
+    if (_isLevelOne) {
+      final next = _levelOneMatched.indexOf(false);
+      if (next >= 0) _completeLevelOne(next);
+    } else {
+      final next = _matched.indexOf(false);
+      if (next >= 0) _completePiece(next);
+    }
+  }
+
+  void _completeLevelOne(int index) {
+    if (_levelOneMatched[index]) return;
     setState(() {
-      _legacyMatched[idx] = true;
-      _pickedShape = null;
+      _levelOneMatched[index] = true;
+      _selected = null;
     });
     FeedbackService.tap();
-    if (_legacyMatched.every((e) => e)) widget.onSolved();
+    _checkSolved();
   }
 
-  void _matchNew(int idx) {
-    if (_matched[idx]) return;
+  void _completePiece(int index) {
+    if (_matched[index]) return;
     setState(() {
-      _matched[idx] = true;
-      _wrongTarget = null;
+      _matched[index] = true;
+      _wrongSlot = null;
     });
     FeedbackService.tap();
-    if (_matched.every((e) => e)) widget.onSolved();
+    _checkSolved();
   }
 
-  void _rejectDrop(int idx) {
-    setState(() => _wrongTarget = idx);
+  void _checkSolved() {
+    final complete = _isLevelOne
+        ? _levelOneMatched.every((value) => value)
+        : _matched.every((value) => value);
+    if (complete && !_reportedSolved) {
+      _reportedSolved = true;
+      widget.onSolved();
+    }
+  }
+
+  void _showWrong(int index) {
+    setState(() => _wrongSlot = index);
     FeedbackService.error();
-    Future<void>.delayed(const Duration(milliseconds: 550), () {
-      if (mounted && _wrongTarget == idx) {
-        setState(() => _wrongTarget = null);
-      }
+    Future<void>.delayed(const Duration(milliseconds: 500), () {
+      if (mounted && _wrongSlot == index) setState(() => _wrongSlot = null);
     });
   }
 
   @override
   Widget build(BuildContext context) {
-    if (widget.stage == 1) return _buildOriginalLevelOne();
-    return _buildDesignedLevel();
-  }
-
-  // Kept visually and behaviorally the same as the supplied Level 1 widget.
-  Widget _buildOriginalLevelOne() {
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.center,
-      children: [
-        Container(
-          width: 220,
-          height: 185,
-          padding: const EdgeInsets.all(10),
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final compact = constraints.maxWidth < 390 || constraints.maxHeight < 540;
+        return Container(
+          width: double.infinity,
+          height: double.infinity,
+          padding: EdgeInsets.all(compact ? 9 : 13),
           decoration: BoxDecoration(
             gradient: const LinearGradient(
-              colors: [Color(0xFF0284C7), Color(0xFF1E3A8A)],
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [Color(0xFF4A2634), Color(0xFF252039), Color(0xFF11182D)],
             ),
-            borderRadius: BorderRadius.circular(18),
-            border: Border.all(color: const Color(0xFF38BDF8), width: 2.5),
-          ),
-          child: GridView.builder(
-            physics: const NeverScrollableScrollPhysics(),
-            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-              crossAxisCount: 2,
-              crossAxisSpacing: 8,
-              mainAxisSpacing: 8,
-            ),
-            itemCount: 4,
-            itemBuilder: (_, idx) {
-              final s = _levelOneShapes[idx];
-              final done = _legacyMatched[idx];
-              return GestureDetector(
-                onTap: () {
-                  if (done) return;
-                  if (_pickedShape == idx) {
-                    _matchLegacy(idx);
-                  } else {
-                    FeedbackService.error();
-                  }
-                },
-                child: Container(
-                  decoration: BoxDecoration(
-                    color: done ? s.color.withValues(alpha: 0.3) : Colors.black38,
-                    borderRadius: BorderRadius.circular(14),
-                    border: Border.all(
-                      color: done ? s.color : Colors.white38,
-                      width: 2,
-                    ),
-                  ),
-                  child: Icon(
-                    s.icon,
-                    size: 42,
-                    color: done ? s.color : Colors.white24,
-                  ),
-                ),
-              );
-            },
-          ),
-        ),
-        const SizedBox(width: 20),
-        Container(
-          padding: const EdgeInsets.all(8),
-          decoration: BoxDecoration(
-            color: const Color(0xFF0F172A),
-            borderRadius: BorderRadius.circular(18),
-            border: Border.all(color: const Color(0xFF38BDF8), width: 2),
+            borderRadius: BorderRadius.circular(23),
+            border: Border.all(color: const Color(0xFFFFA66F).withValues(alpha: .75), width: 1.5),
+            boxShadow: const [BoxShadow(color: Color(0x553C1727), blurRadius: 18, offset: Offset(0, 7))],
           ),
           child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [0, 1, 2, 3].map((i) {
-              final s = _levelOneShapes[i];
-              final done = _legacyMatched[i];
-              final active = _pickedShape == i;
-              return GestureDetector(
-                onTap: done
-                    ? null
-                    : () {
-                        FeedbackService.tap();
-                        setState(() => _pickedShape = i);
-                      },
-                child: Container(
-                  margin: const EdgeInsets.symmetric(vertical: 3),
-                  padding: const EdgeInsets.all(5),
-                  decoration: BoxDecoration(
-                    color: active
-                        ? AppColors.royalGold.withValues(alpha: 0.25)
-                        : null,
-                    borderRadius: BorderRadius.circular(10),
-                    border: active
-                        ? Border.all(color: AppColors.royalGold, width: 2)
-                        : null,
-                  ),
-                  child: Icon(
-                    s.icon,
-                    size: 26,
-                    color: done ? Colors.white12 : s.color,
-                  ),
-                ),
-              );
-            }).toList(),
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildDesignedLevel() {
-    final config = _config;
-    final count = config.shapes.length;
-    final columns = count <= 4 ? 2 : 3;
-    return Container(
-      width: 340,
-      height: 230,
-      padding: const EdgeInsets.all(9),
-      decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [Color(0xFF57251F), Color(0xFF25152B), Color(0xFF17152D)],
-        ),
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: const Color(0xFFFFA45B), width: 1.8),
-        boxShadow: const [
-          BoxShadow(color: Color(0x665B241A), blurRadius: 14, offset: Offset(0, 5)),
-        ],
-      ),
-      child: Column(
-        children: [
-          Row(
             children: [
-              const Icon(Icons.auto_awesome, color: Color(0xFFFFD27A), size: 15),
-              const SizedBox(width: 5),
-              Expanded(
-                child: Text(
-                  config.title,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 12,
-                    fontWeight: FontWeight.w900,
-                    letterSpacing: 0.4,
-                  ),
-                ),
-              ),
-              Text(
-                '${_matched.where((v) => v).length}/$count',
-                style: const TextStyle(
-                  color: Color(0xFFFFD27A),
-                  fontSize: 10,
-                  fontWeight: FontWeight.w800,
-                ),
-              ),
+              _buildPuzzleHeading(compact),
+              SizedBox(height: compact ? 7 : 10),
+              Expanded(child: _isLevelOne ? _buildLevelOneBoard(compact) : _buildIllustratedBoard(compact)),
+              SizedBox(height: compact ? 7 : 10),
+              _buildPieceTray(compact),
             ],
-          ),
-          const SizedBox(height: 3),
-          Text(
-            'Drag each piece into its matching glowing slot',
-            style: TextStyle(color: Colors.white.withValues(alpha: 0.72), fontSize: 8.5),
-          ),
-          const SizedBox(height: 7),
-          Expanded(
-            child: Center(
-              child: GridView.builder(
-                shrinkWrap: true,
-                physics: const NeverScrollableScrollPhysics(),
-                padding: EdgeInsets.zero,
-                gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                  crossAxisCount: columns,
-                  crossAxisSpacing: 8,
-                  mainAxisSpacing: 6,
-                ),
-                itemCount: count,
-                itemBuilder: (context, index) {
-                  final shapeIndex = config.targetOrder[index];
-                  return _buildTarget(config.shapes[shapeIndex], shapeIndex);
-                },
-              ),
-            ),
-          ),
-          const SizedBox(height: 5),
-          Container(
-            width: double.infinity,
-            padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 5),
-            decoration: BoxDecoration(
-              color: const Color(0xFF100F25).withValues(alpha: 0.9),
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: Colors.white.withValues(alpha: 0.12)),
-            ),
-            child: Wrap(
-              alignment: WrapAlignment.spaceEvenly,
-              spacing: 8,
-              runSpacing: 3,
-              children: List.generate(count, (index) {
-                final shape = config.shapes[index];
-                if (_matched[index]) {
-                  return SizedBox(
-                    width: 31,
-                    height: 27,
-                    child: Icon(Icons.check_circle_rounded,
-                        color: shape.color.withValues(alpha: 0.55), size: 20),
-                  );
-                }
-                return Draggable<int>(
-                  data: index,
-                  feedback: Material(
-                    color: Colors.transparent,
-                    child: _pieceIcon(shape, 34),
-                  ),
-                  childWhenDragging: Opacity(
-                    opacity: 0.2,
-                    child: _pieceIcon(shape, 25),
-                  ),
-                  onDragStarted: FeedbackService.tap,
-                  child: Container(
-                    width: 31,
-                    height: 27,
-                    alignment: Alignment.center,
-                    decoration: BoxDecoration(
-                      color: shape.color.withValues(alpha: 0.13),
-                      borderRadius: BorderRadius.circular(8),
-                      border: Border.all(color: shape.color.withValues(alpha: 0.55)),
-                    ),
-                    child: _pieceIcon(shape, 20),
-                  ),
-                );
-              }),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildTarget(_ShapeSpec shape, int index) {
-    final done = _matched[index];
-    final wrong = _wrongTarget == index;
-    return DragTarget<int>(
-      onWillAcceptWithDetails: (details) => !_matched[index],
-      onAcceptWithDetails: (details) {
-        if (details.data == index) {
-          _matchNew(index);
-        } else {
-          _rejectDrop(index);
-        }
-      },
-      builder: (context, candidates, rejected) {
-        final hovering = candidates.isNotEmpty;
-        return AnimatedContainer(
-          duration: const Duration(milliseconds: 180),
-          curve: Curves.easeOut,
-          decoration: BoxDecoration(
-            color: done
-                ? shape.color.withValues(alpha: 0.2)
-                : wrong
-                    ? const Color(0xFFB83245).withValues(alpha: 0.28)
-                    : hovering
-                        ? shape.color.withValues(alpha: 0.2)
-                        : const Color(0xFF100F25).withValues(alpha: 0.62),
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(
-              color: wrong
-                  ? const Color(0xFFFF7185)
-                  : done || hovering
-                      ? shape.color
-                      : shape.color.withValues(alpha: 0.52),
-              width: done || hovering || wrong ? 2 : 1.3,
-            ),
-            boxShadow: hovering || done
-                ? [BoxShadow(color: shape.color.withValues(alpha: 0.25), blurRadius: 8)]
-                : null,
-          ),
-          child: Center(
-            child: AnimatedScale(
-              scale: done ? 1 : 0.82,
-              duration: const Duration(milliseconds: 220),
-              curve: Curves.elasticOut,
-              child: _pieceIcon(
-                shape,
-                30,
-                color: done ? shape.color : shape.color.withValues(alpha: 0.30),
-              ),
-            ),
           ),
         );
       },
     );
   }
 
-  Widget _pieceIcon(_ShapeSpec shape, double size, {Color? color}) => Icon(
-        shape.icon,
-        size: size,
-        color: color ?? shape.color,
-        shadows: [Shadow(color: (color ?? shape.color).withValues(alpha: 0.35), blurRadius: 7)],
+  Widget _buildPuzzleHeading(bool compact) {
+    final done = _isLevelOne ? _levelOneMatched.where((v) => v).length : _matched.where((v) => v).length;
+    return Row(
+      children: [
+        Container(
+          width: compact ? 31 : 36,
+          height: compact ? 31 : 36,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            gradient: const LinearGradient(colors: [Color(0xFFFFA66F), Color(0xFFCE5360)]),
+            boxShadow: const [BoxShadow(color: Color(0x66FF8A65), blurRadius: 9)],
+          ),
+          child: const Icon(Icons.extension_rounded, color: Colors.white, size: 19),
+        ),
+        const SizedBox(width: 9),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(_level.title, maxLines: 1, overflow: TextOverflow.ellipsis,
+                  style: TextStyle(color: Colors.white, fontSize: compact ? 12 : 14, fontWeight: FontWeight.w900, letterSpacing: .45)),
+              const SizedBox(height: 2),
+              Text(_level.instruction, maxLines: 1, overflow: TextOverflow.ellipsis,
+                  style: TextStyle(color: Colors.white.withValues(alpha: .68), fontSize: compact ? 9 : 10, fontWeight: FontWeight.w600)),
+            ],
+          ),
+        ),
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+          decoration: BoxDecoration(color: const Color(0xFF101629), borderRadius: BorderRadius.circular(20), border: Border.all(color: const Color(0xFFFFC77B).withValues(alpha: .7))),
+          child: Text('$done/${_level.pieces.length}', style: const TextStyle(color: Color(0xFFFFD38A), fontSize: 11, fontWeight: FontWeight.w900)),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildLevelOneBoard(bool compact) {
+    return LayoutBuilder(builder: (context, box) {
+      final gap = compact ? 8.0 : 11.0;
+      final leftWidth = box.maxWidth * .64;
+      return Row(
+        children: [
+          SizedBox(
+            width: leftWidth,
+            height: box.maxHeight,
+            child: _boardFrame(
+              title: 'MATCH THE SHAPES',
+              child: GridView.builder(
+                physics: const NeverScrollableScrollPhysics(),
+                padding: EdgeInsets.all(compact ? 6 : 9),
+                gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: 2, crossAxisSpacing: gap, mainAxisSpacing: gap),
+                itemCount: _levelOneMatched.length,
+                itemBuilder: (context, index) {
+                  final piece = _level.pieces[index];
+                  final matched = _levelOneMatched[index];
+                  final selectedCorrectly = _selected == index;
+                  return GestureDetector(
+                    onTap: () {
+                      if (matched) return;
+                      if (_selected == index) {
+                        _completeLevelOne(index);
+                      } else {
+                        FeedbackService.error();
+                      }
+                    },
+                    child: AnimatedContainer(
+                      duration: const Duration(milliseconds: 180),
+                      decoration: BoxDecoration(
+                        color: matched ? piece.color.withValues(alpha: .18) : const Color(0xFF10182D),
+                        borderRadius: BorderRadius.circular(15),
+                        border: Border.all(color: matched ? piece.color : (selectedCorrectly ? const Color(0xFFFFD27A) : piece.color.withValues(alpha: .48)), width: matched || selectedCorrectly ? 2.2 : 1.2),
+                        boxShadow: matched || selectedCorrectly ? [BoxShadow(color: piece.color.withValues(alpha: .22), blurRadius: 10)] : null,
+                      ),
+                      child: Center(child: _ShapeArtwork(kind: piece.kind, color: matched ? piece.color : piece.color.withValues(alpha: .30), size: compact ? 37 : 49, silhouette: !matched)),
+                    ),
+                  );
+                },
+              ),
+            ),
+          ),
+          SizedBox(width: gap),
+          Expanded(
+            child: _boardFrame(
+              title: 'PICK A PIECE',
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                children: List.generate(4, (index) {
+                  final piece = _level.pieces[index];
+                  final matched = _levelOneMatched[index];
+                  final selected = _selected == index;
+                  return Expanded(
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 3),
+                      child: GestureDetector(
+                        onTap: matched ? null : () {
+                          FeedbackService.tap();
+                          setState(() => _selected = index);
+                        },
+                        child: AnimatedContainer(
+                          duration: const Duration(milliseconds: 160),
+                          width: double.infinity,
+                          decoration: BoxDecoration(
+                            color: selected ? piece.color.withValues(alpha: .22) : const Color(0xFF10182D),
+                            borderRadius: BorderRadius.circular(12),
+                            border: Border.all(color: selected ? const Color(0xFFFFD27A) : piece.color.withValues(alpha: .35), width: selected ? 2 : 1),
+                          ),
+                          child: Center(child: matched ? const Icon(Icons.check_rounded, color: Color(0xFF8DE6B1)) : _ShapeArtwork(kind: piece.kind, color: piece.color, size: compact ? 27 : 34)),
+                        ),
+                      ),
+                    ),
+                  );
+                }),
+              ),
+            ),
+          ),
+        ],
       );
+    });
+  }
+
+  Widget _buildIllustratedBoard(bool compact) {
+    return LayoutBuilder(builder: (context, box) {
+      final count = _level.pieces.length;
+      final columns = _level.columns;
+      final ratio = columns == 2 ? 1.28 : (count == 5 ? 1.12 : 1.05);
+      return _boardFrame(
+        title: _level.boardTitle,
+        child: GridView.builder(
+          physics: const NeverScrollableScrollPhysics(),
+          padding: EdgeInsets.all(compact ? 7 : 10),
+          gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+            crossAxisCount: columns,
+            crossAxisSpacing: compact ? 7 : 10,
+            mainAxisSpacing: compact ? 7 : 10,
+            childAspectRatio: ratio,
+          ),
+          itemCount: count,
+          itemBuilder: (context, visualIndex) {
+            final pieceIndex = _level.targetOrder[visualIndex];
+            final piece = _level.pieces[pieceIndex];
+            return _buildDropSlot(piece, pieceIndex, compact);
+          },
+        ),
+      );
+    });
+  }
+
+  Widget _boardFrame({required String title, required Widget child}) {
+    return Container(
+      padding: const EdgeInsets.only(top: 7),
+      decoration: BoxDecoration(
+        color: const Color(0xFF11182B).withValues(alpha: .8),
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: const Color(0xFFFFB37B).withValues(alpha: .42)),
+      ),
+      child: Column(
+        children: [
+          Padding(padding: const EdgeInsets.symmetric(horizontal: 8), child: Text(title, style: const TextStyle(color: Color(0xFFFFD49A), fontSize: 9, fontWeight: FontWeight.w900, letterSpacing: .8))),
+          const SizedBox(height: 4),
+          Expanded(child: child),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildDropSlot(_PuzzlePiece piece, int index, bool compact) {
+    final matched = _matched[index];
+    final wrong = _wrongSlot == index;
+    return DragTarget<int>(
+      onWillAcceptWithDetails: (_) => !matched,
+      onAcceptWithDetails: (details) {
+        if (details.data == index) {
+          _completePiece(index);
+        } else {
+          _showWrong(index);
+        }
+      },
+      builder: (context, candidates, rejected) {
+        final hovering = candidates.isNotEmpty;
+        return AnimatedContainer(
+          duration: const Duration(milliseconds: 170),
+          padding: const EdgeInsets.all(5),
+          decoration: BoxDecoration(
+            color: matched ? piece.color.withValues(alpha: .18) : (wrong ? const Color(0xFFB83E55).withValues(alpha: .25) : hovering ? piece.color.withValues(alpha: .16) : const Color(0xFF20243A)),
+            borderRadius: BorderRadius.circular(15),
+            border: Border.all(color: wrong ? const Color(0xFFFF7185) : matched || hovering ? piece.color : piece.color.withValues(alpha: .5), width: matched || hovering || wrong ? 2 : 1.3),
+            boxShadow: hovering || matched ? [BoxShadow(color: piece.color.withValues(alpha: .2), blurRadius: 10)] : null,
+          ),
+          child: Stack(
+            children: [
+              Center(child: _ShapeArtwork(kind: piece.kind, color: matched ? piece.color : piece.color.withValues(alpha: .25), size: compact ? 35 : 45, silhouette: !matched)),
+              if (matched) const Positioned(right: 0, top: 0, child: Icon(Icons.check_circle_rounded, color: Color(0xFF8DE6B1), size: 17)),
+              if (hovering && !matched) const Positioned(right: 0, top: 0, child: Icon(Icons.add_circle_rounded, color: Color(0xFFFFD27A), size: 16)),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _buildPieceTray(bool compact) {
+    return Container(
+      width: double.infinity,
+      padding: EdgeInsets.symmetric(horizontal: compact ? 7 : 10, vertical: compact ? 7 : 9),
+      decoration: BoxDecoration(
+        color: const Color(0xFF0E1528).withValues(alpha: .95),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: Colors.white.withValues(alpha: .12)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Row(children: [const Icon(Icons.touch_app_rounded, color: Color(0xFFFFD27A), size: 15), const SizedBox(width: 5), Text(_isLevelOne ? 'SELECT A SHAPE, THEN TAP ITS MATCH' : 'DRAG THE PIECES INTO THE MATCHING SLOTS', style: TextStyle(color: Colors.white.withValues(alpha: .76), fontSize: compact ? 8 : 9, fontWeight: FontWeight.w800, letterSpacing: .25))]),
+          if (!_isLevelOne) ...[
+            const SizedBox(height: 7),
+            Wrap(
+              alignment: WrapAlignment.spaceEvenly,
+              spacing: compact ? 7 : 10,
+              runSpacing: 6,
+              children: List.generate(_level.pieces.length, (index) {
+                final piece = _level.pieces[index];
+                if (_matched[index]) {
+                  return _trayPiece(piece, compact, child: const Icon(Icons.check_rounded, color: Color(0xFF8DE6B1), size: 20));
+                }
+                return Draggable<int>(
+                  data: index,
+                  maxSimultaneousDrags: 1,
+                  onDragStarted: FeedbackService.tap,
+                  feedback: Material(color: Colors.transparent, child: _trayPiece(piece, compact, enlarged: true)),
+                  childWhenDragging: Opacity(opacity: .22, child: _trayPiece(piece, compact)),
+                  child: _trayPiece(piece, compact),
+                );
+              }),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _trayPiece(_PuzzlePiece piece, bool compact, {Widget? child, bool enlarged = false}) {
+    final size = (compact ? 43.0 : 51.0) * (enlarged ? 1.12 : 1);
+    return Container(
+      width: size,
+      height: size,
+      decoration: BoxDecoration(
+        gradient: LinearGradient(colors: [piece.color.withValues(alpha: .25), piece.color.withValues(alpha: .08)], begin: Alignment.topLeft, end: Alignment.bottomRight),
+        borderRadius: BorderRadius.circular(13),
+        border: Border.all(color: piece.color.withValues(alpha: .75), width: 1.3),
+        boxShadow: [BoxShadow(color: piece.color.withValues(alpha: .13), blurRadius: 7)],
+      ),
+      child: Center(child: child ?? _ShapeArtwork(kind: piece.kind, color: piece.color, size: compact ? 28 : 34)),
+    );
+  }
 }
 
-class _ShapeSpec {
+enum _ShapeKind { circle, triangle, star, square, diamond, hexagon, pentagon, heart, cow, cat, fish, butterfly, rocket, truck, train, airplane, car, moon, sun, planet, comet, key, crown, gift }
+
+class _PuzzlePiece {
   final String name;
-  final IconData icon;
+  final _ShapeKind kind;
   final Color color;
-  const _ShapeSpec(this.name, this.icon, this.color);
+  const _PuzzlePiece(this.name, this.kind, this.color);
 }
 
-class _LevelConfig {
+class _MarsLevel {
   final String title;
-  final List<_ShapeSpec> shapes;
+  final String instruction;
+  final String boardTitle;
+  final int columns;
+  final List<_PuzzlePiece> pieces;
   final List<int> targetOrder;
-  const _LevelConfig(this.title, this.shapes, this.targetOrder);
+  const _MarsLevel(this.title, this.instruction, this.boardTitle, this.columns, this.pieces, this.targetOrder);
 }
 
-// Every stage owns a separate, intentionally authored shape set and arrangement.
-const List<_LevelConfig> _levels = [
-  _LevelConfig('ORIGINAL SHAPE DOCK', _ShapeMatchWidgetState._levelOneShapes, [0, 1, 2, 3]),
-  _LevelConfig('MARS GEOMETRY', [
-    _ShapeSpec('Circle', Icons.circle, Color(0xFFFF6B8A)),
-    _ShapeSpec('Triangle', Icons.change_history_rounded, Color(0xFFFFC857)),
-    _ShapeSpec('Diamond', Icons.diamond_rounded, Color(0xFF62D6FF)),
-    _ShapeSpec('Hexagon', Icons.hexagon_rounded, Color(0xFF9BE564)),
+const _marsLevels = <_MarsLevel>[
+  _MarsLevel('LEVEL 1 • SHAPE BASICS', 'Learn the four basic shapes', 'SHAPE MATCH BOARD', 2, [
+    _PuzzlePiece('Circle', _ShapeKind.circle, Color(0xFFFF75A8)),
+    _PuzzlePiece('Triangle', _ShapeKind.triangle, Color(0xFFFFC857)),
+    _PuzzlePiece('Star', _ShapeKind.star, Color(0xFF8EE3A8)),
+    _PuzzlePiece('Square', _ShapeKind.square, Color(0xFF69CFFF)),
+  ], [0, 1, 2, 3]),
+  _MarsLevel('LEVEL 2 • SHAPE GARAGE', 'Fit the shapes into the toy garage', 'GARAGE SHAPE SLOTS', 2, [
+    _PuzzlePiece('Circle', _ShapeKind.circle, Color(0xFFFF75A8)),
+    _PuzzlePiece('Triangle', _ShapeKind.triangle, Color(0xFFFFC857)),
+    _PuzzlePiece('Diamond', _ShapeKind.diamond, Color(0xFF69CFFF)),
+    _PuzzlePiece('Hexagon', _ShapeKind.hexagon, Color(0xFF8EE3A8)),
   ], [2, 0, 3, 1]),
-  _LevelConfig('GEOMETRY MIX', [
-    _ShapeSpec('Pentagon', Icons.pentagon_rounded, Color(0xFFFF9F68)),
-    _ShapeSpec('Star', Icons.star_rounded, Color(0xFFFFD166)),
-    _ShapeSpec('Oval', Icons.circle_outlined, Color(0xFF76D7EA)),
-    _ShapeSpec('Square', Icons.square_rounded, Color(0xFFB69CFF)),
-    _ShapeSpec('Heart', Icons.favorite_rounded, Color(0xFFFF78A8)),
-  ], [2, 0, 4, 1, 3]),
-  _LevelConfig('MARS CREATURES', [
-    _ShapeSpec('Cat', Icons.pets_rounded, Color(0xFFFFB86B)),
-    _ShapeSpec('Butterfly', Icons.flutter_dash_rounded, Color(0xFF8FE3D0)),
-    _ShapeSpec('Fish', Icons.set_meal_rounded, Color(0xFF70C7FF)),
-    _ShapeSpec('Bird', Icons.egg_alt_rounded, Color(0xFFFFD66B)),
-    _ShapeSpec('Turtle', Icons.cruelty_free_rounded, Color(0xFF9DDE77)),
+  _MarsLevel('LEVEL 3 • BUILD A FARM', 'Complete the friendly farm animals', 'FARM ANIMAL SILHOUETTES', 2, [
+    _PuzzlePiece('Cow', _ShapeKind.cow, Color(0xFFFFD5A6)),
+    _PuzzlePiece('Cat', _ShapeKind.cat, Color(0xFFFFA76B)),
+    _PuzzlePiece('Fish', _ShapeKind.fish, Color(0xFF69CFFF)),
+    _PuzzlePiece('Butterfly', _ShapeKind.butterfly, Color(0xFFB8A0FF)),
+  ], [2, 0, 3, 1]),
+  _MarsLevel('LEVEL 4 • LITTLE VEHICLES', 'Place each vehicle in its outline', 'TOY VEHICLE BOARD', 2, [
+    _PuzzlePiece('Truck', _ShapeKind.truck, Color(0xFFFF9B67)),
+    _PuzzlePiece('Train', _ShapeKind.train, Color(0xFF69CFFF)),
+    _PuzzlePiece('Car', _ShapeKind.car, Color(0xFF8EE3A8)),
+    _PuzzlePiece('Airplane', _ShapeKind.airplane, Color(0xFFFFD16E)),
+  ], [1, 3, 0, 2]),
+  _MarsLevel('LEVEL 5 • SPACE CREW', 'Complete the space explorer set', 'SPACE SHAPE SLOTS', 3, [
+    _PuzzlePiece('Rocket', _ShapeKind.rocket, Color(0xFFFF9B67)),
+    _PuzzlePiece('Moon', _ShapeKind.moon, Color(0xFFFFD16E)),
+    _PuzzlePiece('Sun', _ShapeKind.sun, Color(0xFFFFA75E)),
+    _PuzzlePiece('Planet', _ShapeKind.planet, Color(0xFFB8A0FF)),
+    _PuzzlePiece('Comet', _ShapeKind.comet, Color(0xFF69CFFF)),
   ], [3, 0, 4, 1, 2]),
-  _LevelConfig('SPACE GARAGE', [
-    _ShapeSpec('Rocket', Icons.rocket_launch_rounded, Color(0xFFFF9B71)),
-    _ShapeSpec('Car', Icons.directions_car_filled_rounded, Color(0xFF70D6FF)),
-    _ShapeSpec('Bicycle', Icons.pedal_bike_rounded, Color(0xFFFFD166)),
-    _ShapeSpec('Train', Icons.train_rounded, Color(0xFFB69CFF)),
-    _ShapeSpec('Airplane', Icons.flight_rounded, Color(0xFF8FE3D0)),
-    _ShapeSpec('Boat', Icons.directions_boat_filled_rounded, Color(0xFFFF82A9)),
-  ], [4, 1, 5, 0, 3, 2]),
-  _LevelConfig('MYSTERY OBJECTS', [
-    _ShapeSpec('Key', Icons.key_rounded, Color(0xFFFFD166)),
-    _ShapeSpec('Lamp', Icons.lightbulb_rounded, Color(0xFFFFA36C)),
-    _ShapeSpec('Gift', Icons.card_giftcard_rounded, Color(0xFFFF7FA8)),
-    _ShapeSpec('Clock', Icons.access_time_filled_rounded, Color(0xFF7ED8FF)),
-    _ShapeSpec('Crown', Icons.workspace_premium_rounded, Color(0xFFB7A0FF)),
-    _ShapeSpec('Umbrella', Icons.umbrella_rounded, Color(0xFF8DE0B0)),
-  ], [2, 5, 0, 4, 1, 3]),
-  _LevelConfig('COSMIC COMBINATION', [
-    _ShapeSpec('Moon', Icons.nightlight_round, Color(0xFFFFD166)),
-    _ShapeSpec('Sun', Icons.wb_sunny_rounded, Color(0xFFFFA36C)),
-    _ShapeSpec('Comet', Icons.bolt_rounded, Color(0xFF7ED8FF)),
-    _ShapeSpec('Planet', Icons.public_rounded, Color(0xFFB7A0FF)),
-    _ShapeSpec('Satellite', Icons.satellite_alt_rounded, Color(0xFF8DE0B0)),
-    _ShapeSpec('Spark', Icons.auto_awesome_rounded, Color(0xFFFF82A9)),
-  ], [5, 2, 4, 0, 3, 1]),
-  _LevelConfig('MARS GRAND FINALE', [
-    _ShapeSpec('Rocket', Icons.rocket_launch_rounded, Color(0xFFFF9B71)),
-    _ShapeSpec('Star', Icons.star_rounded, Color(0xFFFFD166)),
-    _ShapeSpec('Heart', Icons.favorite_rounded, Color(0xFFFF82A9)),
-    _ShapeSpec('Planet', Icons.public_rounded, Color(0xFF7ED8FF)),
-    _ShapeSpec('Crown', Icons.workspace_premium_rounded, Color(0xFFB7A0FF)),
-    _ShapeSpec('Comet', Icons.bolt_rounded, Color(0xFF8DE0B0)),
+  _MarsLevel('LEVEL 6 • TOY WORKSHOP', 'Match the objects to their shadows', 'WORKSHOP SHADOW BOARD', 3, [
+    _PuzzlePiece('Key', _ShapeKind.key, Color(0xFFFFD16E)),
+    _PuzzlePiece('Crown', _ShapeKind.crown, Color(0xFFB8A0FF)),
+    _PuzzlePiece('Gift', _ShapeKind.gift, Color(0xFFFF75A8)),
+    _PuzzlePiece('Truck', _ShapeKind.truck, Color(0xFFFF9B67)),
+    _PuzzlePiece('Fish', _ShapeKind.fish, Color(0xFF69CFFF)),
+    _PuzzlePiece('Star', _ShapeKind.star, Color(0xFF8EE3A8)),
+  ], [2, 4, 0, 5, 3, 1]),
+  _MarsLevel('LEVEL 7 • COSMIC BUILDER', 'Fit the final cosmic shapes', 'COSMIC SILHOUETTE BOARD', 3, [
+    _PuzzlePiece('Rocket', _ShapeKind.rocket, Color(0xFFFF9B67)),
+    _PuzzlePiece('Planet', _ShapeKind.planet, Color(0xFFB8A0FF)),
+    _PuzzlePiece('Butterfly', _ShapeKind.butterfly, Color(0xFF8EE3A8)),
+    _PuzzlePiece('Moon', _ShapeKind.moon, Color(0xFFFFD16E)),
+    _PuzzlePiece('Truck', _ShapeKind.truck, Color(0xFF69CFFF)),
+    _PuzzlePiece('Heart', _ShapeKind.heart, Color(0xFFFF75A8)),
+  ], [4, 1, 0, 3, 5, 2]),
+  _MarsLevel('LEVEL 8 • MARS GRAND FINALE', 'Complete the whole Mars collection', 'FINAL PUZZLE BOARD', 3, [
+    _PuzzlePiece('Cow', _ShapeKind.cow, Color(0xFFFFD5A6)),
+    _PuzzlePiece('Rocket', _ShapeKind.rocket, Color(0xFFFF9B67)),
+    _PuzzlePiece('Train', _ShapeKind.train, Color(0xFF69CFFF)),
+    _PuzzlePiece('Planet', _ShapeKind.planet, Color(0xFFB8A0FF)),
+    _PuzzlePiece('Star', _ShapeKind.star, Color(0xFFFFD16E)),
+    _PuzzlePiece('Butterfly', _ShapeKind.butterfly, Color(0xFF8EE3A8)),
   ], [1, 4, 0, 5, 2, 3]),
 ];
+
+class _ShapeArtwork extends StatelessWidget {
+  final _ShapeKind kind;
+  final Color color;
+  final double size;
+  final bool silhouette;
+  const _ShapeArtwork({required this.kind, required this.color, required this.size, this.silhouette = false});
+
+  @override
+  Widget build(BuildContext context) => SizedBox(width: size * 1.25, height: size * 1.25, child: CustomPaint(painter: _ShapePainter(kind, color, silhouette)));
+}
+
+class _ShapePainter extends CustomPainter {
+  final _ShapeKind kind;
+  final Color color;
+  final bool silhouette;
+  _ShapePainter(this.kind, this.color, this.silhouette);
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final scale = math.min(size.width, size.height) / 100;
+    canvas.save();
+    canvas.translate((size.width - 100 * scale) / 2, (size.height - 100 * scale) / 2);
+    canvas.scale(scale);
+    final fill = Paint()
+      ..color = silhouette ? color.withValues(alpha: .18) : color
+      ..style = PaintingStyle.fill;
+    final stroke = Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = silhouette ? 5 : 2.5
+      ..strokeJoin = StrokeJoin.round
+      ..strokeCap = StrokeCap.round;
+    final path = _pathFor(kind);
+    if (path != null) {
+      canvas.drawPath(path, fill);
+      canvas.drawPath(path, stroke);
+    } else {
+      _paintComposite(canvas, fill, stroke);
+    }
+    if (!silhouette) {
+      final shine = Paint()..color = Colors.white.withValues(alpha: .24)..style = PaintingStyle.stroke..strokeWidth = 3;
+      canvas.drawArc(const Rect.fromLTWH(22, 18, 38, 25), math.pi * 1.05, math.pi * .65, false, shine);
+    }
+    canvas.restore();
+  }
+
+  Path? _pathFor(_ShapeKind k) {
+    switch (k) {
+      case _ShapeKind.circle: return Path()..addOval(const Rect.fromLTWH(12, 12, 76, 76));
+      case _ShapeKind.triangle: return Path()..moveTo(50, 10)..lineTo(91, 86)..lineTo(9, 86)..close();
+      case _ShapeKind.square: return Path()..addRRect(RRect.fromRectAndRadius(const Rect.fromLTWH(13, 13, 74, 74), const Radius.circular(9)));
+      case _ShapeKind.diamond: return Path()..moveTo(50, 7)..lineTo(92, 50)..lineTo(50, 93)..lineTo(8, 50)..close();
+      case _ShapeKind.hexagon: return _polygon(6, 50, 50, 43, -math.pi / 2);
+      case _ShapeKind.pentagon: return _polygon(5, 50, 50, 43, -math.pi / 2);
+      case _ShapeKind.star: return _starPath();
+      case _ShapeKind.heart: return Path()..moveTo(50, 88)..cubicTo(38, 76, 8, 55, 12, 32)..cubicTo(16, 8, 42, 8, 50, 29)..cubicTo(62, 5, 89, 12, 89, 37)..cubicTo(89, 58, 64, 78, 50, 88)..close();
+      case _ShapeKind.moon: return Path()..moveTo(72, 12)..cubicTo(27, 12, 12, 76, 54, 88)..cubicTo(28, 94, 7, 73, 9, 48)..cubicTo(11, 20, 40, 3, 72, 12)..close();
+      default: return null;
+    }
+  }
+
+  Path _polygon(int sides, double cx, double cy, double radius, double start) {
+    final path = Path();
+    for (var i = 0; i < sides; i++) {
+      final a = start + (2 * math.pi * i / sides);
+      final p = Offset(cx + math.cos(a) * radius, cy + math.sin(a) * radius);
+      if (i == 0) { path.moveTo(p.dx, p.dy); } else { path.lineTo(p.dx, p.dy); }
+    }
+    return path..close();
+  }
+
+  Path _starPath() {
+    final path = Path();
+    for (var i = 0; i < 10; i++) {
+      final radius = i.isEven ? 45.0 : 20.0;
+      final angle = -math.pi / 2 + i * math.pi / 5;
+      final p = Offset(50 + math.cos(angle) * radius, 50 + math.sin(angle) * radius);
+      if (i == 0) { path.moveTo(p.dx, p.dy); } else { path.lineTo(p.dx, p.dy); }
+    }
+    return path..close();
+  }
+
+  void _paintComposite(Canvas canvas, Paint fill, Paint stroke) {
+    void shape(Path path) { canvas.drawPath(path, fill); canvas.drawPath(path, stroke); }
+    void oval(Rect rect) { canvas.drawOval(rect, fill); canvas.drawOval(rect, stroke); }
+    switch (kind) {
+      case _ShapeKind.cow:
+        // Friendly side-view cow: body, head, ears, legs and tail.
+        oval(const Rect.fromLTWH(17, 34, 62, 39));
+        shape(Path()..moveTo(65, 39)..lineTo(77, 26)..lineTo(91, 31)..lineTo(91, 62)..lineTo(76, 70)..lineTo(64, 61)..close());
+        shape(Path()..moveTo(77, 29)..lineTo(76, 17)..lineTo(85, 25)..close());
+        shape(Path()..moveTo(88, 30)..lineTo(96, 21)..lineTo(94, 36)..close());
+        for (final x in [28.0, 65.0]) { canvas.drawRRect(RRect.fromRectAndRadius(Rect.fromLTWH(x, 65, 9, 25), const Radius.circular(3)), fill); canvas.drawRRect(RRect.fromRectAndRadius(Rect.fromLTWH(x, 65, 9, 25), const Radius.circular(3)), stroke); }
+        canvas.drawLine(const Offset(18, 42), const Offset(7, 28), stroke);
+        oval(const Rect.fromLTWH(78, 46, 5, 5));
+        break;
+      case _ShapeKind.cat:
+        oval(const Rect.fromLTWH(23, 37, 54, 48));
+        shape(Path()..moveTo(27, 46)..lineTo(27, 12)..lineTo(48, 31)..close());
+        shape(Path()..moveTo(54, 31)..lineTo(77, 12)..lineTo(77, 47)..close());
+        canvas.drawArc(const Rect.fromLTWH(59, 43, 35, 37), -math.pi / 2, math.pi * 1.35, false, stroke..style = PaintingStyle.stroke..strokeWidth = 7);
+        break;
+      case _ShapeKind.fish:
+        oval(const Rect.fromLTWH(13, 25, 65, 50));
+        shape(Path()..moveTo(75, 50)..lineTo(96, 29)..lineTo(96, 71)..close());
+        canvas.drawCircle(const Offset(34, 43), 4, Paint()..color = Colors.white);
+        break;
+      case _ShapeKind.butterfly:
+        oval(const Rect.fromLTWH(44, 20, 12, 62));
+        oval(const Rect.fromLTWH(8, 13, 38, 39));
+        oval(const Rect.fromLTWH(54, 13, 38, 39));
+        oval(const Rect.fromLTWH(14, 53, 31, 30));
+        oval(const Rect.fromLTWH(55, 53, 31, 30));
+        canvas.drawLine(const Offset(48, 23), const Offset(35, 7), stroke);
+        canvas.drawLine(const Offset(52, 23), const Offset(65, 7), stroke);
+        break;
+      case _ShapeKind.rocket:
+        shape(Path()..moveTo(50, 5)..cubicTo(74, 26, 77, 53, 65, 76)..lineTo(35, 76)..cubicTo(23, 53, 26, 26, 50, 5)..close());
+        shape(Path()..moveTo(35, 61)..lineTo(14, 83)..lineTo(37, 78)..close());
+        shape(Path()..moveTo(65, 61)..lineTo(86, 83)..lineTo(63, 78)..close());
+        oval(const Rect.fromLTWH(39, 32, 22, 22));
+        break;
+      case _ShapeKind.truck:
+        shape(Path()..moveTo(8, 32)..lineTo(58, 32)..lineTo(58, 48)..lineTo(85, 48)..lineTo(95, 63)..lineTo(95, 79)..lineTo(8, 79)..close());
+        oval(const Rect.fromLTWH(20, 68, 19, 19)); oval(const Rect.fromLTWH(68, 68, 19, 19));
+        break;
+      case _ShapeKind.train:
+        shape(Path()..moveTo(12, 26)..lineTo(76, 26)..lineTo(89, 43)..lineTo(89, 78)..lineTo(12, 78)..close());
+        oval(const Rect.fromLTWH(22, 67, 17, 17)); oval(const Rect.fromLTWH(64, 67, 17, 17));
+        canvas.drawRect(const Rect.fromLTWH(25, 36, 18, 18), fill); canvas.drawRect(const Rect.fromLTWH(25, 36, 18, 18), stroke);
+        canvas.drawRect(const Rect.fromLTWH(53, 36, 18, 18), fill); canvas.drawRect(const Rect.fromLTWH(53, 36, 18, 18), stroke);
+        break;
+      case _ShapeKind.airplane:
+        shape(Path()..moveTo(49, 5)..lineTo(60, 39)..lineTo(93, 56)..lineTo(93, 66)..lineTo(60, 60)..lineTo(60, 87)..lineTo(72, 94)..lineTo(72, 99)..lineTo(50, 91)..lineTo(28, 99)..lineTo(28, 94)..lineTo(40, 87)..lineTo(40, 60)..lineTo(7, 66)..lineTo(7, 56)..lineTo(40, 39)..close());
+        break;
+      case _ShapeKind.car:
+        shape(Path()..moveTo(13, 56)..lineTo(25, 36)..lineTo(68, 36)..lineTo(86, 56)..lineTo(93, 62)..lineTo(93, 78)..lineTo(8, 78)..lineTo(8, 62)..close());
+        oval(const Rect.fromLTWH(20, 67, 18, 18)); oval(const Rect.fromLTWH(65, 67, 18, 18));
+        break;
+      case _ShapeKind.sun:
+        for (var i = 0; i < 8; i++) { final a = i * math.pi / 4; final p1 = Offset(50 + math.cos(a) * 34, 50 + math.sin(a) * 34); final p2 = Offset(50 + math.cos(a) * 47, 50 + math.sin(a) * 47); canvas.drawLine(p1, p2, stroke..strokeWidth = 7); }
+        oval(const Rect.fromLTWH(24, 24, 52, 52));
+        break;
+      case _ShapeKind.planet:
+        oval(const Rect.fromLTWH(20, 20, 60, 60));
+        canvas.drawOval(const Rect.fromLTWH(4, 39, 92, 23), stroke..strokeWidth = 8);
+        break;
+      case _ShapeKind.comet:
+        shape(Path()..moveTo(17, 78)..lineTo(48, 50)..lineTo(40, 35)..lineTo(59, 41)..lineTo(76, 12)..lineTo(67, 47)..lineTo(85, 61)..lineTo(62, 60)..lineTo(42, 88)..lineTo(45, 67)..close());
+        break;
+      case _ShapeKind.key:
+        oval(const Rect.fromLTWH(9, 18, 45, 45));
+        canvas.drawCircle(const Offset(31, 40), 12, Paint()..color = const Color(0xFF22243A));
+        canvas.drawRect(const Rect.fromLTWH(48, 37, 43, 12), fill); canvas.drawRect(const Rect.fromLTWH(48, 37, 43, 12), stroke);
+        canvas.drawRect(const Rect.fromLTWH(74, 48, 9, 15), fill); canvas.drawRect(const Rect.fromLTWH(74, 48, 9, 15), stroke);
+        break;
+      case _ShapeKind.crown:
+        shape(Path()..moveTo(8, 28)..lineTo(29, 46)..lineTo(48, 14)..lineTo(68, 46)..lineTo(92, 27)..lineTo(83, 82)..lineTo(17, 82)..close());
+        break;
+      case _ShapeKind.gift:
+        canvas.drawRRect(RRect.fromRectAndRadius(const Rect.fromLTWH(15, 37, 70, 51), const Radius.circular(5)), fill);
+        canvas.drawRRect(RRect.fromRectAndRadius(const Rect.fromLTWH(15, 37, 70, 51), const Radius.circular(5)), stroke);
+        canvas.drawRect(const Rect.fromLTWH(44, 37, 12, 51), stroke);
+        canvas.drawRect(const Rect.fromLTWH(10, 29, 80, 13), fill); canvas.drawRect(const Rect.fromLTWH(10, 29, 80, 13), stroke);
+        canvas.drawOval(const Rect.fromLTWH(28, 13, 22, 18), stroke); canvas.drawOval(const Rect.fromLTWH(50, 13, 22, 18), stroke);
+        break;
+      default:
+        oval(const Rect.fromLTWH(15, 15, 70, 70));
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _ShapePainter oldDelegate) => oldDelegate.kind != kind || oldDelegate.color != color || oldDelegate.silhouette != silhouette;
+}
