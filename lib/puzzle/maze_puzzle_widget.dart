@@ -219,7 +219,6 @@ class _MazePuzzleWidgetState extends State<MazePuzzleWidget> {
       _hintCell = null;
     });
 
-    FeedbackService.success();
     widget.onSolved();
   }
 

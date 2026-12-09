@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:world_puzzle/core/theme.dart';
 import 'package:world_puzzle/service/feedback_service.dart';
 
 import '../../widgets/arcade_button.dart';
@@ -25,6 +26,7 @@ class _MathPuzzleWidgetState extends State<MathPuzzleWidget> {
   late int _answer;
   late List<int> _choices;
   int? _selected;
+  int? _hintedChoice;
 
   @override
   void initState() {
@@ -39,12 +41,16 @@ class _MathPuzzleWidgetState extends State<MathPuzzleWidget> {
   void didUpdateWidget(covariant MathPuzzleWidget oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (widget.hintTrigger != oldWidget.hintTrigger) {
-      _pick(_answer);
+      if (_selected != _answer) _hintedChoice = _answer;
     }
   }
 
   void _pick(int val) {
-    setState(() => _selected = val);
+    if (_selected == _answer) return;
+    setState(() {
+      _selected = val;
+      _hintedChoice = null;
+    });
     if (val == _answer) {
       widget.onSolved();
     } else {
@@ -79,24 +85,45 @@ class _MathPuzzleWidgetState extends State<MathPuzzleWidget> {
             final isWrong = _selected == val && val != _answer;
             return Padding(
               padding: const EdgeInsets.symmetric(horizontal: 6),
-              child: ArcadeButton(
-                gradient: isWrong
-                    ? const [Color(0xFFEF4444), Color(0xFF991B1B)]
-                    : const [Color(0xFFFDE047), Color(0xFFD97706)],
-                shadowColor: const Color(0xFF78350F),
-                borderColor: Colors.white,
-                borderRadius: 14,
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
-                onTap: () => _pick(val),
-                child: Text(
-                  '$val',
-                  style: const TextStyle(
-                    fontSize: 22,
-                    fontWeight: FontWeight.w900,
-                    color: Color(0xFF451A03),
+              child: Stack(
+                clipBehavior: Clip.none,
+                children: [
+                  ArcadeButton(
+                    gradient: isWrong
+                        ? const [Color(0xFFEF4444), Color(0xFF991B1B)]
+                        : const [Color(0xFFFDE047), Color(0xFFD97706)],
+                    shadowColor: _hintedChoice == val
+                        ? AppColors.royalGold
+                        : const Color(0xFF78350F),
+                    borderColor: _hintedChoice == val
+                        ? AppColors.royalGold
+                        : Colors.white,
+                    borderRadius: 14,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 20,
+                      vertical: 12,
+                    ),
+                    onTap: () => _pick(val),
+                    child: Text(
+                      '$val',
+                      style: const TextStyle(
+                        fontSize: 22,
+                        fontWeight: FontWeight.w900,
+                        color: Color(0xFF451A03),
+                      ),
+                    ),
                   ),
-                ),
+                  if (_hintedChoice == val)
+                    const Positioned(
+                      top: -8,
+                      right: -5,
+                      child: Icon(
+                        Icons.lightbulb_rounded,
+                        color: AppColors.royalGold,
+                        size: 19,
+                      ),
+                    ),
+                ],
               ),
             );
           }).toList(),

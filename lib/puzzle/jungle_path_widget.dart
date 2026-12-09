@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'dart:collection';
 import 'package:world_puzzle/core/theme.dart';
 import 'package:world_puzzle/service/feedback_service.dart';
 
@@ -22,18 +23,61 @@ class JunglePathWidget extends StatefulWidget {
 class _JunglePathWidgetState extends State<JunglePathWidget> {
   // 3x3 Glowing Vine Nodes: Start (0) -> Target (8)
   final List<int> _path = [0];
+  int? _hintNode;
+  bool _completed = false;
 
   @override
   void didUpdateWidget(covariant JunglePathWidget oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (widget.hintTrigger != oldWidget.hintTrigger) {
-      setState(() => _path..clear()..addAll([0, 1, 4, 7, 8]));
-      widget.onSolved();
+      _showNextMoveHint();
     }
   }
 
+  void _showNextMoveHint() {
+    if (_completed) return;
+    final route = _findRoute();
+    final hint = route != null && route.length > _path.length
+        ? route[_path.length]
+        : _path.length > 1
+            ? _path[_path.length - 2]
+            : null;
+    setState(() => _hintNode = hint);
+  }
+
+  List<int>? _findRoute() {
+    final queue = Queue<List<int>>()..add(List<int>.from(_path));
+    while (queue.isNotEmpty) {
+      final route = queue.removeFirst();
+      final current = route.last;
+      if (current == 8) return route;
+
+      final row = current ~/ 3;
+      final column = current % 3;
+      for (final next in [
+        if (row > 0) current - 3,
+        if (row < 2) current + 3,
+        if (column > 0) current - 1,
+        if (column < 2) current + 1,
+      ]) {
+        if (!route.contains(next)) queue.add([...route, next]);
+      }
+    }
+    return null;
+  }
+
   void _tapNode(int idx) {
+    if (_completed) return;
+    if (_path.length > 1 && idx == _path[_path.length - 2]) {
+      FeedbackService.tap();
+      setState(() {
+        _path.removeLast();
+        _hintNode = null;
+      });
+      return;
+    }
     if (_path.contains(idx)) return;
+
     final last = _path.last;
     final r1 = last ~/ 3, c1 = last % 3;
     final r2 = idx ~/ 3, c2 = idx % 3;
@@ -43,7 +87,11 @@ class _JunglePathWidgetState extends State<JunglePathWidget> {
       return;
     }
     FeedbackService.tap();
-    setState(() => _path.add(idx));
+    setState(() {
+      _path.add(idx);
+      _hintNode = null;
+      if (idx == 8 && _path.length >= 5) _completed = true;
+    });
     if (idx == 8 && _path.length >= 5) {
       widget.onSolved();
     }
@@ -75,31 +123,42 @@ class _JunglePathWidgetState extends State<JunglePathWidget> {
             itemCount: 9,
             itemBuilder: (_, idx) {
               final active = _path.contains(idx);
+              final hinted = _hintNode == idx;
               return GestureDetector(
                 onTap: () => _tapNode(idx),
                 child: AnimatedContainer(
                   duration: const Duration(milliseconds: 180),
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
-                    color: active
+                    color: hinted
+                        ? AppColors.royalGold
+                        : active
                         ? const Color(0xFFA3E635)
                         : const Color(0xFF052E16),
                     border: Border.all(
-                      color: active ? AppColors.royalGold : Colors.white38,
-                      width: 2.5,
+                      color: hinted
+                          ? Colors.white
+                          : active
+                              ? AppColors.royalGold
+                              : Colors.white38,
+                      width: hinted ? 3 : 2.5,
                     ),
-                    boxShadow: active
+                    boxShadow: active || hinted
                         ? [
-                            const BoxShadow(
-                              color: Color(0xFFA3E635),
+                            BoxShadow(
+                              color: hinted
+                                  ? AppColors.royalGold
+                                  : const Color(0xFFA3E635),
                               blurRadius: 10,
-                            )
+                            ),
                           ]
                         : [],
                   ),
                   child: Center(
                     child: Text(
-                      idx == 0
+                      hinted
+                          ? 'GO'
+                          : idx == 0
                           ? 'START'
                           : idx == 8
                               ? 'GOAL'
@@ -107,7 +166,9 @@ class _JunglePathWidgetState extends State<JunglePathWidget> {
                       style: TextStyle(
                         fontSize: 9,
                         fontWeight: FontWeight.w900,
-                        color: active ? const Color(0xFF052E16) : Colors.white60,
+                        color: active || hinted
+                            ? const Color(0xFF052E16)
+                            : Colors.white60,
                       ),
                     ),
                   ),

@@ -27,6 +27,7 @@ class _ShapeMatchWidgetState extends State<ShapeMatchWidget> {
   late List<bool> _matched;
   int? _selected;
   int? _wrongSlot;
+  int? _hintedIndex;
   bool _reportedSolved = false;
 
   _MarsLevel get _level => _marsLevels[(widget.stage - 1).clamp(0, 7).toInt()];
@@ -47,19 +48,23 @@ class _ShapeMatchWidgetState extends State<ShapeMatchWidget> {
       _levelOneMatched = List<bool>.filled(_level.pieces.length, false);
       _selected = null;
       _wrongSlot = null;
+      _hintedIndex = null;
       _reportedSolved = false;
     }
     if (oldWidget.hintTrigger != widget.hintTrigger) _useHint();
   }
 
   void _useHint() {
-    if (_isLevelOne) {
-      final next = _levelOneMatched.indexOf(false);
-      if (next >= 0) _completeLevelOne(next);
-    } else {
-      final next = _matched.indexOf(false);
-      if (next >= 0) _completePiece(next);
-    }
+    if (_reportedSolved) return;
+    final next = _isLevelOne
+        ? _levelOneMatched.indexOf(false)
+        : _matched.indexOf(false);
+    if (next < 0) return;
+    setState(() {
+      _hintedIndex = next;
+      if (_isLevelOne) _selected = next;
+      _wrongSlot = null;
+    });
   }
 
   void _completeLevelOne(int index) {
@@ -67,6 +72,7 @@ class _ShapeMatchWidgetState extends State<ShapeMatchWidget> {
     setState(() {
       _levelOneMatched[index] = true;
       _selected = null;
+      _hintedIndex = null;
     });
     FeedbackService.tap();
     _checkSolved();
@@ -77,6 +83,7 @@ class _ShapeMatchWidgetState extends State<ShapeMatchWidget> {
     setState(() {
       _matched[index] = true;
       _wrongSlot = null;
+      _hintedIndex = null;
     });
     FeedbackService.tap();
     _checkSolved();
@@ -189,6 +196,7 @@ class _ShapeMatchWidgetState extends State<ShapeMatchWidget> {
                   final piece = _level.pieces[index];
                   final matched = _levelOneMatched[index];
                   final selectedCorrectly = _selected == index;
+                  final hinted = _hintedIndex == index;
                   return GestureDetector(
                     onTap: () {
                       if (matched) return;
@@ -203,8 +211,8 @@ class _ShapeMatchWidgetState extends State<ShapeMatchWidget> {
                       decoration: BoxDecoration(
                         color: matched ? piece.color.withValues(alpha: .18) : const Color(0xFF10182D),
                         borderRadius: BorderRadius.circular(15),
-                        border: Border.all(color: matched ? piece.color : (selectedCorrectly ? const Color(0xFFFFD27A) : piece.color.withValues(alpha: .48)), width: matched || selectedCorrectly ? 2.2 : 1.2),
-                        boxShadow: matched || selectedCorrectly ? [BoxShadow(color: piece.color.withValues(alpha: .22), blurRadius: 10)] : null,
+                        border: Border.all(color: matched ? piece.color : (hinted || selectedCorrectly ? const Color(0xFFFFD27A) : piece.color.withValues(alpha: .48)), width: matched || selectedCorrectly || hinted ? 2.2 : 1.2),
+                        boxShadow: matched || selectedCorrectly || hinted ? [BoxShadow(color: hinted ? const Color(0xFFFFD27A).withValues(alpha: .3) : piece.color.withValues(alpha: .22), blurRadius: 10)] : null,
                       ),
                       child: Center(child: _ShapeArtwork(kind: piece.kind, color: matched ? piece.color : piece.color.withValues(alpha: .30), size: compact ? 37 : 49, silhouette: !matched)),
                     ),
@@ -223,6 +231,7 @@ class _ShapeMatchWidgetState extends State<ShapeMatchWidget> {
                   final piece = _level.pieces[index];
                   final matched = _levelOneMatched[index];
                   final selected = _selected == index;
+                  final hinted = _hintedIndex == index;
                   return Expanded(
                     child: Padding(
                       padding: const EdgeInsets.symmetric(vertical: 3),
@@ -235,9 +244,9 @@ class _ShapeMatchWidgetState extends State<ShapeMatchWidget> {
                           duration: const Duration(milliseconds: 160),
                           width: double.infinity,
                           decoration: BoxDecoration(
-                            color: selected ? piece.color.withValues(alpha: .22) : const Color(0xFF10182D),
+                            color: selected || hinted ? piece.color.withValues(alpha: .22) : const Color(0xFF10182D),
                             borderRadius: BorderRadius.circular(12),
-                            border: Border.all(color: selected ? const Color(0xFFFFD27A) : piece.color.withValues(alpha: .35), width: selected ? 2 : 1),
+                            border: Border.all(color: selected || hinted ? const Color(0xFFFFD27A) : piece.color.withValues(alpha: .35), width: selected || hinted ? 2 : 1),
                           ),
                           child: Center(child: matched ? const Icon(Icons.check_rounded, color: Color(0xFF8DE6B1)) : _ShapeArtwork(kind: piece.kind, color: piece.color, size: compact ? 27 : 34)),
                         ),
@@ -301,6 +310,7 @@ class _ShapeMatchWidgetState extends State<ShapeMatchWidget> {
   Widget _buildDropSlot(_PuzzlePiece piece, int index, bool compact) {
     final matched = _matched[index];
     final wrong = _wrongSlot == index;
+    final hinted = _hintedIndex == index;
     return DragTarget<int>(
       onWillAcceptWithDetails: (_) => !matched,
       onAcceptWithDetails: (details) {
@@ -316,16 +326,17 @@ class _ShapeMatchWidgetState extends State<ShapeMatchWidget> {
           duration: const Duration(milliseconds: 170),
           padding: const EdgeInsets.all(5),
           decoration: BoxDecoration(
-            color: matched ? piece.color.withValues(alpha: .18) : (wrong ? const Color(0xFFB83E55).withValues(alpha: .25) : hovering ? piece.color.withValues(alpha: .16) : const Color(0xFF20243A)),
+            color: matched ? piece.color.withValues(alpha: .18) : (wrong ? const Color(0xFFB83E55).withValues(alpha: .25) : hovering ? piece.color.withValues(alpha: .16) : hinted ? const Color(0xFFFFD27A).withValues(alpha: .12) : const Color(0xFF20243A)),
             borderRadius: BorderRadius.circular(15),
-            border: Border.all(color: wrong ? const Color(0xFFFF7185) : matched || hovering ? piece.color : piece.color.withValues(alpha: .5), width: matched || hovering || wrong ? 2 : 1.3),
-            boxShadow: hovering || matched ? [BoxShadow(color: piece.color.withValues(alpha: .2), blurRadius: 10)] : null,
+            border: Border.all(color: wrong ? const Color(0xFFFF7185) : hinted ? const Color(0xFFFFD27A) : matched || hovering ? piece.color : piece.color.withValues(alpha: .5), width: matched || hovering || wrong || hinted ? 2 : 1.3),
+            boxShadow: hovering || matched || hinted ? [BoxShadow(color: hinted ? const Color(0xFFFFD27A).withValues(alpha: .3) : piece.color.withValues(alpha: .2), blurRadius: 10)] : null,
           ),
           child: Stack(
             children: [
               Center(child: _ShapeArtwork(kind: piece.kind, color: matched ? piece.color : piece.color.withValues(alpha: .25), size: compact ? 35 : 45, silhouette: !matched)),
               if (matched) const Positioned(right: 0, top: 0, child: Icon(Icons.check_circle_rounded, color: Color(0xFF8DE6B1), size: 17)),
               if (hovering && !matched) const Positioned(right: 0, top: 0, child: Icon(Icons.add_circle_rounded, color: Color(0xFFFFD27A), size: 16)),
+              if (hinted && !matched) const Positioned(right: 0, top: 0, child: Icon(Icons.lightbulb_rounded, color: Color(0xFFFFD27A), size: 16)),
             ],
           ),
         );
@@ -355,16 +366,32 @@ class _ShapeMatchWidgetState extends State<ShapeMatchWidget> {
               runSpacing: 6,
               children: List.generate(_level.pieces.length, (index) {
                 final piece = _level.pieces[index];
+                final hinted = _hintedIndex == index;
                 if (_matched[index]) {
                   return _trayPiece(piece, compact, child: const Icon(Icons.check_rounded, color: Color(0xFF8DE6B1), size: 20));
                 }
-                return Draggable<int>(
-                  data: index,
-                  maxSimultaneousDrags: 1,
-                  onDragStarted: FeedbackService.tap,
-                  feedback: Material(color: Colors.transparent, child: _trayPiece(piece, compact, enlarged: true)),
-                  childWhenDragging: Opacity(opacity: .22, child: _trayPiece(piece, compact)),
-                  child: _trayPiece(piece, compact),
+                return Stack(
+                  clipBehavior: Clip.none,
+                  children: [
+                    Draggable<int>(
+                      data: index,
+                      maxSimultaneousDrags: 1,
+                      onDragStarted: FeedbackService.tap,
+                      feedback: Material(color: Colors.transparent, child: _trayPiece(piece, compact, enlarged: true)),
+                      childWhenDragging: Opacity(opacity: .22, child: _trayPiece(piece, compact)),
+                      child: _trayPiece(piece, compact, hinted: hinted),
+                    ),
+                    if (hinted)
+                      const Positioned(
+                        top: -5,
+                        right: -3,
+                        child: Icon(
+                          Icons.lightbulb_rounded,
+                          color: Color(0xFFFFD27A),
+                          size: 17,
+                        ),
+                      ),
+                  ],
                 );
               }),
             ),
@@ -374,7 +401,13 @@ class _ShapeMatchWidgetState extends State<ShapeMatchWidget> {
     );
   }
 
-  Widget _trayPiece(_PuzzlePiece piece, bool compact, {Widget? child, bool enlarged = false}) {
+  Widget _trayPiece(
+    _PuzzlePiece piece,
+    bool compact, {
+    Widget? child,
+    bool enlarged = false,
+    bool hinted = false,
+  }) {
     final size = (compact ? 43.0 : 51.0) * (enlarged ? 1.12 : 1);
     return Container(
       width: size,
@@ -382,8 +415,20 @@ class _ShapeMatchWidgetState extends State<ShapeMatchWidget> {
       decoration: BoxDecoration(
         gradient: LinearGradient(colors: [piece.color.withValues(alpha: .25), piece.color.withValues(alpha: .08)], begin: Alignment.topLeft, end: Alignment.bottomRight),
         borderRadius: BorderRadius.circular(13),
-        border: Border.all(color: piece.color.withValues(alpha: .75), width: 1.3),
-        boxShadow: [BoxShadow(color: piece.color.withValues(alpha: .13), blurRadius: 7)],
+        border: Border.all(
+          color: hinted
+              ? const Color(0xFFFFD27A)
+              : piece.color.withValues(alpha: .75),
+          width: hinted ? 2.2 : 1.3,
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: hinted
+                ? const Color(0x66FFD27A)
+                : piece.color.withValues(alpha: .13),
+            blurRadius: hinted ? 10 : 7,
+          )
+        ],
       ),
       child: Center(child: child ?? _ShapeArtwork(kind: piece.kind, color: piece.color, size: compact ? 28 : 34)),
     );

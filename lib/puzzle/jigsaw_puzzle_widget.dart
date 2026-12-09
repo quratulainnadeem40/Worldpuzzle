@@ -1,7 +1,9 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:world_puzzle/core/theme.dart';
+import 'package:world_puzzle/puzzle/earth_picture_artwork.dart';
 import 'package:world_puzzle/service/feedback_service.dart';
-
 
 class JigsawPuzzleWidget extends StatefulWidget {
   final int stage;
@@ -19,509 +21,537 @@ class JigsawPuzzleWidget extends StatefulWidget {
   State<JigsawPuzzleWidget> createState() => _JigsawPuzzleWidgetState();
 }
 
-class _JigsawPuzzleWidgetState extends State<JigsawPuzzleWidget>
-    with SingleTickerProviderStateMixin {
-  late int _rows;
-  late int _cols;
-  late int _totalPieces;
-  late List<bool> _attached;
-  late List<_PieceEdges> _edges;
-  late List<int> _trayOrder;
-  int? _selectedIndex;
-  int? _lastSnappedIndex;
+class _JigsawPuzzleWidgetState extends State<JigsawPuzzleWidget> {
+  late List<int?> _placedPieces;
+  int? _hintedPiece;
+  int? _wrongSlot;
+  bool _completionReported = false;
 
-  late AnimationController _popController;
-  late Animation<double> _popScale;
+  _EarthLevel get _level =>
+      _earthLevels[(widget.stage - 1).clamp(0, _earthLevels.length - 1)];
+
+  int get _placedCount => _placedPieces.whereType<int>().length;
+
+  List<int> get _trayOrder {
+    final count = _level.pieceCount;
+    return List.generate(count, (index) => (index + widget.stage * 3) % count);
+  }
 
   @override
   void initState() {
     super.initState();
-    _popController = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 360),
-    );
-    _popScale = TweenSequence<double>([
-      TweenSequenceItem(
-        tween: Tween(begin: 1.0, end: 1.22)
-            .chain(CurveTween(curve: Curves.easeOut)),
-        weight: 50,
-      ),
-      TweenSequenceItem(
-        tween: Tween(begin: 1.22, end: 1.0)
-            .chain(CurveTween(curve: Curves.bounceOut)),
-        weight: 50,
-      ),
-    ]).animate(_popController);
-
-    _setupStage();
-  }
-
-  String get _difficultyLabel {
-    if (widget.stage <= 2) return 'EASY';
-    if (widget.stage <= 5) return 'MEDIUM';
-    return 'HARD';
-  }
-
-  void _setupStage() {
-    if (widget.stage <= 2) {
-      _rows = 2;
-      _cols = 2;
-    } else if (widget.stage <= 5) {
-      _rows = 2;
-      _cols = 3;
-    } else {
-      _rows = 3;
-      _cols = 3;
-    }
-    _totalPieces = _rows * _cols;
-    _attached = List<bool>.filled(_totalPieces, false);
-    _selectedIndex = null;
-    _lastSnappedIndex = null;
-    _generateInterlockingEdges();
-
-    // Shuffle tray order deterministically per stage so pieces look scattered
-    final indices = List<int>.generate(_totalPieces, (i) => i);
-    indices.sort((a, b) =>
-        ((a * 7 + widget.stage * 3) % 11).compareTo((b * 7 + widget.stage * 3) % 11));
-    _trayOrder = indices;
-  }
-
-  void _generateInterlockingEdges() {
-    // Generate horizontal & vertical shared edge signs (+1 or -1)
-    final hEdge = List.generate(
-      _rows,
-      (r) => List.generate(
-        _cols > 1 ? _cols - 1 : 0,
-        (c) => ((r + c + widget.stage) % 2 == 0) ? 1 : -1,
-      ),
-    );
-    final vEdge = List.generate(
-      _rows > 1 ? _rows - 1 : 0,
-      (r) => List.generate(
-        _cols,
-        (c) => ((r * 2 + c + widget.stage) % 2 == 0) ? -1 : 1,
-      ),
-    );
-
-    _edges = List.generate(_totalPieces, (index) {
-      final r = index ~/ _cols;
-      final c = index % _cols;
-      return _PieceEdges(
-        top: r == 0 ? 0 : -vEdge[r - 1][c],
-        right: c == _cols - 1 ? 0 : hEdge[r][c],
-        bottom: r == _rows - 1 ? 0 : vEdge[r][c],
-        left: c == 0 ? 0 : -hEdge[r][c - 1],
-      );
-    });
+    _resetPuzzle();
   }
 
   @override
   void didUpdateWidget(covariant JigsawPuzzleWidget oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.stage != widget.stage) {
-      _setupStage();
+    if (widget.stage != oldWidget.stage) {
+      _resetPuzzle();
     }
     if (widget.hintTrigger != oldWidget.hintTrigger) {
-      final nextIdx = _attached.indexOf(false);
-      if (nextIdx != -1) {
-        _attachPiece(nextIdx);
-      }
+      _showNextHint();
     }
   }
 
-  void _attachPiece(int index) {
+  void _resetPuzzle() {
+    _placedPieces = List<int?>.filled(_level.pieceCount, null);
+    _hintedPiece = null;
+    _wrongSlot = null;
+    _completionReported = false;
+  }
+
+  void _showNextHint() {
+    if (_completionReported) return;
+    final nextPiece = _placedPieces.indexWhere((piece) => piece == null);
+    if (nextPiece < 0) return;
     setState(() {
-      _attached[index] = true;
-      _selectedIndex = null;
-      _lastSnappedIndex = index;
+      _hintedPiece = nextPiece;
+      _wrongSlot = null;
     });
-    _popController.forward(from: 0.0);
+  }
+
+  void _handleDrop(int slot, int piece) {
+    if (_completionReported ||
+        _placedPieces[slot] != null ||
+        _placedPieces.contains(piece)) {
+      return;
+    }
+
+    if (slot != piece) {
+      setState(() => _wrongSlot = slot);
+      FeedbackService.error();
+      Future<void>.delayed(const Duration(milliseconds: 550), () {
+        if (mounted && _wrongSlot == slot) {
+          setState(() => _wrongSlot = null);
+        }
+      });
+      return;
+    }
+
+    setState(() {
+      _placedPieces[slot] = piece;
+      _hintedPiece = null;
+      _wrongSlot = null;
+    });
     FeedbackService.tap();
 
-    if (_attached.every((e) => e)) {
-      FeedbackService.success();
-      widget.onSolved();
+    if (_placedPieces.every((placed) => placed != null)) {
+      _reportSolved();
     }
   }
 
-  @override
-  void dispose() {
-    _popController.dispose();
-    super.dispose();
+  void _reportSolved() {
+    if (_completionReported) return;
+    _completionReported = true;
+    widget.onSolved();
   }
 
   @override
   Widget build(BuildContext context) {
-    final completedCount = _attached.where((e) => e).length;
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final compact =
+            constraints.maxWidth < 380 || constraints.maxHeight < 420;
+        final trayHeight = math.min(
+          150.0,
+          math.max(82.0, constraints.maxHeight * 0.32),
+        );
 
-    return Column(
-      children: [
-        // Difficulty & Attached Pieces Counter Bar
-        Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
-              decoration: BoxDecoration(
-                color: _difficultyLabel == 'EASY'
-                    ? const Color(0xFF16A34A)
-                    : _difficultyLabel == 'MEDIUM'
-                        ? const Color(0xFFD97706)
-                        : const Color(0xFFDC2626),
-                borderRadius: BorderRadius.circular(10),
-                border: Border.all(color: Colors.white70),
-              ),
-              child: Text(
-                '$_difficultyLabel  •  $_rows×$_cols',
-                style: const TextStyle(
-                  fontSize: 10,
-                  fontWeight: FontWeight.w900,
-                  color: Colors.white,
-                ),
-              ),
+        return Container(
+          width: double.infinity,
+          height: double.infinity,
+          padding: EdgeInsets.all(compact ? 7 : 10),
+          decoration: BoxDecoration(
+            gradient: const LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [Color(0xFF174936), Color(0xFF10263A)],
             ),
-            const SizedBox(width: 10),
-            Text(
-              'Pieces Attached: $completedCount / $_totalPieces',
-              style: const TextStyle(
-                fontSize: 11,
-                fontWeight: FontWeight.w800,
-                color: AppColors.royalGold,
-              ),
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(
+              color: const Color(0xFF8BE0A1).withValues(alpha: 0.65),
+              width: 1.5,
             ),
-          ],
-        ),
-        const SizedBox(height: 6),
-
-        // Main Jigsaw Scene: Picture Board (Left/Center) + Piece Tray (Right)
-        Expanded(
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.center,
+            boxShadow: const [
+              BoxShadow(
+                color: Color(0x4422C55E),
+                blurRadius: 16,
+                offset: Offset(0, 5),
+              ),
+            ],
+          ),
+          child: Column(
             children: [
-              // Interlocking Puzzle Board
-              AspectRatio(
-                aspectRatio: _cols / _rows,
-                child: Container(
-                  padding: const EdgeInsets.all(6),
-                  decoration: BoxDecoration(
-                    gradient: const LinearGradient(
-                      begin: Alignment.topCenter,
-                      end: Alignment.bottomCenter,
-                      colors: [Color(0xFF38BDF8), Color(0xFF166534)],
-                    ),
-                    borderRadius: BorderRadius.circular(16),
-                    border:
-                        Border.all(color: const Color(0xFF4ADE80), width: 2.5),
-                    boxShadow: const [
-                      BoxShadow(
-                        color: Colors.black54,
-                        blurRadius: 12,
-                        offset: Offset(0, 4),
-                      ),
-                    ],
-                  ),
-                  child: GridView.builder(
-                    physics: const NeverScrollableScrollPhysics(),
-                    gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                      crossAxisCount: _cols,
-                      crossAxisSpacing: 2,
-                      mainAxisSpacing: 2,
-                    ),
-                    itemCount: _totalPieces,
-                    itemBuilder: (_, idx) {
-                      final isDone = _attached[idx];
-                      final isTargetOfSelected = _selectedIndex == idx;
-                      final isJustPopped = _lastSnappedIndex == idx;
+              _buildHeader(compact),
+              SizedBox(height: compact ? 6 : 9),
+              Expanded(child: _buildBoard(compact)),
+              SizedBox(height: compact ? 6 : 9),
+              SizedBox(
+                height: trayHeight,
+                child: _buildTray(compact),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
 
-                      Widget pieceWidget = GestureDetector(
-                        onTap: () {
-                          if (isDone) return;
-                          if (_selectedIndex == idx) {
-                            _attachPiece(idx);
-                          } else {
-                            FeedbackService.error();
-                          }
-                        },
-                        child: CustomPaint(
-                          painter: _JigsawPiecePainter(
-                            edges: _edges[idx],
-                            fillColor: isDone
-                                ? _pieceColor(idx)
-                                : isTargetOfSelected
-                                    ? AppColors.royalGold.withValues(alpha: 0.35)
-                                    : Colors.black.withValues(alpha: 0.35),
-                            strokeColor: isDone
-                                ? Colors.white
-                                : isTargetOfSelected
-                                    ? AppColors.royalGold
-                                    : Colors.white54,
-                            strokeWidth: isDone ? 2.2 : 1.6,
-                            isAttached: isDone,
-                            pieceNumber: idx + 1,
-                          ),
-                        ),
-                      );
-
-                      if (isJustPopped) {
-                        return ScaleTransition(
-                          scale: _popScale,
-                          child: pieceWidget,
-                        );
-                      }
-                      return pieceWidget;
-                    },
-                  ),
+  Widget _buildHeader(bool compact) {
+    return Row(
+      children: [
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                'EARTH • LEVEL ${widget.stage}: ${_level.title}',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  color: Colors.white,
+                  fontSize: compact ? 10 : 12,
+                  fontWeight: FontWeight.w900,
+                  letterSpacing: 0.4,
                 ),
               ),
-
-              const SizedBox(width: 12),
-
-              // Right-Side Jigsaw Piece Tray (Matches image_9e8185.png)
-              Container(
-                width: 96,
-                padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 6),
-                decoration: BoxDecoration(
-                  color: const Color(0xFF052E16).withValues(alpha: 0.85),
-                  borderRadius: BorderRadius.circular(14),
-                  border: Border.all(color: const Color(0xFF86EFAC), width: 1.8),
-                ),
-                child: ListView.builder(
-                  itemCount: _trayOrder.length,
-                  itemBuilder: (_, listIdx) {
-                    final pieceIdx = _trayOrder[listIdx];
-                    final isDone = _attached[pieceIdx];
-                    final isSelected = _selectedIndex == pieceIdx;
-
-                    return Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 3),
-                      child: GestureDetector(
-                        onTap: isDone
-                            ? null
-                            : () {
-                                FeedbackService.tap();
-                                setState(() => _selectedIndex = pieceIdx);
-                              },
-                        child: AnimatedOpacity(
-                          duration: const Duration(milliseconds: 200),
-                          opacity: isDone ? 0.2 : 1.0,
-                          child: AnimatedContainer(
-                            duration: const Duration(milliseconds: 160),
-                            height: 54,
-                            transform: isSelected
-                                ? (Matrix4.identity()..scale(1.08))
-                                : Matrix4.identity(),
-                            decoration: BoxDecoration(
-                              color: isSelected
-                                  ? AppColors.royalGold.withValues(alpha: 0.25)
-                                  : Colors.white10,
-                              borderRadius: BorderRadius.circular(10),
-                              border: Border.all(
-                                color: isSelected
-                                    ? AppColors.royalGold
-                                    : Colors.transparent,
-                                width: 2,
-                              ),
-                            ),
-                            child: CustomPaint(
-                              painter: _JigsawPiecePainter(
-                                edges: _edges[pieceIdx],
-                                fillColor: _pieceColor(pieceIdx),
-                                strokeColor: Colors.white,
-                                strokeWidth: 1.8,
-                                isAttached: true,
-                                pieceNumber: pieceIdx + 1,
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                    );
-                  },
+              const SizedBox(height: 3),
+              Text(
+                '${_level.difficulty}  •  Drag each piece to its place',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  color: Colors.white.withValues(alpha: 0.76),
+                  fontSize: compact ? 8 : 9,
+                  fontWeight: FontWeight.w700,
                 ),
               ),
             ],
+          ),
+        ),
+        const SizedBox(width: 7),
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
+          decoration: BoxDecoration(
+            color: const Color(0xFF0B2A22),
+            borderRadius: BorderRadius.circular(12),
+            border:
+                Border.all(color: AppColors.royalGold.withValues(alpha: .8)),
+          ),
+          child: Text(
+            '$_placedCount/${_level.pieceCount}',
+            style: const TextStyle(
+              color: AppColors.royalGold,
+              fontSize: 10,
+              fontWeight: FontWeight.w900,
+            ),
+          ),
+        ),
+        const SizedBox(width: 7),
+        ClipRRect(
+          borderRadius: BorderRadius.circular(8),
+          child: SizedBox(
+            width: compact ? 43 : 54,
+            height: compact ? 33 : 39,
+            child: EarthPicturePreview(stage: widget.stage),
           ),
         ),
       ],
     );
   }
 
-  Color _pieceColor(int index) {
-    const palette = [
-      Color(0xFF22C55E),
-      Color(0xFF0EA5E9),
-      Color(0xFF16A34A),
-      Color(0xFFF59E0B),
-      Color(0xFF10B981),
-      Color(0xFF0284C7),
-      Color(0xFF65A30D),
-      Color(0xFF059669),
-      Color(0xFF3B82F6),
-    ];
-    return palette[index % palette.length];
-  }
-}
+  Widget _buildBoard(bool compact) {
+    final columns = _level.columns;
+    final rows = _level.rows;
+    final isHintActive = _hintedPiece != null;
 
-class _PieceEdges {
-  final int top;    // +1 tab out, -1 blank in, 0 flat edge
-  final int right;
-  final int bottom;
-  final int left;
-
-  const _PieceEdges({
-    required this.top,
-    required this.right,
-    required this.bottom,
-    required this.left,
-  });
-}
-
-class _JigsawPiecePainter extends CustomPainter {
-  final _PieceEdges edges;
-  final Color fillColor;
-  final Color strokeColor;
-  final double strokeWidth;
-  final bool isAttached;
-  final int pieceNumber;
-
-  const _JigsawPiecePainter({
-    required this.edges,
-    required this.fillColor,
-    required this.strokeColor,
-    required this.strokeWidth,
-    required this.isAttached,
-    required this.pieceNumber,
-  });
-
-  Path _buildJigsawPath(Size size) {
-    final w = size.width;
-    final h = size.height;
-    final tab = (w < h ? w : h) * 0.16;
-    final path = Path();
-
-    path.moveTo(0, 0);
-
-    // Top edge
-    if (edges.top == 0) {
-      path.lineTo(w, 0);
-    } else {
-      final dir = -edges.top.toDouble();
-      path.lineTo(w * 0.35, 0);
-      path.cubicTo(
-        w * 0.38,
-        tab * 0.8 * dir,
-        w * 0.62,
-        tab * 0.8 * dir,
-        w * 0.65,
-        0,
-      );
-      path.lineTo(w, 0);
-    }
-
-    // Right edge
-    if (edges.right == 0) {
-      path.lineTo(w, h);
-    } else {
-      final dir = edges.right.toDouble();
-      path.lineTo(w, h * 0.35);
-      path.cubicTo(
-        w + tab * 0.8 * dir,
-        h * 0.38,
-        w + tab * 0.8 * dir,
-        h * 0.62,
-        w,
-        h * 0.65,
-      );
-      path.lineTo(w, h);
-    }
-
-    // Bottom edge
-    if (edges.bottom == 0) {
-      path.lineTo(0, h);
-    } else {
-      final dir = edges.bottom.toDouble();
-      path.lineTo(w * 0.65, h);
-      path.cubicTo(
-        w * 0.62,
-        h + tab * 0.8 * dir,
-        w * 0.38,
-        h + tab * 0.8 * dir,
-        w * 0.35,
-        h,
-      );
-      path.lineTo(0, h);
-    }
-
-    // Left edge
-    if (edges.left == 0) {
-      path.lineTo(0, 0);
-    } else {
-      final dir = -edges.left.toDouble();
-      path.lineTo(0, h * 0.65);
-      path.cubicTo(
-        tab * 0.8 * dir,
-        h * 0.62,
-        tab * 0.8 * dir,
-        h * 0.38,
-        0,
-        h * 0.35,
-      );
-      path.lineTo(0, 0);
-    }
-
-    path.close();
-    return path;
-  }
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final path = _buildJigsawPath(size);
-
-    final fillPaint = Paint()
-      ..color = fillColor
-      ..style = PaintingStyle.fill;
-
-    canvas.drawPath(path, fillPaint);
-
-    // Draw Panda / Earth scenery emblem inside attached piece
-    if (isAttached) {
-      final iconPaint = Paint()
-        ..color = Colors.white.withValues(alpha: 0.22)
-        ..style = PaintingStyle.fill;
-      canvas.drawCircle(
-        Offset(size.width * 0.5, size.height * 0.5),
-        (size.width < size.height ? size.width : size.height) * 0.22,
-        iconPaint,
-      );
-
-      final tp = TextPainter(
-        text: TextSpan(
-          text: '#$pieceNumber',
-          style: const TextStyle(
-            color: Colors.white,
-            fontSize: 12,
-            fontWeight: FontWeight.w900,
+    return Column(
+      children: [
+        Row(
+          children: [
+            const Icon(
+              Icons.photo_outlined,
+              color: Color(0xFFB8F1C4),
+              size: 14,
+            ),
+            const SizedBox(width: 5),
+            Text(
+              isHintActive
+                  ? 'GLOWING SLOT MATCHES THE HINTED PIECE'
+                  : 'TARGET PICTURE',
+              style: TextStyle(
+                color: const Color(0xFFD8F6DE),
+                fontSize: compact ? 7 : 8,
+                fontWeight: FontWeight.w900,
+                letterSpacing: 0.45,
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 4),
+        Expanded(
+          child: Center(
+            child: AspectRatio(
+              aspectRatio: 4 / 3,
+              child: Container(
+                padding: const EdgeInsets.all(3),
+                decoration: BoxDecoration(
+                  color: const Color(0xFF071C1A),
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(
+                    color: const Color(0xFFB5F1BF),
+                    width: 1.5,
+                  ),
+                  boxShadow: const [
+                    BoxShadow(
+                      color: Color(0x6622C55E),
+                      blurRadius: 10,
+                    ),
+                  ],
+                ),
+                child: GridView.builder(
+                  key: const ValueKey('earth-picture-board'),
+                  physics: const NeverScrollableScrollPhysics(),
+                  padding: EdgeInsets.zero,
+                  gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                    crossAxisCount: columns,
+                    crossAxisSpacing: 2,
+                    mainAxisSpacing: 2,
+                    childAspectRatio: (4 / 3) * rows / columns,
+                  ),
+                  itemCount: _level.pieceCount,
+                  itemBuilder: (context, slot) => _buildTargetSlot(slot),
+                ),
+              ),
+            ),
           ),
         ),
-        textDirection: TextDirection.ltr,
-      )..layout();
-      tp.paint(
-        canvas,
-        Offset(
-          (size.width - tp.width) / 2,
-          (size.height - tp.height) / 2,
-        ),
-      );
-    }
-
-    final borderPaint = Paint()
-      ..color = strokeColor
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = strokeWidth;
-
-    canvas.drawPath(path, borderPaint);
+      ],
+    );
   }
 
-  @override
-  bool shouldRepaint(covariant _JigsawPiecePainter oldDelegate) => true;
+  Widget _buildTargetSlot(int slot) {
+    final isPlaced = _placedPieces[slot] != null;
+    final isHinted = _hintedPiece == slot;
+    final isWrong = _wrongSlot == slot;
+
+    return DragTarget<int>(
+      key: ValueKey('earth-slot-$slot'),
+      onWillAcceptWithDetails: (details) =>
+          !_completionReported &&
+          !isPlaced &&
+          !_placedPieces.contains(details.data),
+      onAcceptWithDetails: (details) => _handleDrop(slot, details.data),
+      builder: (context, candidates, rejected) {
+        final isHovering = candidates.isNotEmpty;
+        return AnimatedContainer(
+          duration: const Duration(milliseconds: 160),
+          decoration: BoxDecoration(
+            color: isWrong
+                ? const Color(0xFF7F2937)
+                : isHovering
+                    ? const Color(0xFF91E7A8).withValues(alpha: 0.24)
+                    : const Color(0xFF15352B),
+            borderRadius: BorderRadius.circular(7),
+            border: Border.all(
+              color: isWrong
+                  ? const Color(0xFFFF7082)
+                  : isHinted
+                      ? AppColors.royalGold
+                      : isPlaced
+                          ? Colors.white.withValues(alpha: .88)
+                          : Colors.white.withValues(alpha: .42),
+              width: isHinted || isWrong ? 2.4 : 1,
+            ),
+            boxShadow: isHinted
+                ? const [
+                    BoxShadow(
+                      color: Color(0xAAFFC857),
+                      blurRadius: 11,
+                    ),
+                  ]
+                : null,
+          ),
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              CustomPaint(
+                painter: EarthPictureSegmentPainter(
+                  stage: widget.stage,
+                  rows: _level.rows,
+                  columns: _level.columns,
+                  pieceIndex: slot,
+                  opacity: isPlaced ? 1 : 0.32,
+                  outlineColor: isHinted
+                      ? AppColors.royalGold
+                      : Colors.white.withValues(alpha: .6),
+                ),
+              ),
+              if (isHinted)
+                const Align(
+                  alignment: Alignment.topRight,
+                  child: Padding(
+                    padding: EdgeInsets.all(2),
+                    child: Icon(
+                      Icons.lightbulb_rounded,
+                      size: 14,
+                      color: AppColors.royalGold,
+                    ),
+                  ),
+                ),
+              if (isPlaced)
+                const Align(
+                  alignment: Alignment.bottomRight,
+                  child: Padding(
+                    padding: EdgeInsets.all(2),
+                    child: Icon(
+                      Icons.check_circle_rounded,
+                      size: 14,
+                      color: Color(0xFF9CF0AE),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _buildTray(bool compact) {
+    final trayColumns = math.min(_level.columns, 5);
+    return Container(
+      width: double.infinity,
+      padding: EdgeInsets.all(compact ? 5 : 7),
+      decoration: BoxDecoration(
+        color: const Color(0xFF0A211C).withValues(alpha: 0.96),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: Colors.white.withValues(alpha: 0.14)),
+      ),
+      child: Column(
+        children: [
+          Row(
+            children: [
+              const Icon(
+                Icons.touch_app_rounded,
+                color: AppColors.royalGold,
+                size: 13,
+              ),
+              const SizedBox(width: 4),
+              Expanded(
+                child: Text(
+                  'DRAG A PIECE TO ITS MATCHING SLOT',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    color: Colors.white.withValues(alpha: 0.78),
+                    fontSize: compact ? 7 : 8,
+                    fontWeight: FontWeight.w900,
+                    letterSpacing: 0.35,
+                  ),
+                ),
+              ),
+              Text(
+                '${_level.pieceCount - _placedCount} left',
+                style: const TextStyle(
+                  color: Color(0xFFB8F1C4),
+                  fontSize: 8,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 4),
+          Expanded(
+            child: GridView.builder(
+              key: const ValueKey('earth-picture-piece-tray'),
+              padding: EdgeInsets.zero,
+              physics: const BouncingScrollPhysics(),
+              gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                crossAxisCount: trayColumns,
+                crossAxisSpacing: compact ? 4 : 6,
+                mainAxisSpacing: compact ? 4 : 6,
+                childAspectRatio: 1.12,
+              ),
+              itemCount: _level.pieceCount,
+              itemBuilder: (context, trayIndex) {
+                final piece = _trayOrder[trayIndex];
+                if (_placedPieces.contains(piece)) {
+                  return Opacity(
+                    opacity: 0.3,
+                    child: _pieceTile(piece, compact, isPlaced: true),
+                  );
+                }
+
+                final isHinted = _hintedPiece == piece;
+                final tile = _pieceTile(
+                  piece,
+                  compact,
+                  isHinted: isHinted,
+                );
+                return Draggable<int>(
+                  key: ValueKey('earth-piece-$piece'),
+                  data: piece,
+                  maxSimultaneousDrags: 1,
+                  onDragStarted: FeedbackService.tap,
+                  feedback: Material(
+                    color: Colors.transparent,
+                    child: SizedBox(
+                      width: compact ? 50 : 58,
+                      height: compact ? 46 : 52,
+                      child: _pieceArtwork(piece),
+                    ),
+                  ),
+                  childWhenDragging: Opacity(opacity: 0.2, child: tile),
+                  child: tile,
+                );
+              },
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _pieceTile(
+    int piece,
+    bool compact, {
+    bool isHinted = false,
+    bool isPlaced = false,
+  }) {
+    return AnimatedContainer(
+      duration: const Duration(milliseconds: 160),
+      padding: EdgeInsets.all(compact ? 2 : 3),
+      decoration: BoxDecoration(
+        color: isHinted ? const Color(0xFF5A4714) : const Color(0xFF173B2C),
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(
+          color: isHinted
+              ? AppColors.royalGold
+              : isPlaced
+                  ? Colors.white38
+                  : Colors.white.withValues(alpha: 0.42),
+          width: isHinted ? 2.2 : 1.1,
+        ),
+        boxShadow: isHinted
+            ? const [
+                BoxShadow(
+                  color: Color(0xAAFFC857),
+                  blurRadius: 9,
+                ),
+              ]
+            : null,
+      ),
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          _pieceArtwork(piece),
+          if (isHinted)
+            const Align(
+              alignment: Alignment.topRight,
+              child: Icon(
+                Icons.lightbulb_rounded,
+                size: 12,
+                color: AppColors.royalGold,
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _pieceArtwork(int piece) {
+    return CustomPaint(
+      painter: EarthPictureSegmentPainter(
+        stage: widget.stage,
+        rows: _level.rows,
+        columns: _level.columns,
+        pieceIndex: piece,
+      ),
+    );
+  }
 }
+
+class _EarthLevel {
+  final String title;
+  final String difficulty;
+  final int rows;
+  final int columns;
+
+  const _EarthLevel(this.title, this.difficulty, this.rows, this.columns);
+
+  int get pieceCount => rows * columns;
+}
+
+const _earthLevels = <_EarthLevel>[
+  _EarthLevel('Panda', 'VERY EASY', 2, 2),
+  _EarthLevel('Rabbit', 'EASY', 2, 3),
+  _EarthLevel('Butterfly', 'EASY', 3, 3),
+  _EarthLevel('Lion', 'MEDIUM', 3, 4),
+  _EarthLevel('Elephant', 'MEDIUM', 4, 4),
+  _EarthLevel('Parrot', 'MEDIUM-HARD', 4, 5),
+  _EarthLevel('Forest Friends', 'HARD', 5, 5),
+  _EarthLevel('Nature Adventure', 'VERY HARD', 5, 6),
+];

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:world_puzzle/core/theme.dart';
 import 'package:world_puzzle/service/feedback_service.dart';
 
 import '../../widgets/arcade_button.dart';
@@ -25,6 +26,7 @@ class _GalaxyNumberWidgetState extends State<GalaxyNumberWidget> {
   late int _answer;
   late List<int> _options;
   int? _picked;
+  int? _hintedOption;
 
   @override
   void initState() {
@@ -39,12 +41,16 @@ class _GalaxyNumberWidgetState extends State<GalaxyNumberWidget> {
   void didUpdateWidget(covariant GalaxyNumberWidget oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (widget.hintTrigger != oldWidget.hintTrigger) {
-      _choose(_answer);
+      if (_picked != _answer) _hintedOption = _answer;
     }
   }
 
   void _choose(int v) {
-    setState(() => _picked = v);
+    if (_picked == _answer) return;
+    setState(() {
+      _picked = v;
+      _hintedOption = null;
+    });
     if (v == _answer) {
       widget.onSolved();
     } else {
@@ -78,17 +84,41 @@ class _GalaxyNumberWidgetState extends State<GalaxyNumberWidget> {
           children: _options.map((v) {
             return Padding(
               padding: const EdgeInsets.symmetric(horizontal: 6),
-              child: ArcadeButton(
-                gradient: const [Color(0xFF4F46E5), Color(0xFF1E1B4B)],
-                borderColor: const Color(0xFF818CF8),
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
-                onTap: () => _choose(v),
-                child: Text(
-                  '$v',
-                  style: const TextStyle(
-                      fontSize: 20, fontWeight: FontWeight.w900),
-                ),
+              child: Stack(
+                clipBehavior: Clip.none,
+                children: [
+                  ArcadeButton(
+                    gradient: const [Color(0xFF4F46E5), Color(0xFF1E1B4B)],
+                    borderColor: _hintedOption == v
+                        ? AppColors.royalGold
+                        : const Color(0xFF818CF8),
+                    shadowColor: _hintedOption == v
+                        ? AppColors.royalGold
+                        : const Color(0xFF091636),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 20,
+                      vertical: 12,
+                    ),
+                    onTap: () => _choose(v),
+                    child: Text(
+                      '$v',
+                      style: const TextStyle(
+                        fontSize: 20,
+                        fontWeight: FontWeight.w900,
+                      ),
+                    ),
+                  ),
+                  if (_hintedOption == v)
+                    const Positioned(
+                      top: -8,
+                      right: -5,
+                      child: Icon(
+                        Icons.lightbulb_rounded,
+                        color: AppColors.royalGold,
+                        size: 19,
+                      ),
+                    ),
+                ],
               ),
             );
           }).toList(),

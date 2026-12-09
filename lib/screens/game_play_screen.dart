@@ -31,44 +31,74 @@ class _GameplayScreenState extends State<GameplayScreen> {
   int _resetSeed = 0;
   int _hintTrigger = 0;
   bool _solved = false;
+  bool _completionProcessed = false;
+  bool _hintRequestInFlight = false;
+  bool _isNavigating = false;
+  int _rewardCoins = 0;
+  int _rewardGems = 0;
 
   Future<void> _handleSolved() async {
-    if (_solved) return;
-    setState(() => _solved = true);
+    if (_completionProcessed || !mounted) return;
+    _completionProcessed = true;
+
+    final state = GameState.instance;
+    final key = '${widget.planet.id}_${widget.stage}';
+    final isFirstClear = (state.stageStars[key] ?? 0) == 0;
+    await state.recordStageWin(widget.planet.id, widget.stage, 3);
+    if (!mounted) return;
+
+    setState(() {
+      _rewardCoins = isFirstClear ? 120 : 30;
+      _rewardGems = isFirstClear ? 10 : 0;
+      _solved = true;
+    });
     await FeedbackService.success();
-    await GameState.instance.recordStageWin(widget.planet.id, widget.stage, 3);
   }
 
   Future<void> _triggerHint() async {
-    final ok = await GameState.instance.useHint();
-    if (!ok && mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Need 100 Coins or 1 Hint for a clue!')),
-      );
-      return;
+    if (_solved || _completionProcessed || _hintRequestInFlight) return;
+    setState(() => _hintRequestInFlight = true);
+    try {
+      final ok = await GameState.instance.useHint();
+      if (!mounted) return;
+      if (!ok) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Need 100 Coins or 1 Hint for a clue!')),
+        );
+        return;
+      }
+      if (!_solved && !_completionProcessed) {
+        setState(() => _hintTrigger++);
+      }
+    } finally {
+      if (mounted) setState(() => _hintRequestInFlight = false);
     }
-    setState(() => _hintTrigger++);
   }
 
   void _triggerReset() {
+    if (_solved || _completionProcessed || _hintRequestInFlight) return;
     FeedbackService.tap();
     setState(() {
       _solved = false;
+      _completionProcessed = false;
       _resetSeed++;
     });
   }
 
   void _goNext() {
-    if (!_solved) {
+    if (!_solved || !_completionProcessed || _isNavigating) {
       FeedbackService.error();
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Solve the current puzzle first to unlock Next!'),
-          duration: Duration(seconds: 1),
-        ),
-      );
+      if (!_completionProcessed) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Solve the current puzzle first to unlock Next!'),
+            duration: Duration(seconds: 1),
+          ),
+        );
+      }
       return;
     }
+    _isNavigating = true;
     FeedbackService.tap();
     if (widget.stage < 8) {
       Navigator.of(context).pushReplacement(
@@ -175,14 +205,19 @@ class _GameplayScreenState extends State<GameplayScreen> {
                       child: Stack(
                         children: [
                           Positioned.fill(
-                            child: ShapeMatchWidget(
-                              key: ValueKey('mars_${widget.stage}_$_resetSeed'),
-                              stage: widget.stage,
-                              hintTrigger: _hintTrigger,
-                              onSolved: _handleSolved,
+                            child: IgnorePointer(
+                              ignoring: _hintRequestInFlight,
+                              child: ShapeMatchWidget(
+                                key: ValueKey(
+                                  'mars_${widget.stage}_$_resetSeed',
+                                ),
+                                stage: widget.stage,
+                                hintTrigger: _hintTrigger,
+                                onSolved: _handleSolved,
+                              ),
                             ),
                           ),
-                          if (_solved) _buildMarsCompletion(compact),
+                          if (_solved) _buildCompletionOverlay(compact),
                         ],
                       ),
                     ),
@@ -288,40 +323,137 @@ class _GameplayScreenState extends State<GameplayScreen> {
     );
   }
 
-  Widget _buildMarsCompletion(bool compact) {
+  Widget _buildCompletionOverlay(bool compact) {
+    final primary = widget.planet.gradientColors.first;
+    final secondary = widget.planet.gradientColors.length > 1
+        ? widget.planet.gradientColors[1]
+        : primary;
+    final isFinalLevel = widget.stage == 8;
+
     return Positioned.fill(
-      child: Container(
-        decoration: BoxDecoration(color: const Color(0xCC090D20), borderRadius: BorderRadius.circular(24)),
-        alignment: Alignment.center,
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(18),
-          child: Container(
-            width: 300,
-            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 20),
-            decoration: BoxDecoration(
-              gradient: const LinearGradient(colors: [Color(0xFF482B43), Color(0xFF171D38)], begin: Alignment.topLeft, end: Alignment.bottomRight),
-              borderRadius: BorderRadius.circular(24),
-              border: Border.all(color: const Color(0xFFFFD27A), width: 2),
-              boxShadow: const [BoxShadow(color: Color(0x66FFB84D), blurRadius: 25)],
-            ),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const Text('🌟 🚀 🌟', style: TextStyle(fontSize: 34)),
-                const SizedBox(height: 5),
-                const Text('PUZZLE COMPLETE!', textAlign: TextAlign.center, style: TextStyle(fontSize: 20, fontWeight: FontWeight.w900, color: Color(0xFF8EF0B8))),
-                const SizedBox(height: 6),
-                const Text('Amazing work, Space Explorer!', textAlign: TextAlign.center, style: TextStyle(color: Colors.white70, fontWeight: FontWeight.w600)),
-                const SizedBox(height: 10),
-                const Text('+120 Coins  •  +10 Gems', style: TextStyle(color: Color(0xFFFFD27A), fontWeight: FontWeight.w900)),
-                const SizedBox(height: 15),
-                ArcadeButton(
-                  gradient: const [AppColors.playGreenTop, AppColors.playGreenBot],
-                  borderColor: Colors.white,
-                  onTap: _goNext,
-                  child: Text(widget.stage < 8 ? 'NEXT LEVEL  ▶' : 'BACK TO PLANET MAP', style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 14)),
+      child: Material(
+        color: const Color(0xD9080C1A),
+        child: Center(
+          child: SingleChildScrollView(
+            padding: EdgeInsets.all(compact ? 14 : 24),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 380),
+              child: TweenAnimationBuilder<double>(
+                tween: Tween(begin: 0.84, end: 1),
+                duration: const Duration(milliseconds: 320),
+                curve: Curves.easeOutBack,
+                builder: (context, scale, child) =>
+                    Transform.scale(scale: scale, child: child),
+                child: Container(
+                  width: double.infinity,
+                  padding: EdgeInsets.symmetric(
+                    horizontal: compact ? 18 : 24,
+                    vertical: compact ? 18 : 24,
+                  ),
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                      colors: [
+                        secondary.withValues(alpha: .98),
+                        AppColors.midnightNavy,
+                      ],
+                    ),
+                    borderRadius: BorderRadius.circular(26),
+                    border: Border.all(color: primary, width: 2.5),
+                    boxShadow: [
+                      BoxShadow(
+                        color: widget.planet.glowColor.withValues(alpha: .42),
+                        blurRadius: 28,
+                        spreadRadius: 2,
+                      ),
+                    ],
+                  ),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        isFinalLevel
+                            ? Icons.emoji_events_rounded
+                            : Icons.celebration_rounded,
+                        color: AppColors.royalGold,
+                        size: compact ? 38 : 46,
+                      ),
+                      const SizedBox(height: 5),
+                      Text(
+                        isFinalLevel ? 'PLANET COMPLETE!' : 'PUZZLE COMPLETE!',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          color: AppColors.success,
+                          fontSize: compact ? 19 : 23,
+                          fontWeight: FontWeight.w900,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        '${widget.planet.name} • LEVEL ${widget.stage}',
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(
+                          color: AppColors.cloudWhite,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                      SizedBox(height: compact ? 10 : 14),
+                      Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: List.generate(
+                          3,
+                          (index) => Icon(
+                            Icons.star_rounded,
+                            color: AppColors.royalGold,
+                            size: compact ? 30 : 36,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 7),
+                      Text(
+                        isFinalLevel
+                            ? 'Amazing work, explorer! You finished all 8 levels.'
+                            : 'Amazing work! Your next challenge is ready.',
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(
+                          color: Colors.white70,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      SizedBox(height: compact ? 9 : 12),
+                      Text(
+                        '+$_rewardCoins Coins'
+                        '${_rewardGems > 0 ? '  •  +$_rewardGems Gems' : ''}',
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(
+                          color: AppColors.royalGold,
+                          fontWeight: FontWeight.w900,
+                        ),
+                      ),
+                      SizedBox(height: compact ? 12 : 16),
+                      ArcadeButton(
+                        gradient: const [
+                          AppColors.playGreenTop,
+                          AppColors.playGreenBot,
+                        ],
+                        borderColor: Colors.white,
+                        onTap: _goNext,
+                        child: Text(
+                          isFinalLevel
+                              ? 'BACK TO PLANET MAP'
+                              : 'NEXT LEVEL  ▶',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            fontWeight: FontWeight.w900,
+                            fontSize: compact ? 13 : 15,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
-              ],
+              ),
             ),
           ),
         ),
@@ -527,96 +659,24 @@ class _GameplayScreenState extends State<GameplayScreen> {
                           alignment: Alignment.center,
                           children: [
                             Positioned.fill(
-                              child: Center(
-                                child: FittedBox(
-                                  fit: BoxFit.scaleDown,
-                                  child: SizedBox(
-                                    width: isCompact ? 340 : 480,
-                                    height: isCompact ? 230 : 270,
-                                    child: _buildPuzzleBody(),
-                                  ),
-                                ),
+                              child: IgnorePointer(
+                                ignoring: _hintRequestInFlight,
+                                child: widget.planet.mechanic ==
+                                        PuzzleMechanic.jigsaw
+                                    ? _buildPuzzleBody()
+                                    : Center(
+                                        child: FittedBox(
+                                          fit: BoxFit.scaleDown,
+                                          child: SizedBox(
+                                            width: isCompact ? 340 : 480,
+                                            height: isCompact ? 230 : 270,
+                                            child: _buildPuzzleBody(),
+                                          ),
+                                        ),
+                                      ),
                               ),
                             ),
-                            if (_solved)
-                              SingleChildScrollView(
-                                padding: const EdgeInsets.all(12),
-                                child: Container(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 20,
-                                    vertical: 14,
-                                  ),
-                                  decoration: BoxDecoration(
-                                    color: const Color(0xFF0B1026)
-                                        .withValues(alpha: 0.94),
-                                    borderRadius: BorderRadius.circular(22),
-                                    border: Border.all(
-                                      color: AppColors.royalGold,
-                                      width: 2.5,
-                                    ),
-                                  ),
-                                  child: Column(
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: [
-                                      const Row(
-                                        mainAxisSize: MainAxisSize.min,
-                                        children: [
-                                          Icon(
-                                            Icons.star_rounded,
-                                            color: AppColors.royalGold,
-                                            size: 30,
-                                          ),
-                                          Icon(
-                                            Icons.star_rounded,
-                                            color: AppColors.royalGold,
-                                            size: 38,
-                                          ),
-                                          Icon(
-                                            Icons.star_rounded,
-                                            color: AppColors.royalGold,
-                                            size: 30,
-                                          ),
-                                        ],
-                                      ),
-                                      const SizedBox(height: 4),
-                                      const Text(
-                                        'STAGE CLEARED!',
-                                        textAlign: TextAlign.center,
-                                        style: TextStyle(
-                                          fontSize: 20,
-                                          fontWeight: FontWeight.w900,
-                                          color: AppColors.success,
-                                        ),
-                                      ),
-                                      const Text(
-                                        '+120 Coins  •  +10 Gems',
-                                        style: TextStyle(
-                                          color: AppColors.royalGold,
-                                          fontWeight: FontWeight.w700,
-                                        ),
-                                      ),
-                                      const SizedBox(height: 10),
-                                      ArcadeButton(
-                                        gradient: const [
-                                          AppColors.playGreenTop,
-                                          AppColors.playGreenBot,
-                                        ],
-                                        borderColor: Colors.white,
-                                        onTap: _goNext,
-                                        child: Text(
-                                          widget.stage < 8
-                                              ? 'Next Level ▶'
-                                              : 'Back to Planet Map',
-                                          style: const TextStyle(
-                                            fontSize: 15,
-                                            fontWeight: FontWeight.w900,
-                                          ),
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                              ),
+                            if (_solved) _buildCompletionOverlay(isCompact),
                           ],
                         ),
                       ),

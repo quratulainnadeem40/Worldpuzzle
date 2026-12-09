@@ -30,6 +30,9 @@ class _MagicSymbolsWidgetState extends State<MagicSymbolsWidget> {
   final List<int> _targetOrder = [0, 1, 2, 3];
   final List<int> _entered = [];
   int _flashingIdx = -1;
+  int _demoToken = 0;
+  bool _reportedSolved = false;
+  bool _demoPlaying = false;
 
   @override
   void initState() {
@@ -38,13 +41,19 @@ class _MagicSymbolsWidgetState extends State<MagicSymbolsWidget> {
   }
 
   Future<void> _playDemo() async {
+    final token = ++_demoToken;
+    _demoPlaying = true;
     for (int i in _targetOrder) {
-      if (!mounted) return;
+      if (!mounted || token != _demoToken) return;
       await Future.delayed(const Duration(milliseconds: 350));
+      if (!mounted || token != _demoToken) return;
       setState(() => _flashingIdx = i);
       await Future.delayed(const Duration(milliseconds: 350));
-      if (!mounted) return;
+      if (!mounted || token != _demoToken) return;
       setState(() => _flashingIdx = -1);
+    }
+    if (mounted && token == _demoToken) {
+      setState(() => _demoPlaying = false);
     }
   }
 
@@ -57,11 +66,13 @@ class _MagicSymbolsWidgetState extends State<MagicSymbolsWidget> {
   }
 
   void _tapRune(int idx) {
+    if (_reportedSolved || _demoPlaying) return;
     final expected = _targetOrder[_entered.length];
     if (idx == expected) {
       FeedbackService.tap();
       setState(() => _entered.add(idx));
-      if (_entered.length == _targetOrder.length) {
+      if (_entered.length == _targetOrder.length && !_reportedSolved) {
+        _reportedSolved = true;
         widget.onSolved();
       }
     } else {
