@@ -34,6 +34,7 @@ class _GameplayScreenState extends State<GameplayScreen> {
   bool _showCompletionOverlay = false;
   bool _completionProcessed = false;
   bool _hintRequestInFlight = false;
+  bool _crystalHintPending = false;
   bool _isNavigating = false;
   int _rewardCoins = 0;
   int _rewardGems = 0;
@@ -69,7 +70,13 @@ class _GameplayScreenState extends State<GameplayScreen> {
   }
 
   Future<void> _triggerHint() async {
-    if (_solved || _completionProcessed || _hintRequestInFlight) return;
+    if (_solved ||
+        _completionProcessed ||
+        _hintRequestInFlight ||
+        (widget.planet.mechanic == PuzzleMechanic.crystalSlide &&
+            _crystalHintPending)) {
+      return;
+    }
     setState(() => _hintRequestInFlight = true);
     try {
       final ok = await GameState.instance.useHint();
@@ -81,7 +88,12 @@ class _GameplayScreenState extends State<GameplayScreen> {
         return;
       }
       if (!_solved && !_completionProcessed) {
-        setState(() => _hintTrigger++);
+        setState(() {
+          if (widget.planet.mechanic == PuzzleMechanic.crystalSlide) {
+            _crystalHintPending = true;
+          }
+          _hintTrigger++;
+        });
       }
     } finally {
       if (mounted) setState(() => _hintRequestInFlight = false);
@@ -93,6 +105,7 @@ class _GameplayScreenState extends State<GameplayScreen> {
     FeedbackService.tap();
     setState(() {
       _solved = false;
+      _crystalHintPending = false;
       _showCompletionOverlay = false;
       _completionProcessed = false;
       _resetSeed++;
@@ -186,6 +199,11 @@ class _GameplayScreenState extends State<GameplayScreen> {
           stage: widget.stage,
           hintTrigger: _hintTrigger,
           onSolved: _handleSolved,
+          onHintProgress: () {
+            if (_crystalHintPending && mounted) {
+              setState(() => _crystalHintPending = false);
+            }
+          },
         );
     }
   }
@@ -706,7 +724,7 @@ class _GameplayScreenState extends State<GameplayScreen> {
                                 ),
                                 child: Text(
                                   '💡 ${GameState.instance.hints}   🪙 ${GameState.instance.coins}'
-                                  '${widget.planet.mechanic == PuzzleMechanic.symbols ? '   💎 ${GameState.instance.gems}' : ''}',
+                                  '${widget.planet.mechanic == PuzzleMechanic.symbols || widget.planet.mechanic == PuzzleMechanic.crystalSlide ? '   💎 ${GameState.instance.gems}' : ''}',
                                   style: const TextStyle(
                                     fontSize: 11,
                                     fontWeight: FontWeight.w800,

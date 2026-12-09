@@ -98,7 +98,7 @@ const List<PlanetConfig> kPlanets = [
   PlanetConfig(
     id: 8,
     name: 'Crystal',
-    subtitle: 'Complete the Challenge',
+    subtitle: 'Crystal Light Path • Restore the Energy',
     mechanic: PuzzleMechanic.crystalSlide,
     gradientColors: [Color(0xFFF472B6), Color(0xFF9333EA), Color(0xFF311042)],
     glowColor: Color(0xFFEC4899),
