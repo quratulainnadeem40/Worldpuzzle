@@ -223,7 +223,8 @@ void main() {
       expect(
         solveCount,
         1,
-        reason: 'Level ${level.number} should complete from its displayed routes.',
+        reason:
+            'Level ${level.number} should complete from its displayed routes.',
       );
       expect(tester.takeException(), isNull);
     }
@@ -280,7 +281,13 @@ void main() {
     addTearDown(tester.view.resetDevicePixelRatio);
 
     SharedPreferences.setMockInitialValues({});
-    await GameState.instance.init();
+    final state = GameState.instance;
+    await state.init();
+    for (var planetId = 1; planetId < 6; planetId++) {
+      for (var stage = 1; stage <= 8; stage++) {
+        state.stageStars['${planetId}_$stage'] = 3;
+      }
+    }
     final oldSoundEnabled = FeedbackService.soundEnabled;
     final oldVibrationEnabled = FeedbackService.vibrationEnabled;
     addTearDown(() {
@@ -290,7 +297,6 @@ void main() {
     FeedbackService.soundEnabled = false;
     FeedbackService.vibrationEnabled = false;
 
-    final state = GameState.instance;
     final initialCoins = state.coins;
     final initialGems = state.gems;
     final junglePlanet = kPlanets.firstWhere((planet) => planet.id == 6);
@@ -304,7 +310,8 @@ void main() {
       [3, 7, 11],
       [12, 13, 14, 15],
     ]) {
-      final gesture = await tester.startGesture(_cellCenter(board, 4, route.first));
+      final gesture =
+          await tester.startGesture(_cellCenter(board, 4, route.first));
       for (final cell in route.skip(1)) {
         await gesture.moveTo(_cellCenter(board, 4, cell));
       }

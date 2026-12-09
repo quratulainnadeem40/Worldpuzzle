@@ -193,16 +193,15 @@ class _WorldsAndExtrasScreenState extends State<WorldsAndExtrasScreen> {
       itemCount: kPlanets.length,
       itemBuilder: (context, idx) {
         final planet = kPlanets[idx];
-        final isSelected = state.selectedPlanetId == planet.id;
+        final isUnlocked = state.isPlanetUnlocked(planet.id);
+        final isSelected = isUnlocked && state.selectedPlanetId == planet.id;
         return Container(
           padding: const EdgeInsets.all(8),
           decoration: BoxDecoration(
             color: AppColors.secondaryNavy.withValues(alpha: 0.9),
             borderRadius: BorderRadius.circular(20),
             border: Border.all(
-              color: isSelected
-                  ? const Color(0xFF4ADE80)
-                  : Colors.white24,
+              color: isSelected ? const Color(0xFF4ADE80) : Colors.white24,
               width: isSelected ? 2.4 : 1.4,
             ),
           ),
@@ -213,7 +212,19 @@ class _WorldsAndExtrasScreenState extends State<WorldsAndExtrasScreen> {
                 planet: planet,
                 completedStages: state.getPlanetCompletedStages(planet.id),
                 isSelected: isSelected,
+                isLocked: !isUnlocked,
                 onTap: () {
+                  if (!isUnlocked) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(
+                        content: Text(
+                          'Complete all 8 levels on the previous planet to unlock ${planet.name}.',
+                        ),
+                        duration: const Duration(seconds: 2),
+                      ),
+                    );
+                    return;
+                  }
                   state.selectPlanet(planet.id);
                   Navigator.of(context).push(
                     MaterialPageRoute(

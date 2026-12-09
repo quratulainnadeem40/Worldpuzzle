@@ -3,9 +3,17 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:world_puzzle/model/game_model.dart';
 import 'package:world_puzzle/puzzle/crystal_slide_widget.dart';
+import 'package:world_puzzle/screens/game_play_screen.dart';
 import 'package:world_puzzle/service/feedback_service.dart';
 import 'package:world_puzzle/service/storage_service.dart';
-import 'package:world_puzzle/screens/game_play_screen.dart';
+
+void _unlockPlanetForTest(GameState state, int planetId) {
+  for (var completedPlanet = 1; completedPlanet < planetId; completedPlanet++) {
+    for (var stage = 1; stage <= 8; stage++) {
+      state.stageStars['${completedPlanet}_$stage'] = 3;
+    }
+  }
+}
 
 Future<void> _solveJigsaw(WidgetTester tester) async {
   for (final piece in [8, 2, 6, 1, 7, 3, 5, 0, 4]) {
@@ -188,7 +196,9 @@ void main() {
     addTearDown(tester.view.resetDevicePixelRatio);
 
     SharedPreferences.setMockInitialValues({});
-    await GameState.instance.init();
+    final state = GameState.instance;
+    await state.init();
+    _unlockPlanetForTest(state, 8);
     final oldSoundEnabled = FeedbackService.soundEnabled;
     final oldVibrationEnabled = FeedbackService.vibrationEnabled;
     addTearDown(() {
@@ -208,7 +218,6 @@ void main() {
     await tester.idle();
     await tester.pump();
 
-    final state = GameState.instance;
     expect(state.stageStars['8_1'], 3);
     expect(state.coins, 1370);
     expect(state.gems, 160);
@@ -234,7 +243,9 @@ void main() {
     addTearDown(tester.view.resetDevicePixelRatio);
 
     SharedPreferences.setMockInitialValues({});
-    await GameState.instance.init();
+    final state = GameState.instance;
+    await state.init();
+    _unlockPlanetForTest(state, 8);
     final oldSoundEnabled = FeedbackService.soundEnabled;
     final oldVibrationEnabled = FeedbackService.vibrationEnabled;
     addTearDown(() {
@@ -244,7 +255,6 @@ void main() {
     FeedbackService.soundEnabled = false;
     FeedbackService.vibrationEnabled = false;
 
-    final state = GameState.instance;
     final initialCoins = state.coins;
     final initialGems = state.gems;
     final crystalPlanet = kPlanets.firstWhere((planet) => planet.id == 8);

@@ -16,11 +16,13 @@ import 'package:world_puzzle/widgets/arcade_button.dart';
 class GameplayScreen extends StatefulWidget {
   final PlanetConfig planet;
   final int stage;
+  final ValueChanged<PlanetConfig>? onNextPlanet;
 
   const GameplayScreen({
     super.key,
     required this.planet,
     required this.stage,
+    this.onNextPlanet,
   });
 
   @override
@@ -55,7 +57,7 @@ class _GameplayScreenState extends State<GameplayScreen> {
     if (!mounted) return;
 
     setState(() {
-      _rewardCoins = isFirstClear ? 120 : 30;
+      _rewardCoins = isFirstClear ? 120 : 0;
       _rewardGems = isFirstClear ? 10 : 0;
       _solved = true;
       _showCompletionOverlay = !revealEarthPicture;
@@ -133,11 +135,17 @@ class _GameplayScreenState extends State<GameplayScreen> {
           builder: (_) => GameplayScreen(
             planet: widget.planet,
             stage: widget.stage + 1,
+            onNextPlanet: widget.onNextPlanet,
           ),
         ),
       );
     } else {
-      Navigator.of(context).pop();
+      final nextPlanet = GameState.instance.nextPlanetAfter(widget.planet.id);
+      if (nextPlanet != null && widget.onNextPlanet != null) {
+        widget.onNextPlanet!(nextPlanet);
+      } else {
+        Navigator.of(context).pop();
+      }
     }
   }
 
@@ -391,6 +399,10 @@ class _GameplayScreenState extends State<GameplayScreen> {
         ? widget.planet.gradientColors[1]
         : primary;
     final isFinalLevel = widget.stage == 8;
+    final nextPlanet = isFinalLevel
+        ? GameState.instance.nextPlanetAfter(widget.planet.id)
+        : null;
+    final canAdvancePlanet = nextPlanet != null && widget.onNextPlanet != null;
 
     return Positioned.fill(
       child: Material(
@@ -474,9 +486,11 @@ class _GameplayScreenState extends State<GameplayScreen> {
                       ),
                       const SizedBox(height: 7),
                       Text(
-                        isFinalLevel
-                            ? 'Amazing work, explorer! You finished all 8 levels.'
-                            : 'Amazing work! Your next challenge is ready.',
+                        canAdvancePlanet
+                            ? 'Amazing work! ${nextPlanet.name} is now unlocked.'
+                            : isFinalLevel
+                                ? 'Amazing work, explorer! You finished all 8 levels.'
+                                : 'Amazing work! Your next challenge is ready.',
                         textAlign: TextAlign.center,
                         style: const TextStyle(
                           color: Colors.white70,
@@ -485,8 +499,10 @@ class _GameplayScreenState extends State<GameplayScreen> {
                       ),
                       SizedBox(height: compact ? 9 : 12),
                       Text(
-                        '+$_rewardCoins Coins'
-                        '${_rewardGems > 0 ? '  •  +$_rewardGems Gems' : ''}',
+                        _rewardCoins > 0 || _rewardGems > 0
+                            ? '+$_rewardCoins Coins'
+                                '${_rewardGems > 0 ? '  •  +$_rewardGems Gems' : ''}'
+                            : 'First-clear rewards already collected.',
                         textAlign: TextAlign.center,
                         style: const TextStyle(
                           color: AppColors.royalGold,
@@ -502,7 +518,11 @@ class _GameplayScreenState extends State<GameplayScreen> {
                         borderColor: Colors.white,
                         onTap: _goNext,
                         child: Text(
-                          isFinalLevel ? 'BACK TO PLANET MAP' : 'NEXT LEVEL  ▶',
+                          canAdvancePlanet
+                              ? 'NEXT PLANET  ▶'
+                              : isFinalLevel
+                                  ? 'BACK TO PLANET MAP'
+                                  : 'NEXT LEVEL  ▶',
                           textAlign: TextAlign.center,
                           style: TextStyle(
                             fontWeight: FontWeight.w900,
@@ -590,6 +610,10 @@ class _GameplayScreenState extends State<GameplayScreen> {
 
   @override
   Widget build(BuildContext context) {
+    if (!GameState.instance.isPlanetUnlocked(widget.planet.id)) {
+      return _buildLockedPlanetScreen();
+    }
+
     if (widget.planet.mechanic == PuzzleMechanic.shapeMatch) {
       return _buildMarsScreen();
     }
@@ -759,8 +783,7 @@ class _GameplayScreenState extends State<GameplayScreen> {
                                                   ? puzzleConstraints.maxWidth
                                                   : 480.0;
                                           return SingleChildScrollView(
-                                            physics: widget
-                                                            .planet.mechanic ==
+                                            physics: widget.planet.mechanic ==
                                                         PuzzleMechanic
                                                             .junglePath ||
                                                     (widget.planet.mechanic ==
@@ -928,6 +951,59 @@ class _GameplayScreenState extends State<GameplayScreen> {
                 ),
               );
             },
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildLockedPlanetScreen() {
+    final planetIndex =
+        kPlanets.indexWhere((planet) => planet.id == widget.planet.id);
+    final requiredPlanet = planetIndex > 0
+        ? kPlanets[planetIndex - 1].name
+        : 'the previous planet';
+
+    return Scaffold(
+      backgroundColor: AppColors.midnightNavy,
+      body: SafeArea(
+        child: Center(
+          child: Padding(
+            padding: const EdgeInsets.all(24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(
+                  Icons.lock_rounded,
+                  size: 64,
+                  color: widget.planet.glowColor,
+                ),
+                const SizedBox(height: 16),
+                Text(
+                  '${widget.planet.name} is locked',
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 22,
+                    fontWeight: FontWeight.w900,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  'Complete all 8 levels on $requiredPlanet to unlock this planet.',
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(color: Colors.white70),
+                ),
+                const SizedBox(height: 20),
+                ArcadeButton(
+                  onTap: () => Navigator.of(context).maybePop(),
+                  child: const Text(
+                    'BACK',
+                    style: TextStyle(fontWeight: FontWeight.w900),
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ),

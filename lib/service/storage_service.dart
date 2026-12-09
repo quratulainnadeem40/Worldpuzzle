@@ -1,7 +1,8 @@
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:world_puzzle/model/game_model.dart' show kAchievements;
+import 'package:world_puzzle/model/game_model.dart'
+    show kAchievements, kPlanets, PlanetConfig;
 import 'feedback_service.dart';
 
 class GameState extends ChangeNotifier {
@@ -46,12 +47,12 @@ class GameState extends ChangeNotifier {
         _prefs.getBool('vibrationEnabled') ?? true;
 
     final rawStars = _prefs.getString('stageStars');
-    if (rawStars != null) {
-      final decoded = jsonDecode(rawStars) as Map<String, dynamic>;
-      stageStars = decoded.map(
-        (key, value) => MapEntry(key, value as int),
-      );
-    }
+    final decodedStars = rawStars == null
+        ? <String, dynamic>{}
+        : jsonDecode(rawStars) as Map<String, dynamic>;
+    stageStars = decodedStars.map(
+      (key, value) => MapEntry(key, value as int),
+    );
 
     claimedAchievements =
         (_prefs.getStringList('claimedAchievements') ?? []).toSet();
@@ -96,6 +97,33 @@ class GameState extends ChangeNotifier {
       }
     }
     return count;
+  }
+
+  bool isPlanetUnlocked(int planetId) {
+    final planetIndex = kPlanets.indexWhere((planet) => planet.id == planetId);
+    if (planetIndex < 0) return false;
+    if (planetIndex == 0) return true;
+
+    return getPlanetCompletedStages(kPlanets[planetIndex - 1].id) == 8;
+  }
+
+  bool isStageUnlocked(int planetId, int stage) {
+    if (stage < 1 || stage > 8 || !isPlanetUnlocked(planetId)) return false;
+    if (stage == 1) return true;
+
+    return (stageStars['${planetId}_${stage - 1}'] ?? 0) > 0;
+  }
+
+  PlanetConfig? nextPlanetAfter(int planetId) {
+    final planetIndex = kPlanets.indexWhere((planet) => planet.id == planetId);
+    if (planetIndex < 0 ||
+        planetIndex == kPlanets.length - 1 ||
+        !isPlanetUnlocked(planetId) ||
+        getPlanetCompletedStages(planetId) != 8) {
+      return null;
+    }
+
+    return kPlanets[planetIndex + 1];
   }
 
   int get totalStars => stageStars.values.fold(0, (a, b) => a + b);
@@ -154,6 +182,7 @@ class GameState extends ChangeNotifier {
   bool get hasNotifications => totalNotificationCount > 0;
 
   void selectPlanet(int id) {
+    if (!isPlanetUnlocked(id)) return;
     selectedPlanetId = id;
     _save();
   }
@@ -167,14 +196,15 @@ class GameState extends ChangeNotifier {
       stageStars[key] = starsEarned;
     }
 
-    coins += isFirstClear ? 120 : 30;
-    if (isFirstClear) gems += 10;
+    if (isFirstClear) {
+      coins += 120;
+      gems += 10;
+      levelProgress += 0.25;
 
-    levelProgress += isFirstClear ? 0.25 : 0.08;
-
-    if (levelProgress >= 1.0) {
-      playerLevel++;
-      levelProgress -= 1.0;
+      if (levelProgress >= 1.0) {
+        playerLevel++;
+        levelProgress -= 1.0;
+      }
     }
 
     await _save();

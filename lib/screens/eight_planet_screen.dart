@@ -1,4 +1,3 @@
-
 // import 'dart:math' as math;
 
 // import 'package:flutter/material.dart';
@@ -343,8 +342,7 @@ class EightPlanetsScreen extends StatefulWidget {
   const EightPlanetsScreen({super.key});
 
   @override
-  State<EightPlanetsScreen> createState() =>
-      _EightPlanetsScreenState();
+  State<EightPlanetsScreen> createState() => _EightPlanetsScreenState();
 }
 
 class _EightPlanetsScreenState extends State<EightPlanetsScreen>
@@ -473,16 +471,13 @@ class _EightPlanetsScreenState extends State<EightPlanetsScreen>
                         itemCount: kPlanets.length,
                         itemBuilder: (context, idx) {
                           final planet = kPlanets[idx];
-
+                          final isUnlocked = state.isPlanetUnlocked(planet.id);
                           final isSelected =
-                              state.selectedPlanetId == planet.id;
+                              isUnlocked && state.selectedPlanetId == planet.id;
 
                           // Individual planet animation
                           final wave = math.sin(
-                            _controller.value *
-                                    math.pi *
-                                    2 +
-                                idx * 0.85,
+                            _controller.value * math.pi * 2 + idx * 0.85,
                           );
 
                           final floatY = wave * 4.0;
@@ -493,22 +488,24 @@ class _EightPlanetsScreenState extends State<EightPlanetsScreen>
                             decoration: BoxDecoration(
                               color: const Color(0xFF091A4A)
                                   .withValues(alpha: 0.90),
-                              borderRadius:
-                                  BorderRadius.circular(20),
+                              borderRadius: BorderRadius.circular(20),
                               border: Border.all(
-                                color: isSelected
-                                    ? const Color(0xFF37EFA0)
-                                    : const Color(0xFF00CFFF)
-                                        .withValues(alpha: 0.45),
+                                color: !isUnlocked
+                                    ? Colors.white24
+                                    : isSelected
+                                        ? const Color(0xFF37EFA0)
+                                        : const Color(0xFF00CFFF)
+                                            .withValues(alpha: 0.45),
                                 width: isSelected ? 2.4 : 1.4,
                               ),
                               boxShadow: [
                                 BoxShadow(
                                   color: planet.glowColor.withValues(
-                                    alpha: 0.10 +
-                                        (wave + 1) * 0.035,
+                                    alpha: isUnlocked
+                                        ? 0.10 + (wave + 1) * 0.035
+                                        : 0.04,
                                   ),
-                                  blurRadius: 16 + wave * 5,
+                                  blurRadius: isUnlocked ? 16 + wave * 5 : 8,
                                   spreadRadius: 1,
                                 ),
                               ],
@@ -522,20 +519,33 @@ class _EightPlanetsScreenState extends State<EightPlanetsScreen>
                                     fit: BoxFit.scaleDown,
                                     child: PlanetOrb3D(
                                       planet: planet,
-                                      completedStages: state
-                                          .getPlanetCompletedStages(
+                                      completedStages:
+                                          state.getPlanetCompletedStages(
                                         planet.id,
                                       ),
                                       isSelected: isSelected,
+                                      isLocked: !isUnlocked,
                                       onTap: () {
+                                        if (!isUnlocked) {
+                                          ScaffoldMessenger.of(context)
+                                              .showSnackBar(
+                                            SnackBar(
+                                              content: Text(
+                                                'Complete all 8 levels on the previous planet to unlock ${planet.name}.',
+                                              ),
+                                              duration:
+                                                  const Duration(seconds: 2),
+                                            ),
+                                          );
+                                          return;
+                                        }
                                         state.selectPlanet(
                                           planet.id,
                                         );
 
                                         Navigator.of(context).push(
                                           MaterialPageRoute(
-                                            builder: (_) =>
-                                                LevelMapScreen(
+                                            builder: (_) => LevelMapScreen(
                                               planet: planet,
                                             ),
                                           ),

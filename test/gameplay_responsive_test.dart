@@ -2,10 +2,19 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:world_puzzle/model/game_model.dart';
 import 'package:world_puzzle/screens/game_play_screen.dart';
+import 'package:world_puzzle/service/storage_service.dart';
 
 void main() {
   testWidgets('all planet stages fit representative Android screen sizes',
       (tester) async {
+    final state = GameState.instance;
+    state.stageStars.clear();
+    for (var planetId = 1; planetId < 8; planetId++) {
+      for (var stage = 1; stage <= 8; stage++) {
+        state.stageStars['${planetId}_$stage'] = 3;
+      }
+    }
+
     const screenSizes = [
       Size(320, 568),
       Size(393, 852),

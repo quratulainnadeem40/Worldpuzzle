@@ -1,3 +1,4 @@
+
 import 'package:flutter/material.dart';
 import 'package:world_puzzle/core/theme.dart';
 import 'package:world_puzzle/model/hub_modal.dart';
@@ -7,12 +8,18 @@ import 'package:world_puzzle/widgets/arcade_button.dart';
 class RewardsAndMoreScreen extends StatelessWidget {
   const RewardsAndMoreScreen({super.key});
 
+  static const Color _background = Color(0xFF02072C);
+  static const Color _cyan = Color(0xFF20DFFF);
+  static const Color _blue = Color(0xFF0875E8);
+  static const Color _deepBlue = Color(0xFF09245D);
+
   @override
   Widget build(BuildContext context) {
     return AnimatedBuilder(
       animation: GameState.instance,
       builder: (context, _) {
         final state = GameState.instance;
+
         final features = <_FeatureCardItem>[
           _FeatureCardItem(
             title: 'Achievements',
@@ -20,21 +27,27 @@ class RewardsAndMoreScreen extends StatelessWidget {
             icon: Icons.emoji_events_rounded,
             color: const Color(0xFFFFD52F),
             badge: state.unclaimedAchievementsCount,
-            onTap: () => showHubModal(context, const AchievementsModal()),
+            onTap: () => showHubModal(
+              context,
+              const AchievementsModal(),
+            ),
           ),
           _FeatureCardItem(
             title: 'Rewards',
             subtitle: 'Claim gifts & bonuses',
             icon: Icons.card_giftcard_rounded,
-            color: const Color(0xFFFF6B9D),
+            color: const Color(0xFFFF4EAA),
             badge: state.unclaimedRewardsCount,
-            onTap: () => showHubModal(context, const RewardsModal()),
+            onTap: () => showHubModal(
+              context,
+              const RewardsModal(),
+            ),
           ),
           _FeatureCardItem(
             title: 'Shop',
             subtitle: 'Hints & Astronaut Suits',
             icon: Icons.storefront_rounded,
-            color: const Color(0xFF00CFFF),
+            color: const Color(0xFF00DFFF),
             onTap: () => showDialog(
               context: context,
               builder: (_) => const ShopModal(),
@@ -43,7 +56,7 @@ class RewardsAndMoreScreen extends StatelessWidget {
           _FeatureCardItem(
             title: 'Daily Bonus',
             subtitle: 'Day ${state.dailyStreakDay} streak reward',
-            icon: Icons.calendar_today_rounded,
+            icon: Icons.calendar_month_rounded,
             color: const Color(0xFF37EFA0),
             badge: state.dailyBonusNotificationCount,
             onTap: () => showDialog(
@@ -63,36 +76,44 @@ class RewardsAndMoreScreen extends StatelessWidget {
           ),
           _FeatureCardItem(
             title: 'Rate Us',
-            subtitle: state.ratedApp ? 'Rated ✓' : 'Earn +100 Coins',
+            subtitle: state.ratedApp
+                ? 'Rated ✓'
+                : 'Earn +100 Coins',
             icon: Icons.star_rounded,
             color: const Color(0xFFFFB51B),
             badge: state.rateUsNotificationCount,
-            onTap: () => showHubModal(context, const RateUsModal()),
+            onTap: () => showHubModal(
+              context,
+              const RateUsModal(),
+            ),
           ),
         ];
 
         return Scaffold(
+          backgroundColor: _background,
           body: Container(
             decoration: const BoxDecoration(
               gradient: LinearGradient(
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
                 colors: [
-                  Color(0xFF02072C),
-                  Color(0xFF06134A),
-                  Color(0xFF080B35),
+                  Color(0xFF020622),
+                  Color(0xFF061B50),
+                  Color(0xFF020A35),
                   Color(0xFF020622),
                 ],
-                stops: [0, .38, .76, 1],
+                stops: [0, 0.35, 0.75, 1],
               ),
             ),
             child: SafeArea(
               child: Column(
                 children: [
+                  // HEADER
                   Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 14, 16, 10),
+                    padding: const EdgeInsets.fromLTRB(
+                      16, 14, 16, 12,
+                    ),
                     child: Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
                         const Expanded(
                           child: Text(
@@ -103,27 +124,33 @@ class RewardsAndMoreScreen extends StatelessWidget {
                               fontSize: 22,
                               fontWeight: FontWeight.w900,
                               color: Colors.white,
+                              letterSpacing: -0.4,
                             ),
                           ),
                         ),
-                        const SizedBox(width: 10),
+
+                        // COIN BALANCE
                         Container(
                           padding: const EdgeInsets.symmetric(
-                            horizontal: 11,
-                            vertical: 6,
+                            horizontal: 13,
+                            vertical: 9,
                           ),
                           decoration: BoxDecoration(
-                            color: const Color(0xFF091A4A)
-                                .withValues(alpha: 0.94),
-                            borderRadius: BorderRadius.circular(14),
+                            gradient: const LinearGradient(
+                              colors: [
+                                Color(0xFF073A82),
+                                Color(0xFF061A4B),
+                              ],
+                            ),
+                            borderRadius: BorderRadius.circular(18),
                             border: Border.all(
-                              color: const Color(0xFF00CFFF),
-                              width: 1.4,
+                              color: _cyan,
+                              width: 1.5,
                             ),
                             boxShadow: const [
                               BoxShadow(
-                                color: Color(0xFF00CFFF),
-                                blurRadius: 8,
+                                color: Color(0x6600DFFF),
+                                blurRadius: 12,
                                 spreadRadius: -3,
                               ),
                             ],
@@ -133,10 +160,10 @@ class RewardsAndMoreScreen extends StatelessWidget {
                             children: [
                               const Icon(
                                 Icons.monetization_on_rounded,
-                                color: Color(0xFFFFB51B),
-                                size: 16,
+                                color: Color(0xFFFFC928),
+                                size: 17,
                               ),
-                              const SizedBox(width: 5),
+                              const SizedBox(width: 6),
                               Text(
                                 '${state.coins}',
                                 style: const TextStyle(
@@ -151,31 +178,33 @@ class RewardsAndMoreScreen extends StatelessWidget {
                       ],
                     ),
                   ),
+
+                  // REWARD CARDS
                   Expanded(
                     child: LayoutBuilder(
                       builder: (context, constraints) {
                         const horizontalPadding = 14.0;
-                        const topPadding = 6.0;
+                        const topPadding = 5.0;
                         const bottomPadding = 10.0;
-                        const crossSpacing = 14.0;
-                        const mainSpacing = 14.0;
-                        const rows = 3;
-                        const cols = 2;
+                        const spacing = 14.0;
 
-                        final usableWidth = constraints.maxWidth -
-                            (horizontalPadding * 2) -
-                            (crossSpacing * (cols - 1));
-                        final usableHeight = constraints.maxHeight -
+                        final availableWidth =
+                            constraints.maxWidth -
+                            horizontalPadding * 2 -
+                            spacing;
+
+                        final availableHeight =
+                            constraints.maxHeight -
                             topPadding -
                             bottomPadding -
-                            (mainSpacing * (rows - 1));
+                            spacing * 2;
 
-                        final cellWidth = usableWidth / cols;
-                        final rawCellHeight = usableHeight / rows;
-                        final cellHeight =
-                            rawCellHeight > 96 ? rawCellHeight : 96.0;
-                        final aspectRatio =
-                            (cellWidth / cellHeight).clamp(0.55, 1.35);
+                        final cellWidth = availableWidth / 2;
+                        final cellHeight = availableHeight / 3;
+
+                        final ratio = (cellWidth / cellHeight)
+                            .clamp(0.62, 1.15)
+                            .toDouble();
 
                         return GridView.builder(
                           padding: const EdgeInsets.fromLTRB(
@@ -187,90 +216,202 @@ class RewardsAndMoreScreen extends StatelessWidget {
                           physics: const BouncingScrollPhysics(),
                           gridDelegate:
                               SliverGridDelegateWithFixedCrossAxisCount(
-                            crossAxisCount: cols,
-                            crossAxisSpacing: crossSpacing,
-                            mainAxisSpacing: mainSpacing,
-                            childAspectRatio: aspectRatio,
+                            crossAxisCount: 2,
+                            crossAxisSpacing: spacing,
+                            mainAxisSpacing: spacing,
+                            childAspectRatio: ratio,
                           ),
                           itemCount: features.length,
-                          itemBuilder: (context, idx) {
-                            final item = features[idx];
+                          itemBuilder: (context, index) {
+                            final item = features[index];
+
                             return Stack(
                               clipBehavior: Clip.none,
                               children: [
                                 Positioned.fill(
-                                  child: ArcadeButton(
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 10,
-                                      vertical: 12,
-                                    ),
-                                    borderRadius: 22,
-                                    onTap: item.onTap,
-                                    child: Column(
-                                      mainAxisAlignment:
-                                          MainAxisAlignment.center,
-                                      children: [
-                                        Container(
-                                          width: 50,
-                                          height: 50,
-                                          decoration: BoxDecoration(
-                                            color: item.color
-                                                .withValues(alpha: 0.15),
-                                            borderRadius:
-                                                BorderRadius.circular(15),
-                                            border: Border.all(
-                                              color: item.color
-                                                  .withValues(alpha: 0.45),
-                                            ),
-                                          ),
-                                          child: Icon(
-                                            item.icon,
-                                            color: item.color,
-                                            size: 28,
-                                          ),
+                                  child: Container(
+                                    decoration: BoxDecoration(
+                                      gradient: const LinearGradient(
+                                        begin: Alignment.topLeft,
+                                        end: Alignment.bottomRight,
+                                        colors: [
+                                          Color(0xFF1768B7),
+                                          Color(0xFF10447F),
+                                          Color(0xFF102E63),
+                                          Color(0xFF0A2455),
+                                        ],
+                                      ),
+                                      borderRadius:
+                                          BorderRadius.circular(21),
+                                      border: Border.all(
+                                        color: const Color(0xFF52CFFF),
+                                        width: 1.6,
+                                      ),
+                                      boxShadow: const [
+                                        BoxShadow(
+                                          color: Color(0x6600BFFF),
+                                          blurRadius: 13,
+                                          spreadRadius: -5,
+                                          offset: Offset(0, 3),
                                         ),
-                                        const SizedBox(height: 10),
-                                        Text(
-                                          item.title,
-                                          maxLines: 1,
-                                          overflow: TextOverflow.ellipsis,
-                                          style: const TextStyle(
-                                            fontSize: 14,
-                                            fontWeight: FontWeight.w900,
-                                            color: Colors.white,
-                                          ),
-                                        ),
-                                        const SizedBox(height: 4),
-                                        Text(
-                                          item.subtitle,
-                                          maxLines: 1,
-                                          overflow: TextOverflow.ellipsis,
-                                          textAlign: TextAlign.center,
-                                          style: const TextStyle(
-                                            fontSize: 11,
-                                            color: Color(0xFFBDEFFF),
-                                          ),
+                                        BoxShadow(
+                                          color: Color(0x55000000),
+                                          blurRadius: 9,
+                                          offset: Offset(0, 5),
                                         ),
                                       ],
                                     ),
+                                    child: Material(
+                                      color: Colors.transparent,
+                                      child: InkWell(
+                                        borderRadius:
+                                            BorderRadius.circular(20),
+                                        onTap: item.onTap,
+                                        child: Padding(
+                                          padding: const EdgeInsets.symmetric(
+                                            horizontal: 9,
+                                            vertical: 10,
+                                          ),
+                                          child: LayoutBuilder(
+                                            builder: (context, cardSize) {
+                                              final iconSize =
+                                                  (cardSize.maxHeight * 0.29)
+                                                      .clamp(42.0, 60.0);
+
+                                              return Column(
+                                                mainAxisAlignment:
+                                                    MainAxisAlignment.center,
+                                                children: [
+                                                  // COLORFUL ICON
+                                                  Container(
+                                                    width: iconSize,
+                                                    height: iconSize,
+                                                    decoration: BoxDecoration(
+                                                      gradient: LinearGradient(
+                                                        begin:
+                                                            Alignment.topLeft,
+                                                        end: Alignment
+                                                            .bottomRight,
+                                                        colors: [
+                                                          item.color.withValues(
+                                                            alpha: 0.32,
+                                                          ),
+                                                          item.color.withValues(
+                                                            alpha: 0.09,
+                                                          ),
+                                                        ],
+                                                      ),
+                                                      borderRadius:
+                                                          BorderRadius.circular(
+                                                        17,
+                                                      ),
+                                                      border: Border.all(
+                                                        color: item.color
+                                                            .withValues(
+                                                          alpha: 0.65,
+                                                        ),
+                                                        width: 1.2,
+                                                      ),
+                                                      boxShadow: [
+                                                        BoxShadow(
+                                                          color: item.color
+                                                              .withValues(
+                                                            alpha: 0.32,
+                                                          ),
+                                                          blurRadius: 13,
+                                                          spreadRadius: -4,
+                                                        ),
+                                                      ],
+                                                    ),
+                                                    child: Icon(
+                                                      item.icon,
+                                                      color: item.color,
+                                                      size: iconSize * 0.53,
+                                                      shadows: [
+                                                        Shadow(
+                                                          color: item.color
+                                                              .withValues(
+                                                            alpha: 0.75,
+                                                          ),
+                                                          blurRadius: 12,
+                                                        ),
+                                                      ],
+                                                    ),
+                                                  ),
+
+                                                  const SizedBox(height: 11),
+
+                                                  // CARD TITLE
+                                                  Text(
+                                                    item.title,
+                                                    maxLines: 1,
+                                                    overflow:
+                                                        TextOverflow.ellipsis,
+                                                    textAlign: TextAlign.center,
+                                                    style: const TextStyle(
+                                                      fontSize: 14,
+                                                      fontWeight:
+                                                          FontWeight.w900,
+                                                      color: Colors.white,
+                                                      letterSpacing: -0.2,
+                                                    ),
+                                                  ),
+
+                                                  const SizedBox(height: 5),
+
+                                                  // CARD SUBTITLE
+                                                  Text(
+                                                    item.subtitle,
+                                                    maxLines: 2,
+                                                    overflow:
+                                                        TextOverflow.ellipsis,
+                                                    textAlign: TextAlign.center,
+                                                    style: const TextStyle(
+                                                      fontSize: 10.5,
+                                                      fontWeight:
+                                                          FontWeight.w500,
+                                                      color: Color(0xFFD5F2FF),
+                                                      height: 1.2,
+                                                    ),
+                                                  ),
+                                                ],
+                                              );
+                                            },
+                                          ),
+                                        ),
+                                      ),
+                                    ),
                                   ),
                                 ),
+
+                                // NOTIFICATION BADGE
                                 if (item.badge > 0)
                                   Positioned(
-                                    right: 6,
+                                    right: -3,
                                     top: -5,
                                     child: Container(
+                                      constraints: const BoxConstraints(
+                                        minWidth: 23,
+                                        minHeight: 23,
+                                      ),
                                       padding: const EdgeInsets.symmetric(
-                                        horizontal: 8,
+                                        horizontal: 6,
                                         vertical: 3,
                                       ),
+                                      alignment: Alignment.center,
                                       decoration: BoxDecoration(
-                                        color: const Color(0xFFEF4444),
-                                        borderRadius: BorderRadius.circular(12),
+                                        color: const Color(0xFFEF303D),
+                                        shape: BoxShape.circle,
                                         border: Border.all(
                                           color: Colors.white,
                                           width: 1.5,
                                         ),
+                                        boxShadow: const [
+                                          BoxShadow(
+                                            color: Color(0x66FF3030),
+                                            blurRadius: 7,
+                                          ),
+                                        ],
                                       ),
                                       child: Text(
                                         '${item.badge}',
@@ -289,36 +430,45 @@ class RewardsAndMoreScreen extends StatelessWidget {
                       },
                     ),
                   ),
+
+                  // HOME BUTTON
                   Padding(
-                    padding: const EdgeInsets.fromLTRB(14, 4, 14, 12),
+                    padding: const EdgeInsets.fromLTRB(
+                      14, 4, 14, 12,
+                    ),
                     child: Container(
                       width: double.infinity,
                       decoration: BoxDecoration(
-                        color: const Color(0xFF091A4A)
-                            .withValues(alpha: 0.94),
-                        borderRadius: BorderRadius.circular(20),
+                        gradient: const LinearGradient(
+                          begin: Alignment.topCenter,
+                          end: Alignment.bottomCenter,
+                          colors: [
+                            Color(0xFF0A347A),
+                            Color(0xFF061A4C),
+                          ],
+                        ),
+                        borderRadius: BorderRadius.circular(19),
                         border: Border.all(
-                          color: const Color(0xFF27DFFF),
+                          color: _cyan,
                           width: 1.5,
                         ),
                         boxShadow: const [
                           BoxShadow(
-                            color: Color(0xFF00CFFF),
-                            blurRadius: 10,
-                            spreadRadius: -3,
+                            color: Color(0x6600DFFF),
+                            blurRadius: 13,
+                            spreadRadius: -4,
                           ),
                         ],
                       ),
                       child: Material(
                         color: Colors.transparent,
                         child: InkWell(
-                          borderRadius: BorderRadius.circular(20),
+                          borderRadius: BorderRadius.circular(19),
                           onTap: () => Navigator.of(context).pop(),
                           child: const Padding(
                             padding: EdgeInsets.symmetric(vertical: 12),
                             child: Row(
                               mainAxisAlignment: MainAxisAlignment.center,
-                              mainAxisSize: MainAxisSize.min,
                               children: [
                                 Icon(
                                   Icons.home_rounded,
@@ -328,11 +478,9 @@ class RewardsAndMoreScreen extends StatelessWidget {
                                 SizedBox(width: 8),
                                 Text(
                                   'Home',
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
                                   style: TextStyle(
                                     fontSize: 14,
-                                    fontWeight: FontWeight.w800,
+                                    fontWeight: FontWeight.w900,
                                     color: Colors.white,
                                   ),
                                 ),
@@ -370,6 +518,7 @@ class _FeatureCardItem {
     required this.onTap,
   });
 }
+
 
 /// 1. Daily Bonus Modal (Smooth Horizontal Card Flow, Zero Overflow)
 class DailyBonusModal extends StatefulWidget {
