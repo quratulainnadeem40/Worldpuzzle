@@ -403,8 +403,8 @@ class _MazePuzzleWidgetState extends State<MazePuzzleWidget> {
     VoidCallback onTap,
   ) {
     return SizedBox(
-      width: 38,
-      height: 36,
+      width: 44,
+      height: 44,
       child: ArcadeButton(
         padding: const EdgeInsets.all(4),
         borderRadius: 10,
@@ -455,6 +455,44 @@ class _MazePuzzleWidgetState extends State<MazePuzzleWidget> {
     );
   }
 
+  Widget _buildMazeInfo() {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        const Text(
+          'MOVE',
+          style: TextStyle(
+            color: Color(0xFFBAE6FD),
+            fontSize: 11,
+            fontWeight: FontWeight.w900,
+            letterSpacing: 1.5,
+          ),
+        ),
+        const SizedBox(height: 10),
+        _buildControls(),
+        const SizedBox(height: 12),
+        Text(
+          'LEVEL ${widget.stage}',
+          style: const TextStyle(
+            color: Colors.white70,
+            fontSize: 10,
+            fontWeight: FontWeight.w800,
+          ),
+        ),
+        const SizedBox(height: 4),
+        Text(
+          _hintCell == null ? 'Find the exit!' : 'Follow the clue!',
+          textAlign: TextAlign.center,
+          style: const TextStyle(
+            color: Color(0xFFFDE68A),
+            fontSize: 10,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+      ],
+    );
+  }
+
   // ---------------------------------------------------------------------------
   // MAIN UI
   // ---------------------------------------------------------------------------
@@ -466,7 +504,19 @@ class _MazePuzzleWidgetState extends State<MazePuzzleWidget> {
         final availableWidth = constraints.maxWidth;
         final availableHeight = constraints.maxHeight;
 
-        const controlsWidth = 122.0;
+        if (availableWidth < 360) {
+          final boardSize = min(210.0, availableWidth);
+          return Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              _buildMazeBoard(boardSize),
+              const SizedBox(height: 8),
+              SizedBox(width: 140, child: _buildMazeInfo()),
+            ],
+          );
+        }
+
+        const controlsWidth = 140.0;
         final gap = min(10.0, availableWidth * 0.03);
         final boardSize = min(
           availableHeight - 8,
@@ -480,44 +530,7 @@ class _MazePuzzleWidgetState extends State<MazePuzzleWidget> {
             children: [
               _buildMazeBoard(boardSize),
               SizedBox(width: gap),
-              SizedBox(
-                width: controlsWidth,
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    const Text(
-                      'MOVE',
-                      style: TextStyle(
-                        color: Color(0xFFBAE6FD),
-                        fontSize: 11,
-                        fontWeight: FontWeight.w900,
-                        letterSpacing: 1.5,
-                      ),
-                    ),
-                    const SizedBox(height: 10),
-                    _buildControls(),
-                    const SizedBox(height: 12),
-                    Text(
-                      'LEVEL ${widget.stage}',
-                      style: const TextStyle(
-                        color: Colors.white70,
-                        fontSize: 10,
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      _hintCell == null ? 'Find the exit!' : 'Follow the clue!',
-                      textAlign: TextAlign.center,
-                      style: const TextStyle(
-                        color: Color(0xFFFDE68A),
-                        fontSize: 10,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
+              SizedBox(width: controlsWidth, child: _buildMazeInfo()),
             ],
           ),
         );

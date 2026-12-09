@@ -16,6 +16,12 @@ void main() {
 
     SharedPreferences.setMockInitialValues({});
     await GameState.instance.init();
+    final oldSoundEnabled = FeedbackService.soundEnabled;
+    final oldVibrationEnabled = FeedbackService.vibrationEnabled;
+    addTearDown(() {
+      FeedbackService.soundEnabled = oldSoundEnabled;
+      FeedbackService.vibrationEnabled = oldVibrationEnabled;
+    });
     FeedbackService.soundEnabled = false;
     FeedbackService.vibrationEnabled = false;
 
