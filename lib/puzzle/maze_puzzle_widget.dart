@@ -1,4 +1,3 @@
-
 import 'dart:collection';
 import 'dart:math';
 
@@ -186,10 +185,8 @@ class _MazePuzzleWidgetState extends State<MazePuzzleWidget> {
     final nextRow = _playerRow + rowChange;
     final nextCol = _playerCol + colChange;
 
-    final outsideGrid = nextRow < 0 ||
-        nextRow >= _size ||
-        nextCol < 0 ||
-        nextCol >= _size;
+    final outsideGrid =
+        nextRow < 0 || nextRow >= _size || nextCol < 0 || nextCol >= _size;
 
     if (outsideGrid || _grid[nextRow][nextCol] == 1) {
       FeedbackService.error();
@@ -284,8 +281,7 @@ class _MazePuzzleWidgetState extends State<MazePuzzleWidget> {
           continue;
         }
 
-        if (_grid[nextRow][nextCol] == 1 ||
-            visited[nextRow][nextCol]) {
+        if (_grid[nextRow][nextCol] == 1 || visited[nextRow][nextCol]) {
           continue;
         }
 
@@ -351,9 +347,8 @@ class _MazePuzzleWidgetState extends State<MazePuzzleWidget> {
 
     final isGoal = row == _goalRow && col == _goalCol;
 
-    final isHint = _hintCell != null &&
-        _hintCell![0] == row &&
-        _hintCell![1] == col;
+    final isHint =
+        _hintCell != null && _hintCell![0] == row && _hintCell![1] == col;
 
     return AnimatedContainer(
       duration: const Duration(milliseconds: 150),
@@ -471,9 +466,11 @@ class _MazePuzzleWidgetState extends State<MazePuzzleWidget> {
         final availableWidth = constraints.maxWidth;
         final availableHeight = constraints.maxHeight;
 
+        const controlsWidth = 122.0;
+        final gap = min(10.0, availableWidth * 0.03);
         final boardSize = min(
           availableHeight - 8,
-          availableWidth * 0.61,
+          availableWidth - controlsWidth - gap,
         ).clamp(100.0, 210.0);
 
         return Center(
@@ -482,9 +479,9 @@ class _MazePuzzleWidgetState extends State<MazePuzzleWidget> {
             mainAxisSize: MainAxisSize.min,
             children: [
               _buildMazeBoard(boardSize),
-              const SizedBox(width: 12),
+              SizedBox(width: gap),
               SizedBox(
-                width: 120,
+                width: controlsWidth,
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [

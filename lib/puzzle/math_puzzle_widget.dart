@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:world_puzzle/core/theme.dart';
 import 'package:world_puzzle/service/feedback_service.dart';
@@ -60,75 +62,105 @@ class _MathPuzzleWidgetState extends State<MathPuzzleWidget> {
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      mainAxisAlignment: MainAxisAlignment.center,
-      children: [
-        // Sandstone Equation Tiles: "7 + 5 = ?"
-        Row(
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final tileWidth = math.min(54.0, (constraints.maxWidth - 40) / 5);
+        final compact = tileWidth < 48;
+        final answerPadding =
+            ((constraints.maxWidth - 190) / 8).clamp(7.0, 20.0);
+
+        return Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            _SandstoneTile(text: '$_a'),
-            const _SandstoneTile(text: '+'),
-            _SandstoneTile(text: '$_b'),
-            const _SandstoneTile(text: '='),
-            _SandstoneTile(
-              text: _selected == _answer ? '$_answer' : '?',
-              highlight: true,
+            Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                _SandstoneTile(
+                  text: '$_a',
+                  width: tileWidth,
+                  height: compact ? 50 : 58,
+                  fontSize: compact ? 19 : 24,
+                ),
+                _SandstoneTile(
+                  text: '+',
+                  width: tileWidth,
+                  height: compact ? 50 : 58,
+                  fontSize: compact ? 19 : 24,
+                ),
+                _SandstoneTile(
+                  text: '$_b',
+                  width: tileWidth,
+                  height: compact ? 50 : 58,
+                  fontSize: compact ? 19 : 24,
+                ),
+                _SandstoneTile(
+                  text: '=',
+                  width: tileWidth,
+                  height: compact ? 50 : 58,
+                  fontSize: compact ? 19 : 24,
+                ),
+                _SandstoneTile(
+                  text: _selected == _answer ? '$_answer' : '?',
+                  highlight: true,
+                  width: tileWidth,
+                  height: compact ? 50 : 58,
+                  fontSize: compact ? 19 : 24,
+                ),
+              ],
+            ),
+            SizedBox(height: compact ? 14 : 22),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: _choices.map((val) {
+                final isWrong = _selected == val && val != _answer;
+                return Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 3),
+                  child: Stack(
+                    clipBehavior: Clip.none,
+                    children: [
+                      ArcadeButton(
+                        gradient: isWrong
+                            ? const [Color(0xFFEF4444), Color(0xFF991B1B)]
+                            : const [Color(0xFFFDE047), Color(0xFFD97706)],
+                        shadowColor: _hintedChoice == val
+                            ? AppColors.royalGold
+                            : const Color(0xFF78350F),
+                        borderColor: _hintedChoice == val
+                            ? AppColors.royalGold
+                            : Colors.white,
+                        borderRadius: 14,
+                        padding: EdgeInsets.symmetric(
+                          horizontal: answerPadding,
+                          vertical: 12,
+                        ),
+                        onTap: () => _pick(val),
+                        child: Text(
+                          '$val',
+                          style: const TextStyle(
+                            fontSize: 22,
+                            fontWeight: FontWeight.w900,
+                            color: Color(0xFF451A03),
+                          ),
+                        ),
+                      ),
+                      if (_hintedChoice == val)
+                        const Positioned(
+                          top: -8,
+                          right: -5,
+                          child: Icon(
+                            Icons.lightbulb_rounded,
+                            color: AppColors.royalGold,
+                            size: 19,
+                          ),
+                        ),
+                    ],
+                  ),
+                );
+              }).toList(),
             ),
           ],
-        ),
-        const SizedBox(height: 22),
-        // Bottom Answer Stones: 10, 11, 12, 13
-        Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: _choices.map((val) {
-            final isWrong = _selected == val && val != _answer;
-            return Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 6),
-              child: Stack(
-                clipBehavior: Clip.none,
-                children: [
-                  ArcadeButton(
-                    gradient: isWrong
-                        ? const [Color(0xFFEF4444), Color(0xFF991B1B)]
-                        : const [Color(0xFFFDE047), Color(0xFFD97706)],
-                    shadowColor: _hintedChoice == val
-                        ? AppColors.royalGold
-                        : const Color(0xFF78350F),
-                    borderColor: _hintedChoice == val
-                        ? AppColors.royalGold
-                        : Colors.white,
-                    borderRadius: 14,
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 20,
-                      vertical: 12,
-                    ),
-                    onTap: () => _pick(val),
-                    child: Text(
-                      '$val',
-                      style: const TextStyle(
-                        fontSize: 22,
-                        fontWeight: FontWeight.w900,
-                        color: Color(0xFF451A03),
-                      ),
-                    ),
-                  ),
-                  if (_hintedChoice == val)
-                    const Positioned(
-                      top: -8,
-                      right: -5,
-                      child: Icon(
-                        Icons.lightbulb_rounded,
-                        color: AppColors.royalGold,
-                        size: 19,
-                      ),
-                    ),
-                ],
-              ),
-            );
-          }).toList(),
-        ),
-      ],
+        );
+      },
     );
   }
 }
@@ -136,13 +168,23 @@ class _MathPuzzleWidgetState extends State<MathPuzzleWidget> {
 class _SandstoneTile extends StatelessWidget {
   final String text;
   final bool highlight;
-  const _SandstoneTile({required this.text, this.highlight = false});
+  final double width;
+  final double height;
+  final double fontSize;
+
+  const _SandstoneTile({
+    required this.text,
+    this.highlight = false,
+    this.width = 54,
+    this.height = 58,
+    this.fontSize = 24,
+  });
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      width: 54,
-      height: 58,
+      width: width,
+      height: height,
       margin: const EdgeInsets.symmetric(horizontal: 4),
       decoration: BoxDecoration(
         gradient: LinearGradient(
@@ -160,8 +202,8 @@ class _SandstoneTile extends StatelessWidget {
       child: Center(
         child: Text(
           text,
-          style: const TextStyle(
-            fontSize: 24,
+          style: TextStyle(
+            fontSize: fontSize,
             fontWeight: FontWeight.w900,
             color: Color(0xFF451A03),
           ),
