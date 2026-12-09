@@ -1,3 +1,4 @@
+
 name: world_puzzle
 description: WORLD PUZZLE - Explore • Solve • Win (3D Arcade UI/UX, Offline-First)
 publish_to: 'none'
@@ -16,6 +17,18 @@ dev_dependencies:
   flutter_test:
     sdk: flutter
   flutter_lints: ^4.0.0
+  flutter_launcher_icons: ^0.14.4
 
 flutter:
   uses-material-design: true
+
+  assets:
+    - mockup/Glossy_Cosmic_World_Puzzle_Icons.png
+
+flutter_launcher_icons:
+  android: true
+  ios: false
+  image_path: "mockup/Glossy_Cosmic_World_Puzzle_Icons.png"
+  min_sdk_android: 21
+  adaptive_icon_background: "#02072C"
+  adaptive_icon_foreground: "mockup/Glossy_Cosmic_World_Puzzle_Icons.png"
