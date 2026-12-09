@@ -595,7 +595,8 @@ class _GameplayScreenState extends State<GameplayScreen> {
         child: SafeArea(
           child: LayoutBuilder(
             builder: (context, constraints) {
-              final isCompact = constraints.maxWidth < 520;
+              final isCompact =
+                  constraints.maxWidth < 520 || constraints.maxHeight < 500;
               final narrowHeader = constraints.maxWidth < 360;
 
               return Container(

@@ -115,7 +115,7 @@ class _JigsawPuzzleWidgetState extends State<JigsawPuzzleWidget> {
             constraints.maxWidth < 380 || constraints.maxHeight < 420;
         final trayHeight = math.min(
           150.0,
-          math.max(82.0, constraints.maxHeight * 0.32),
+          math.max(compact ? 56.0 : 82.0, constraints.maxHeight * 0.32),
         );
 
         return AnimatedContainer(
