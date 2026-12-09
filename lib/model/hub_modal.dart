@@ -220,8 +220,21 @@ class ShopModal extends StatelessWidget {
                     style: TextStyle(fontWeight: FontWeight.w800)),
                 subtitle: Text('Currently owned: ${state.hints} Hints'),
                 trailing: ArcadeButton(
-                  onTap: () =>
-                      state.buyShopItem(coinCost: 250, gemCost: 0, addHints: 3),
+                  onTap: () async {
+                    final success = await state.buyShopItem(
+                      coinCost: 250,
+                      gemCost: 0,
+                      addHints: 3,
+                    );
+                    if (!success && context.mounted) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(
+                          content:
+                              Text('Not enough coins to buy the hint pack.'),
+                        ),
+                      );
+                    }
+                  },
                   child: const Text('250 🪙',
                       style: TextStyle(fontWeight: FontWeight.w900)),
                 ),
@@ -240,8 +253,21 @@ class ShopModal extends StatelessWidget {
                             : 'Equip'),
                       )
                     : ArcadeButton(
-                        onTap: () => state.buyShopItem(
-                            coinCost: 0, gemCost: 50, unlockSuit: 1),
+                        onTap: () async {
+                          final success = await state.buyShopItem(
+                            coinCost: 0,
+                            gemCost: 50,
+                            unlockSuit: 1,
+                          );
+                          if (!success && context.mounted) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(
+                                content: Text(
+                                    'Not enough gems to unlock this suit.'),
+                              ),
+                            );
+                          }
+                        },
                         child: const Text('50 💎',
                             style: TextStyle(fontWeight: FontWeight.w900)),
                       ),
@@ -260,8 +286,21 @@ class ShopModal extends StatelessWidget {
                             : 'Equip'),
                       )
                     : ArcadeButton(
-                        onTap: () => state.buyShopItem(
-                            coinCost: 0, gemCost: 80, unlockSuit: 2),
+                        onTap: () async {
+                          final success = await state.buyShopItem(
+                            coinCost: 0,
+                            gemCost: 80,
+                            unlockSuit: 2,
+                          );
+                          if (!success && context.mounted) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(
+                                content: Text(
+                                    'Not enough gems to unlock this suit.'),
+                              ),
+                            );
+                          }
+                        },
                         child: const Text('80 💎',
                             style: TextStyle(fontWeight: FontWeight.w900)),
                       ),

@@ -160,7 +160,7 @@ class _TopHud extends StatelessWidget {
               child: _CurrencyChip(
                 icon: Icons.monetization_on_rounded,
                 value: state.coins.toString(),
-                color: Color(0xFFFFB51B),
+                color: const Color(0xFFFFB51B),
               ),
             ),
             SizedBox(width: tiny ? 5 : 7),
@@ -169,7 +169,7 @@ class _TopHud extends StatelessWidget {
               child: _CurrencyChip(
                 icon: Icons.diamond_rounded,
                 value: state.gems.toString(),
-                color: Color(0xFFD94DFF),
+                color: const Color(0xFFD94DFF),
               ),
             ),
             SizedBox(width: tiny ? 5 : 7),
@@ -264,7 +264,7 @@ class _ProfileChip extends StatelessWidget {
                     child: LinearProgressIndicator(
                       value: state.levelProgress.clamp(0.0, 1.0).toDouble(),
                       minHeight: 4,
-                      backgroundColor: Color(0xFF020817),
+                      backgroundColor: const Color(0xFF020817),
                       valueColor: const AlwaysStoppedAnimation(
                         Color(0xFFFFC21C),
                       ),
