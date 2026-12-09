@@ -240,11 +240,11 @@ class _MagicSymbolsWidgetState extends State<MagicSymbolsWidget> {
 
   void _selectRune(String runeId) {
     if (_spellActivated || _completionReported) return;
-    final slot = _nextSlot;
-    if (slot < 0) return;
-
-    final expectedRune = _level.recipe[slot];
-    if (runeId != expectedRune) {
+    final slot = _level.recipe.indexWhere(
+      (candidate) =>
+          candidate == runeId && _placedRunes[_level.recipe.indexOf(candidate)] == null,
+    );
+    if (slot < 0) {
       FeedbackService.error();
       setState(() {
         _wrongRuneId = runeId;
@@ -266,9 +266,9 @@ class _MagicSymbolsWidgetState extends State<MagicSymbolsWidget> {
       _placedRunes[slot] = runeId;
       _hintedSlot = -1;
       _wrongRuneId = null;
-      _message = slot == _level.recipe.length - 1
+      _message = _placedRunes.every((rune) => rune != null)
           ? 'Wonderful! Your spell is coming to life!'
-          : 'Great choice! Find the rune for the next slot.';
+          : 'Great choice! Find the rune for another empty slot.';
       if (_placedRunes.every((rune) => rune != null)) {
         _spellActivated = true;
       }
