@@ -1,4 +1,3 @@
-
 import 'dart:math';
 
 import 'package:flutter/material.dart';
@@ -118,8 +117,7 @@ class MainHubScreen extends StatelessWidget {
                                   ),
                                 );
                               },
-                              rewardsCount:
-                                  state.unclaimedRewardsCount,
+                              rewardsCount: state.totalNotificationCount,
                             ),
                           ],
                         ),
@@ -1287,50 +1285,67 @@ class _BottomActionButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ArcadeButton(
-      padding: const EdgeInsets.symmetric(
-        horizontal: 7,
-        vertical: 12,
-      ),
-      borderRadius: 30,
-      gradient: colors,
-      borderColor: border,
-      onTap: onTap,
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Icon(
-            icon,
-            color: const Color(0xFF43EFFF),
-            size: 23,
+    return Stack(
+      clipBehavior: Clip.none,
+      children: [
+        ArcadeButton(
+          padding: const EdgeInsets.symmetric(
+            horizontal: 7,
+            vertical: 12,
           ),
-          const SizedBox(width: 6),
-          Flexible(
-            child: FittedBox(
-              fit: BoxFit.scaleDown,
+          borderRadius: 30,
+          gradient: colors,
+          borderColor: border,
+          onTap: onTap,
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(
+                icon,
+                color: const Color(0xFF43EFFF),
+                size: 23,
+              ),
+              const SizedBox(width: 6),
+              Flexible(
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    label,
+                    maxLines: 1,
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 13,
+                      fontWeight: FontWeight.w900,
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+        if (count > 0)
+          Positioned(
+            right: 0,
+            top: -7,
+            child: Container(
+              key: const ValueKey('home-rewards-notification-badge'),
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+              decoration: BoxDecoration(
+                color: const Color(0xFFEF4444),
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: Colors.white, width: 1.5),
+              ),
               child: Text(
-                label,
-                maxLines: 1,
+                '$count',
                 style: const TextStyle(
                   color: Colors.white,
-                  fontSize: 13,
+                  fontSize: 10.5,
                   fontWeight: FontWeight.w900,
                 ),
               ),
             ),
           ),
-          if (count > 0) ...[
-            const SizedBox(width: 4),
-            Text(
-              '$count',
-              style: const TextStyle(
-                color: Colors.white,
-                fontWeight: FontWeight.w900,
-              ),
-            ),
-          ],
-        ],
-      ),
+      ],
     );
   }
 }

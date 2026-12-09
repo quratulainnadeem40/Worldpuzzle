@@ -19,6 +19,7 @@ class RewardsAndMoreScreen extends StatelessWidget {
             subtitle: 'Milestone coin rewards',
             icon: Icons.emoji_events_rounded,
             color: const Color(0xFFFFD52F),
+            badge: state.unclaimedAchievementsCount,
             onTap: () => showHubModal(context, const AchievementsModal()),
           ),
           _FeatureCardItem(
@@ -44,6 +45,7 @@ class RewardsAndMoreScreen extends StatelessWidget {
             subtitle: 'Day ${state.dailyStreakDay} streak reward',
             icon: Icons.calendar_today_rounded,
             color: const Color(0xFF37EFA0),
+            badge: state.dailyBonusNotificationCount,
             onTap: () => showDialog(
               context: context,
               builder: (_) => const DailyBonusModal(),
@@ -64,6 +66,7 @@ class RewardsAndMoreScreen extends StatelessWidget {
             subtitle: state.ratedApp ? 'Rated ✓' : 'Earn +100 Coins',
             icon: Icons.star_rounded,
             color: const Color(0xFFFFB51B),
+            badge: state.rateUsNotificationCount,
             onTap: () => showHubModal(context, const RateUsModal()),
           ),
         ];
@@ -701,7 +704,7 @@ class ShopModal extends StatelessWidget {
               if (state.coins >= 250) {
                 state.coins -= 250;
                 state.hints += 3;
-                state.notifyListeners();
+                state.notifyStateChanged();
               }
             },
           ),
@@ -1290,7 +1293,7 @@ class _ExplorerSuitsModalState extends State<ExplorerSuitsModal> {
                                 setState(() => _selectedSuitId = suit.id);
                               } else if (state.coins >= suit.price) {
                                 state.coins -= suit.price;
-                                state.notifyListeners();
+                                state.notifyStateChanged();
                                 setState(() => _selectedSuitId = suit.id);
                               }
                             },

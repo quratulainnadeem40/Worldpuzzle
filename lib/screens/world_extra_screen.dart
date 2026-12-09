@@ -236,6 +236,7 @@ class _WorldsAndExtrasScreenState extends State<WorldsAndExtrasScreen> {
         subtitle: 'Unlock milestone coin rewards',
         icon: Icons.emoji_events_rounded,
         color: AppColors.royalGold,
+        badge: state.unclaimedAchievementCount,
         onTap: () => showHubModal(context, const AchievementsModal()),
       ),
       _HubFeatureTile(
@@ -258,6 +259,7 @@ class _WorldsAndExtrasScreenState extends State<WorldsAndExtrasScreen> {
         subtitle: 'Day ${state.dailyStreakDay} streak reward',
         icon: Icons.check_box_rounded,
         color: const Color(0xFF4ADE80),
+        badge: state.dailyBonusNotificationCount,
         onTap: () => showHubModal(context, const DailyBonusModal()),
       ),
       _HubFeatureTile(
@@ -272,6 +274,7 @@ class _WorldsAndExtrasScreenState extends State<WorldsAndExtrasScreen> {
         subtitle: state.ratedApp ? 'Rated ✓' : 'Earn +100 Coins',
         icon: Icons.star_rounded,
         color: const Color(0xFFFACC15),
+        badge: state.rateUsNotificationCount,
         onTap: () => showHubModal(context, const RateUsModal()),
       ),
       _HubFeatureTile(
