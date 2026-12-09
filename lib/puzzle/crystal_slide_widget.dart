@@ -2,7 +2,7 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
-import 'package:world_puzzle/puzzle/crystal_light_path_model.dart';
+import 'package:world_puzzle/model/crystal_light_path_model.dart';
 import 'package:world_puzzle/service/feedback_service.dart';
 
 class CrystalSlideWidget extends StatefulWidget {
@@ -50,8 +50,7 @@ class _CrystalSlideWidgetState extends State<CrystalSlideWidget>
     _level = crystalLevels[widget.stage.clamp(1, 8).toInt() - 1];
     _rotations = {
       for (final element in _level.elements)
-        if (element.isRotatable)
-          element.point.key: element.initialRotation,
+        if (element.isRotatable) element.point.key: element.initialRotation,
     };
     _simulation = CrystalLightEngine.trace(_level, _rotations);
     _pulseController = AnimationController(
@@ -85,8 +84,7 @@ class _CrystalSlideWidgetState extends State<CrystalSlideWidget>
     widget.onHintProgress?.call();
     setState(() {
       _rotations[element.point.key] =
-          ((_rotations[element.point.key] ?? element.initialRotation) + 1) %
-              2;
+          ((_rotations[element.point.key] ?? element.initialRotation) + 1) % 2;
       _hintedElementKey = null;
       _showPathHint = false;
       _simulation = CrystalLightEngine.trace(_level, _rotations);
@@ -117,22 +115,6 @@ class _CrystalSlideWidgetState extends State<CrystalSlideWidget>
     }
   }
 
-  void _resetPuzzle() {
-    if (_restoring || _completionSent) return;
-    unawaited(FeedbackService.tap());
-    widget.onHintProgress?.call();
-    setState(() {
-      _rotations = {
-        for (final element in _level.elements)
-          if (element.isRotatable)
-            element.point.key: element.initialRotation,
-      };
-      _simulation = CrystalLightEngine.trace(_level, _rotations);
-      _hintedElementKey = null;
-      _showPathHint = false;
-    });
-  }
-
   Future<void> _checkSolved() async {
     if (_completionSent || _restoring) return;
     final simulation = _simulation!;
@@ -156,8 +138,7 @@ class _CrystalSlideWidgetState extends State<CrystalSlideWidget>
   CrystalSimulation get _solutionSimulation {
     final solution = {
       for (final element in _level.elements)
-        if (element.isRotatable)
-          element.point.key: element.solutionRotation,
+        if (element.isRotatable) element.point.key: element.solutionRotation,
     };
     return CrystalLightEngine.trace(_level, solution);
   }
@@ -166,8 +147,8 @@ class _CrystalSlideWidgetState extends State<CrystalSlideWidget>
   Widget build(BuildContext context) {
     final simulation = _simulation!;
     final litCount = _targets
-        .where((target) =>
-            simulation.activatedTargets.contains(target.point.key))
+        .where(
+            (target) => simulation.activatedTargets.contains(target.point.key))
         .length;
 
     return LayoutBuilder(
@@ -217,8 +198,8 @@ class _CrystalSlideWidgetState extends State<CrystalSlideWidget>
                                   boxShadow: [
                                     BoxShadow(
                                       color: _violet.withValues(
-                                        alpha: .12 +
-                                            _pulseController.value * .12,
+                                        alpha:
+                                            .12 + _pulseController.value * .12,
                                       ),
                                       blurRadius: 22,
                                       spreadRadius: 1,
@@ -251,8 +232,7 @@ class _CrystalSlideWidgetState extends State<CrystalSlideWidget>
                                         padding: EdgeInsets.zero,
                                         physics:
                                             const NeverScrollableScrollPhysics(),
-                                        itemCount:
-                                            _level.rows * _level.columns,
+                                        itemCount: _level.rows * _level.columns,
                                         gridDelegate:
                                             SliverGridDelegateWithFixedCrossAxisCount(
                                           crossAxisCount: _level.columns,
@@ -261,8 +241,7 @@ class _CrystalSlideWidgetState extends State<CrystalSlideWidget>
                                         ),
                                         itemBuilder: (context, index) {
                                           final row = index ~/ _level.columns;
-                                          final column =
-                                              index % _level.columns;
+                                          final column = index % _level.columns;
                                           return _buildCell(
                                             CrystalPoint(row, column),
                                             simulation,
@@ -284,8 +263,7 @@ class _CrystalSlideWidgetState extends State<CrystalSlideWidget>
                                               child: Center(
                                                 child: Transform.scale(
                                                   scale: .8 +
-                                                      _restoreController
-                                                              .value *
+                                                      _restoreController.value *
                                                           .65,
                                                   child: Icon(
                                                     Icons.diamond_rounded,
@@ -427,8 +405,7 @@ class _CrystalSlideWidgetState extends State<CrystalSlideWidget>
                 ),
               ),
               Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 9, vertical: 6),
+                padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 6),
                 decoration: BoxDecoration(
                   color: const Color(0xFF09112F),
                   borderRadius: BorderRadius.circular(10),
@@ -506,28 +483,39 @@ class _CrystalSlideWidgetState extends State<CrystalSlideWidget>
           fill = const Color(0xFF17365C).withValues(alpha: .88);
           final rotation = _rotations[point.key] ?? element.initialRotation;
           content = Transform.rotate(
-            angle: rotation == 0 ? math.pi / 4 : -math.pi / 4,
+            angle: rotation == 0 ? -math.pi / 4 : math.pi / 4,
             child: _cellIcon(Icons.remove_rounded, _cyan, compact),
           );
           break;
         case CrystalElementType.prism:
           border = isHinted ? const Color(0xFFFFD66B) : _violet;
           fill = const Color(0xFF33245D).withValues(alpha: .9);
-          content = _cellIcon(Icons.diamond_rounded, _violet, compact);
+          final rotation = _rotations[point.key] ?? element.initialRotation;
+          content = Transform.rotate(
+            angle: rotation == 0 ? 0 : math.pi,
+            child: _cellIcon(Icons.change_history_rounded, _violet, compact),
+          );
           break;
         case CrystalElementType.portal:
-          border = _pink;
-          fill = _pink.withValues(alpha: .13);
+          final isLitPortal = simulation.visitedCells.contains(point.key);
+          border = _pink.withValues(alpha: isLitPortal ? 1 : .65);
+          fill = _pink.withValues(alpha: isLitPortal ? .34 : .13);
           content = _cellIcon(Icons.blur_circular_rounded, _pink, compact);
           break;
         case CrystalElementType.filter:
-          border = const Color(0xFFB99AFF);
-          fill = const Color(0xFF382B70).withValues(alpha: .9);
-          content = _cellIcon(Icons.filter_vintage_rounded, _violet, compact);
+          final filterColor = _crystalColor(element.color);
+          border = filterColor;
+          fill = filterColor.withValues(alpha: .18);
+          content = _cellIcon(
+            Icons.filter_vintage_rounded,
+            filterColor,
+            compact,
+          );
           break;
         case CrystalElementType.target:
           final targetColor = _crystalColor(element.color);
-          border = isLitTarget ? targetColor : targetColor.withValues(alpha: .65);
+          border =
+              isLitTarget ? targetColor : targetColor.withValues(alpha: .65);
           fill = targetColor.withValues(alpha: isLitTarget ? .34 : .12);
           content = AnimatedBuilder(
             animation: _pulseController,
@@ -564,6 +552,7 @@ class _CrystalSlideWidgetState extends State<CrystalSlideWidget>
     }
 
     return GestureDetector(
+      key: ValueKey('crystal-cell-${point.row}-${point.column}'),
       behavior: HitTestBehavior.opaque,
       onTap: element?.isRotatable == true ? () => _rotate(element!) : null,
       child: AnimatedContainer(
@@ -722,9 +711,7 @@ class _CrystalBeamPainter extends CustomPainter {
         center.dx + outgoingVector.dx * cellWidth * .48,
         center.dy + outgoingVector.dy * cellHeight * .48,
       );
-      final color = preview
-          ? const Color(0xFFFFD66B)
-          : _color(beam.color);
+      final color = preview ? const Color(0xFFFFD66B) : _color(beam.color);
       final glow = Paint()
         ..color = color.withValues(alpha: preview ? .25 : .42)
         ..strokeWidth = preview ? 5 : 6
@@ -775,6 +762,5 @@ class _CrystalBeamPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant _CrystalBeamPainter oldDelegate) =>
-      oldDelegate.beams != beams ||
-      oldDelegate.previewBeams != previewBeams;
+      oldDelegate.beams != beams || oldDelegate.previewBeams != previewBeams;
 }

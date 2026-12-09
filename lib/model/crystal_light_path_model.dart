@@ -42,11 +42,9 @@ extension BeamDirectionGeometry on BeamDirection {
     }
   }
 
-  BeamDirection get opposite =>
-      BeamDirection.values[(index + 2) % 4];
+  BeamDirection get opposite => BeamDirection.values[(index + 2) % 4];
 
-  BeamDirection get turnClockwise =>
-      BeamDirection.values[(index + 1) % 4];
+  BeamDirection get turnClockwise => BeamDirection.values[(index + 1) % 4];
 
   BeamDirection get turnCounterClockwise =>
       BeamDirection.values[(index + 3) % 4];
@@ -67,9 +65,7 @@ class CrystalPoint {
 
   @override
   bool operator ==(Object other) =>
-      other is CrystalPoint &&
-      other.row == row &&
-      other.column == column;
+      other is CrystalPoint && other.row == row && other.column == column;
 
   @override
   int get hashCode => Object.hash(row, column);
@@ -107,8 +103,7 @@ class CrystalElement {
   });
 
   bool get isRotatable =>
-      type == CrystalElementType.mirror ||
-      type == CrystalElementType.prism;
+      type == CrystalElementType.mirror || type == CrystalElementType.prism;
 }
 
 class CrystalLevel {
@@ -159,7 +154,6 @@ class CrystalSimulation {
     required this.wrongTargets,
     required this.visitedCells,
   });
-
 }
 
 class CrystalLightEngine {
@@ -198,8 +192,7 @@ class CrystalLightEngine {
         steps++;
         if (steps >= maxSteps) break;
 
-        final stateKey =
-            '${point.key}|${direction.index}|${color.index}';
+        final stateKey = '${point.key}|${direction.index}|${color.index}';
         if (!visitedStates.add(stateKey)) break;
 
         visitedCells.add(point.key);
@@ -255,7 +248,9 @@ class CrystalLightEngine {
                 candidate.portalId == element.portalId &&
                 candidate.point != element.point);
             if (pair.isEmpty) break;
-            point = pair.first.point.move(direction);
+            final exit = pair.first;
+            visitedCells.add(exit.point.key);
+            point = exit.point.move(direction);
             continue;
           case CrystalElementType.mirror:
             final rotation =
@@ -329,8 +324,7 @@ class CrystalLightEngine {
   static bool isSolvedConfiguration(CrystalLevel level) {
     final solution = <String, int>{
       for (final element in level.elements)
-        if (element.isRotatable)
-          element.point.key: element.solutionRotation,
+        if (element.isRotatable) element.point.key: element.solutionRotation,
     };
     final result = trace(level, solution);
     final targets = level.elements
@@ -539,7 +533,8 @@ const List<CrystalLevel> crystalLevels = [
     number: 6,
     name: 'Crystal Maze',
     difficulty: 'MEDIUM-HARD',
-    instruction: 'Avoid dark blocks and use both mirrors to find the safe path.',
+    instruction:
+        'Avoid dark blocks and use both mirrors to find the safe path.',
     rows: 7,
     columns: 7,
     emitters: [
@@ -589,7 +584,8 @@ const List<CrystalLevel> crystalLevels = [
     number: 7,
     name: 'Prism Master',
     difficulty: 'HARD',
-    instruction: 'Split the beam, then change the lower beam with a colour filter.',
+    instruction:
+        'Split the beam, then change the lower beam with a colour filter.',
     rows: 7,
     columns: 7,
     emitters: [
@@ -628,7 +624,8 @@ const List<CrystalLevel> crystalLevels = [
     number: 8,
     name: 'Ultimate Crystal Power',
     difficulty: 'VERY HARD',
-    instruction: 'Coordinate both emitters and the prism to awaken every crystal.',
+    instruction:
+        'Coordinate both emitters and the prism to awaken every crystal.',
     rows: 7,
     columns: 7,
     emitters: [
