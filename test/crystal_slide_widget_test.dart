@@ -59,8 +59,9 @@ void main() {
         ),
       );
       expect(find.byKey(ValueKey(boardKeys[stage - 1])), findsOneWidget);
-      if (stage < 8)
+      if (stage < 8) {
         expect(find.textContaining(levelNames[stage - 1]), findsOneWidget);
+      }
       expect(tester.takeException(), isNull);
     }
   });

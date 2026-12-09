@@ -2032,7 +2032,7 @@ class _CrystalLogicPuzzleState extends State<_CrystalLogicPuzzle> {
             fontWeight: FontWeight.w900,
           ),
         ),
-        const SizedBox(height: 7),
+        const SizedBox(height: 5),
         Text(
           question.label,
           style: const TextStyle(
@@ -2041,7 +2041,7 @@ class _CrystalLogicPuzzleState extends State<_CrystalLogicPuzzle> {
             fontWeight: FontWeight.w700,
           ),
         ),
-        const SizedBox(height: 12),
+        const SizedBox(height: 8),
         Wrap(
           alignment: WrapAlignment.center,
           crossAxisAlignment: WrapCrossAlignment.center,
@@ -2051,7 +2051,7 @@ class _CrystalLogicPuzzleState extends State<_CrystalLogicPuzzle> {
             _sequenceTile(_completed ? '25' : '?', active: true),
           ],
         ),
-        const SizedBox(height: 18),
+        const SizedBox(height: 10),
         Wrap(
           alignment: WrapAlignment.center,
           spacing: 8,
@@ -2099,7 +2099,7 @@ class _CrystalLogicPuzzleState extends State<_CrystalLogicPuzzle> {
               ),
           ],
         ),
-        const SizedBox(height: 10),
+        const SizedBox(height: 5),
         Text(
           'CORRECT PATTERNS ${math.min(_question, _questions.length)}/3',
           style: const TextStyle(
