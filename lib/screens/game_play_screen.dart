@@ -724,7 +724,7 @@ class _GameplayScreenState extends State<GameplayScreen> {
                                 ),
                                 child: Text(
                                   '💡 ${GameState.instance.hints}   🪙 ${GameState.instance.coins}'
-                                  '${widget.planet.mechanic == PuzzleMechanic.symbols || widget.planet.mechanic == PuzzleMechanic.crystalSlide ? '   💎 ${GameState.instance.gems}' : ''}',
+                                  '${widget.planet.mechanic == PuzzleMechanic.symbols || widget.planet.mechanic == PuzzleMechanic.crystalSlide || widget.planet.mechanic == PuzzleMechanic.junglePath ? '   💎 ${GameState.instance.gems}' : ''}',
                                   style: const TextStyle(
                                     fontSize: 11,
                                     fontWeight: FontWeight.w800,

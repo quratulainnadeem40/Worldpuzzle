@@ -45,10 +45,10 @@ extension BeamDirectionGeometry on BeamDirection {
   BeamDirection get opposite =>
       BeamDirection.values[(index + 2) % 4];
 
-  BeamDirection turnClockwise =>
+  BeamDirection get turnClockwise =>
       BeamDirection.values[(index + 1) % 4];
 
-  BeamDirection turnCounterClockwise =>
+  BeamDirection get turnCounterClockwise =>
       BeamDirection.values[(index + 3) % 4];
 }
 
