@@ -677,3 +677,144 @@ const List<CrystalLevel> crystalLevels = [
     ],
   ),
 ];
+
+const List<CrystalLevel> crystalCorePhases = [
+  CrystalLevel(
+    number: 8,
+    name: 'Crystal Core — First Ring',
+    difficulty: 'FINAL CHALLENGE · 1/3',
+    instruction: 'Turn the prism to split cyan light into the first receiver.',
+    rows: 7,
+    columns: 7,
+    emitters: [
+      CrystalEmitter(
+        point: CrystalPoint(5, 0),
+        direction: BeamDirection.right,
+        color: CrystalColor.cyan,
+      ),
+    ],
+    elements: [
+      CrystalElement(
+        type: CrystalElementType.prism,
+        point: CrystalPoint(5, 2),
+        initialRotation: 1,
+        solutionRotation: 0,
+        secondaryColor: CrystalColor.cyan,
+      ),
+      CrystalElement(
+        type: CrystalElementType.target,
+        point: CrystalPoint(6, 2),
+        color: CrystalColor.cyan,
+      ),
+    ],
+  ),
+  CrystalLevel(
+    number: 8,
+    name: 'Crystal Core — Twin Rings',
+    difficulty: 'FINAL CHALLENGE · 2/3',
+    instruction: 'Align both prisms to charge the cyan and pink receivers.',
+    rows: 7,
+    columns: 7,
+    emitters: [
+      CrystalEmitter(
+        point: CrystalPoint(5, 0),
+        direction: BeamDirection.right,
+        color: CrystalColor.cyan,
+      ),
+      CrystalEmitter(
+        point: CrystalPoint(1, 0),
+        direction: BeamDirection.right,
+        color: CrystalColor.pink,
+      ),
+    ],
+    elements: [
+      CrystalElement(
+        type: CrystalElementType.prism,
+        point: CrystalPoint(5, 2),
+        initialRotation: 1,
+        solutionRotation: 0,
+        secondaryColor: CrystalColor.cyan,
+      ),
+      CrystalElement(
+        type: CrystalElementType.prism,
+        point: CrystalPoint(1, 2),
+        initialRotation: 1,
+        solutionRotation: 0,
+        secondaryColor: CrystalColor.pink,
+      ),
+      CrystalElement(
+        type: CrystalElementType.target,
+        point: CrystalPoint(6, 2),
+        color: CrystalColor.cyan,
+      ),
+      CrystalElement(
+        type: CrystalElementType.target,
+        point: CrystalPoint(2, 2),
+        color: CrystalColor.pink,
+      ),
+    ],
+  ),
+  CrystalLevel(
+    number: 8,
+    name: 'Crystal Core — Full Alignment',
+    difficulty: 'FINAL CHALLENGE · 3/3',
+    instruction: 'Restore the core by activating all three colored receivers.',
+    rows: 7,
+    columns: 7,
+    emitters: [
+      CrystalEmitter(
+        point: CrystalPoint(5, 0),
+        direction: BeamDirection.right,
+        color: CrystalColor.cyan,
+      ),
+      CrystalEmitter(
+        point: CrystalPoint(1, 0),
+        direction: BeamDirection.right,
+        color: CrystalColor.pink,
+      ),
+      CrystalEmitter(
+        point: CrystalPoint(6, 6),
+        direction: BeamDirection.up,
+        color: CrystalColor.green,
+      ),
+    ],
+    elements: [
+      CrystalElement(
+        type: CrystalElementType.prism,
+        point: CrystalPoint(5, 2),
+        initialRotation: 1,
+        solutionRotation: 0,
+        secondaryColor: CrystalColor.cyan,
+      ),
+      CrystalElement(
+        type: CrystalElementType.prism,
+        point: CrystalPoint(1, 2),
+        initialRotation: 1,
+        solutionRotation: 0,
+        secondaryColor: CrystalColor.pink,
+      ),
+      CrystalElement(
+        type: CrystalElementType.prism,
+        point: CrystalPoint(4, 6),
+        initialRotation: 0,
+        solutionRotation: 1,
+        secondaryColor: CrystalColor.green,
+      ),
+      CrystalElement(
+        type: CrystalElementType.target,
+        point: CrystalPoint(6, 2),
+        color: CrystalColor.cyan,
+      ),
+      CrystalElement(
+        type: CrystalElementType.target,
+        point: CrystalPoint(2, 2),
+        color: CrystalColor.pink,
+      ),
+      CrystalElement(
+        type: CrystalElementType.target,
+        point: CrystalPoint(4, 5),
+        color: CrystalColor.green,
+      ),
+    ],
+  ),
+];

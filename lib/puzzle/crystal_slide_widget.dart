@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:world_puzzle/puzzle/crystal_kingdom_stages.dart';
 import 'package:world_puzzle/model/crystal_light_path_model.dart';
 import 'package:world_puzzle/service/feedback_service.dart';
 
@@ -30,13 +31,14 @@ class _CrystalSlideWidgetState extends State<CrystalSlideWidget>
   static const Color _violet = Color(0xFFAA83FF);
   static const Color _pink = Color(0xFFFF7BD5);
 
-  late final CrystalLevel _level;
+  late CrystalLevel _level;
   late Map<String, int> _rotations;
   CrystalSimulation? _simulation;
   String? _hintedElementKey;
   bool _showPathHint = false;
   bool _restoring = false;
   bool _completionSent = false;
+  int _corePhase = 0;
   late final AnimationController _pulseController;
   late final AnimationController _restoreController;
 
@@ -47,7 +49,9 @@ class _CrystalSlideWidgetState extends State<CrystalSlideWidget>
   @override
   void initState() {
     super.initState();
-    _level = crystalLevels[widget.stage.clamp(1, 8).toInt() - 1];
+    _level = widget.stage == 8
+        ? crystalCorePhases.first
+        : crystalLevels[widget.stage.clamp(1, 8).toInt() - 1];
     _rotations = {
       for (final element in _level.elements)
         if (element.isRotatable) element.point.key: element.initialRotation,
@@ -67,7 +71,7 @@ class _CrystalSlideWidgetState extends State<CrystalSlideWidget>
   void didUpdateWidget(covariant CrystalSlideWidget oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (widget.hintTrigger != oldWidget.hintTrigger) {
-      _showNextHint();
+      if (widget.stage == 8) _showNextHint();
     }
   }
 
@@ -131,6 +135,21 @@ class _CrystalSlideWidgetState extends State<CrystalSlideWidget>
     unawaited(_restoreController.forward());
     await Future<void>.delayed(const Duration(milliseconds: 1350));
     if (!mounted || _completionSent) return;
+    if (_corePhase < crystalCorePhases.length - 1) {
+      setState(() {
+        _corePhase++;
+        _level = crystalCorePhases[_corePhase];
+        _rotations = {
+          for (final element in _level.elements)
+            if (element.isRotatable) element.point.key: element.initialRotation,
+        };
+        _simulation = CrystalLightEngine.trace(_level, _rotations);
+        _restoring = false;
+        _restoreController.reset();
+      });
+      unawaited(FeedbackService.success());
+      return;
+    }
     _completionSent = true;
     widget.onSolved();
   }
@@ -145,6 +164,15 @@ class _CrystalSlideWidgetState extends State<CrystalSlideWidget>
 
   @override
   Widget build(BuildContext context) {
+    if (widget.stage < 8) {
+      return CrystalKingdomStage(
+        stage: widget.stage,
+        hintTrigger: widget.hintTrigger,
+        onSolved: widget.onSolved,
+        onHintProgress: widget.onHintProgress,
+      );
+    }
+
     final simulation = _simulation!;
     final litCount = _targets
         .where(
@@ -412,7 +440,7 @@ class _CrystalSlideWidgetState extends State<CrystalSlideWidget>
                   border: Border.all(color: _cyan.withValues(alpha: .5)),
                 ),
                 child: Text(
-                  '$litCount/${_targets.length}  ◆',
+                  'CORE ${_corePhase + 1}/3 · $litCount/${_targets.length}',
                   style: const TextStyle(
                     color: _cyan,
                     fontSize: 11,

@@ -3,6 +3,42 @@ import 'package:world_puzzle/model/crystal_light_path_model.dart';
 
 void main() {
   group('Crystal Light Path handcrafted levels', () {
+    test('all three final core phases activate every matching receiver', () {
+      expect(crystalCorePhases, hasLength(3));
+
+      for (final phase in crystalCorePhases) {
+        final rotations = {
+          for (final element in phase.elements)
+            if (element.isRotatable)
+              element.point.key: element.solutionRotation,
+        };
+        final result = CrystalLightEngine.trace(phase, rotations);
+        final targets = phase.elements
+            .where((element) => element.type == CrystalElementType.target)
+            .map((element) => element.point.key)
+            .toSet();
+
+        expect(result.activatedTargets, targets, reason: phase.name);
+        expect(result.wrongTargets, isEmpty, reason: phase.name);
+      }
+    });
+
+    test('core phases have distinct deterministic layouts', () {
+      final layouts = crystalCorePhases
+          .map(
+            (phase) => [
+              phase.name,
+              for (final emitter in phase.emitters)
+                '${emitter.point.key}:${emitter.direction}:${emitter.color}',
+              for (final element in phase.elements)
+                '${element.type}:${element.point.key}:${element.color}:${element.secondaryColor}',
+            ].join('|'),
+          )
+          .toSet();
+
+      expect(layouts, hasLength(3));
+    });
+
     test('all eight level solution configurations activate every target', () {
       expect(crystalLevels, hasLength(8));
 

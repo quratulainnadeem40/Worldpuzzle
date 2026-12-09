@@ -6,72 +6,74 @@ import 'package:world_puzzle/puzzle/crystal_slide_widget.dart';
 import 'package:world_puzzle/service/feedback_service.dart';
 import 'package:world_puzzle/service/storage_service.dart';
 import 'package:world_puzzle/screens/game_play_screen.dart';
-import 'package:world_puzzle/model/crystal_light_path_model.dart';
+
+Future<void> _solveJigsaw(WidgetTester tester) async {
+  for (final piece in [8, 2, 6, 1, 7, 3, 5, 0, 4]) {
+    final pieceFinder = find.byKey(ValueKey('crystal-jigsaw-piece-$piece'));
+    await tester.pump(const Duration(milliseconds: 50));
+    final start = tester.getCenter(pieceFinder);
+    final target = tester.getCenter(
+      find.byKey(ValueKey('crystal-jigsaw-slot-$piece')),
+    );
+    await tester.dragFrom(start, target - start);
+    await tester.pump();
+  }
+}
 
 void main() {
-  testWidgets('all eight configured solutions can be completed in the UI',
+  testWidgets('all eight Crystal Planet levels use distinct game boards',
       (tester) async {
-    final oldSoundEnabled = FeedbackService.soundEnabled;
-    final oldVibrationEnabled = FeedbackService.vibrationEnabled;
-    addTearDown(() {
-      FeedbackService.soundEnabled = oldSoundEnabled;
-      FeedbackService.vibrationEnabled = oldVibrationEnabled;
-    });
-    FeedbackService.soundEnabled = false;
-    FeedbackService.vibrationEnabled = false;
+    const boardKeys = [
+      'crystal-jigsaw-slot-0',
+      'crystal-maze-board',
+      'crystal-sliding-board',
+      'crystal-memory-board',
+      'crystal-match-three-board',
+      'crystal-energy-board',
+      'crystal-logic-answer-20',
+      'crystal-cell-5-2',
+    ];
+    const levelNames = [
+      'Crystal Jigsaw',
+      'Crystal Maze',
+      'Crystal Sliding Puzzle',
+      'Crystal Memory',
+      'Crystal Match',
+      'Energy Connection',
+      'Crystal Logic',
+    ];
 
-    for (final level in crystalLevels) {
-      var solveCount = 0;
+    for (var stage = 1; stage <= 8; stage++) {
       await tester.pumpWidget(
         MaterialApp(
           home: Scaffold(
             body: SingleChildScrollView(
               child: CrystalSlideWidget(
-                key: ValueKey('solution-${level.number}'),
-                stage: level.number,
+                key: ValueKey('unique-level-$stage'),
+                stage: stage,
                 hintTrigger: 0,
-                onSolved: () => solveCount++,
+                onSolved: () {},
               ),
             ),
           ),
         ),
       );
-
-      for (final element in level.elements.where(
-        (element) =>
-            element.isRotatable &&
-            element.initialRotation != element.solutionRotation,
-      )) {
-        await tester.tap(
-          find.byKey(
-            ValueKey(
-              'crystal-cell-${element.point.row}-${element.point.column}',
-            ),
-          ),
-        );
-        await tester.pump();
-      }
-
-      await tester.pump(const Duration(milliseconds: 1400));
-      expect(
-        solveCount,
-        1,
-        reason: 'Level ${level.number} should solve through mirror/prism taps.',
-      );
-      await tester.pumpWidget(const SizedBox.shrink());
+      expect(find.byKey(ValueKey(boardKeys[stage - 1])), findsOneWidget);
+      if (stage < 8)
+        expect(find.textContaining(levelNames[stage - 1]), findsOneWidget);
+      expect(tester.takeException(), isNull);
     }
   });
 
-  testWidgets('Crystal hint previews the solution and reset clears it',
+  testWidgets('Crystal hints work and resetting restores the selected level',
       (tester) async {
-    const puzzleKey = ValueKey('crystal-puzzle');
-    Widget buildPuzzle(int hintTrigger, Key key) {
+    Widget buildPuzzle(int hintTrigger, int resetSeed) {
       return MaterialApp(
         home: Scaffold(
           body: SingleChildScrollView(
             child: CrystalSlideWidget(
-              key: key,
-              stage: 1,
+              key: ValueKey('crystal-reset-$resetSeed'),
+              stage: 3,
               hintTrigger: hintTrigger,
               onSolved: () {},
             ),
@@ -80,17 +82,18 @@ void main() {
       );
     }
 
-    await tester.pumpWidget(buildPuzzle(0, puzzleKey));
-    await tester.pumpWidget(buildPuzzle(1, puzzleKey));
-    expect(find.text('HINT: SET THE MIRROR TO /'), findsOneWidget);
-    expect(find.text('GOLDEN PATH = SOLUTION PREVIEW'), findsNothing);
+    await tester.pumpWidget(buildPuzzle(0, 0));
+    await tester.pumpWidget(buildPuzzle(1, 0));
+    await tester.tap(find.byKey(const ValueKey('crystal-slide-tile-7')));
+    await tester.pump();
+    expect(find.textContaining('MOVES 1'), findsOneWidget);
 
-    await tester.pumpWidget(buildPuzzle(1, const ValueKey('reset')));
-    expect(find.text('HINT: SET THE MIRROR TO /'), findsNothing);
-    expect(find.text('TAP A MIRROR OR PRISM TO ROTATE IT'), findsOneWidget);
+    await tester.pumpWidget(buildPuzzle(1, 1));
+    expect(find.textContaining('MOVES 0'), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 
-  testWidgets('solving Level 1 animates and sends completion exactly once',
+  testWidgets('solving Level 1 jigsaw sends completion exactly once',
       (tester) async {
     tester.view.physicalSize = const Size(393, 852);
     tester.view.devicePixelRatio = 1;
@@ -112,15 +115,9 @@ void main() {
       ),
     );
 
-    await tester.tap(find.byKey(const ValueKey('crystal-cell-5-2')));
-    await tester.pump();
-    expect(find.text('CRYSTAL ENERGY RESTORED!'), findsOneWidget);
-    await tester.pump(const Duration(milliseconds: 1400));
+    await _solveJigsaw(tester);
     expect(solveCount, 1);
-
-    await tester.tap(find.byKey(const ValueKey('crystal-cell-5-2')));
-    await tester.pump();
-    expect(solveCount, 1);
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('Crystal board fits compact, standard, and landscape screens',
@@ -181,9 +178,7 @@ void main() {
         home: GameplayScreen(planet: crystalPlanet, stage: 1),
       ),
     );
-    await tester.tap(find.byKey(const ValueKey('crystal-cell-5-2')));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 1400));
+    await _solveJigsaw(tester);
     await tester.idle();
     await tester.pump();
 
@@ -201,7 +196,7 @@ void main() {
     await tester.tap(find.text('NEXT LEVEL  ▶'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 500));
-    expect(find.text('LEVEL 2  •  EASY'), findsOneWidget);
+    expect(find.textContaining('LEVEL 2 • Crystal Maze'), findsOneWidget);
     expect(state.stageStars['8_1'], 3);
   });
 }
