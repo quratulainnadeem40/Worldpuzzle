@@ -222,7 +222,7 @@ class _GameplayScreenState extends State<GameplayScreen> {
                       ),
                     ),
                     SizedBox(height: compact ? 8 : 12),
-                    _buildMarsControls(compact),
+                    if (!_solved) _buildMarsControls(compact),
                   ],
                 ),
               );
@@ -715,9 +715,10 @@ class _GameplayScreenState extends State<GameplayScreen> {
                     const SizedBox(height: 6),
 
                     // HINT / RESET / NEXT CONTROLS
-                    FittedBox(
-                      fit: BoxFit.scaleDown,
-                      child: Row(
+                    if (!_solved)
+                      FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Row(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
                           ArcadeButton(

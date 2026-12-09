@@ -20,7 +20,7 @@ class CrystalSlideWidget extends StatefulWidget {
 
 class _CrystalSlideWidgetState extends State<CrystalSlideWidget> {
   // 2x3 Crystal Sliding Board: 0 = Empty Slot, 1..5 = Gems (Goal: [1, 2, 3, 4, 5, 0])
-  List<int> _board = [1, 2, 3, 4, 0, 5];
+  final List<int> _board = [1, 2, 3, 4, 0, 5];
   int? _hintedGemIndex;
   int? _hintedEmptyIndex;
   bool _completed = false;

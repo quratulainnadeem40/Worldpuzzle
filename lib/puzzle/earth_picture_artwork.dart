@@ -184,7 +184,13 @@ void _paintScene(
     ..color = Colors.white.withValues(alpha: opacity);
   canvas.drawRect(const Rect.fromLTWH(0, 0, 200, 150), background);
 
-  _paintCircle(canvas, const Offset(165, 27), 12, const Color(0xFFFFD66B));
+  _paintCircle(
+    canvas,
+    const Offset(165, 27),
+    12,
+    const Color(0xFFFFD66B),
+    opacity,
+  );
   _paintCloud(canvas, const Offset(36, 27), opacity);
   _paintCloud(canvas, const Offset(115, 18), opacity * 0.8);
   canvas.drawRect(
