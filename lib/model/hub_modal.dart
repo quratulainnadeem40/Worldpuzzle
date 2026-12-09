@@ -37,17 +37,10 @@ class _ArcadeModalFrame extends StatelessWidget {
         gradient: const LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
-          colors: [Color(0xFF06134A), Color(0xFF02072C)],
+          colors: [Color(0xFF1E293B), Color(0xFF0F172A)],
         ),
         borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: const Color(0xFF27DFFF), width: 2),
-        boxShadow: const [
-          BoxShadow(
-            color: Color(0xFF00CFFF),
-            blurRadius: 14,
-            spreadRadius: -4,
-          ),
-        ],
+        border: Border.all(color: const Color(0xFF38BDF8), width: 2.5),
       ),
       child: Column(
         children: [
@@ -220,21 +213,8 @@ class ShopModal extends StatelessWidget {
                     style: TextStyle(fontWeight: FontWeight.w800)),
                 subtitle: Text('Currently owned: ${state.hints} Hints'),
                 trailing: ArcadeButton(
-                  onTap: () async {
-                    final success = await state.buyShopItem(
-                      coinCost: 250,
-                      gemCost: 0,
-                      addHints: 3,
-                    );
-                    if (!success && context.mounted) {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(
-                          content:
-                              Text('Not enough coins to buy the hint pack.'),
-                        ),
-                      );
-                    }
-                  },
+                  onTap: () => state.buyShopItem(
+                      coinCost: 250, gemCost: 0, addHints: 3),
                   child: const Text('250 🪙',
                       style: TextStyle(fontWeight: FontWeight.w900)),
                 ),
@@ -253,21 +233,8 @@ class ShopModal extends StatelessWidget {
                             : 'Equip'),
                       )
                     : ArcadeButton(
-                        onTap: () async {
-                          final success = await state.buyShopItem(
-                            coinCost: 0,
-                            gemCost: 50,
-                            unlockSuit: 1,
-                          );
-                          if (!success && context.mounted) {
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              const SnackBar(
-                                content: Text(
-                                    'Not enough gems to unlock this suit.'),
-                              ),
-                            );
-                          }
-                        },
+                        onTap: () => state.buyShopItem(
+                            coinCost: 0, gemCost: 50, unlockSuit: 1),
                         child: const Text('50 💎',
                             style: TextStyle(fontWeight: FontWeight.w900)),
                       ),
@@ -286,21 +253,8 @@ class ShopModal extends StatelessWidget {
                             : 'Equip'),
                       )
                     : ArcadeButton(
-                        onTap: () async {
-                          final success = await state.buyShopItem(
-                            coinCost: 0,
-                            gemCost: 80,
-                            unlockSuit: 2,
-                          );
-                          if (!success && context.mounted) {
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              const SnackBar(
-                                content: Text(
-                                    'Not enough gems to unlock this suit.'),
-                              ),
-                            );
-                          }
-                        },
+                        onTap: () => state.buyShopItem(
+                            coinCost: 0, gemCost: 80, unlockSuit: 2),
                         child: const Text('80 💎',
                             style: TextStyle(fontWeight: FontWeight.w900)),
                       ),

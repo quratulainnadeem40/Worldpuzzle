@@ -1,7 +1,9 @@
 import 'dart:math';
 
 import 'package:flutter/material.dart';
+import 'package:vector_math/vector_math_64.dart' show Matrix4;
 
+import 'package:world_puzzle/core/theme.dart';
 import 'package:world_puzzle/model/game_model.dart';
 import 'package:world_puzzle/model/hub_modal.dart';
 import 'package:world_puzzle/screens/eight_planet_screen.dart';
@@ -27,7 +29,8 @@ class MainHubScreen extends StatelessWidget {
           orElse: () => kPlanets.first,
         );
 
-        final completed = state.getPlanetCompletedStages(activePlanet.id);
+        final completed =
+            state.getPlanetCompletedStages(activePlanet.id);
 
         return Scaffold(
           body: DecoratedBox(
@@ -48,7 +51,8 @@ class MainHubScreen extends StatelessWidget {
               child: LayoutBuilder(
                 builder: (context, constraints) {
                   final compact = constraints.maxHeight < 740;
-                  final horizontal = constraints.maxWidth < 380 ? 10.0 : 14.0;
+                  final horizontal =
+                      constraints.maxWidth < 380 ? 10.0 : 14.0;
 
                   return Stack(
                     children: [
@@ -100,7 +104,8 @@ class MainHubScreen extends StatelessWidget {
                               onMap: () {
                                 Navigator.of(context).push(
                                   MaterialPageRoute(
-                                    builder: (_) => const EightPlanetsScreen(),
+                                    builder: (_) =>
+                                        const EightPlanetsScreen(),
                                   ),
                                 );
                               },
@@ -155,21 +160,21 @@ class _TopHud extends StatelessWidget {
               child: _ProfileChip(state: state),
             ),
             SizedBox(width: tiny ? 5 : 7),
-            Expanded(
+            const Expanded(
               flex: 3,
               child: _CurrencyChip(
                 icon: Icons.monetization_on_rounded,
-                value: state.coins.toString(),
-                color: const Color(0xFFFFB51B),
+                value: '1450',
+                color: Color(0xFFFFB51B),
               ),
             ),
             SizedBox(width: tiny ? 5 : 7),
-            Expanded(
+            const Expanded(
               flex: 3,
               child: _CurrencyChip(
                 icon: Icons.diamond_rounded,
-                value: state.gems.toString(),
-                color: const Color(0xFFD94DFF),
+                value: '165',
+                color: Color(0xFFD94DFF),
               ),
             ),
             SizedBox(width: tiny ? 5 : 7),
@@ -195,17 +200,6 @@ class _ProfileChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final suitColor = state.equippedSuitIndex == 1
-        ? const Color(0xFFFACC15)
-        : state.equippedSuitIndex == 2
-            ? const Color(0xFF22D3EE)
-            : const Color(0xFFE2E8F0);
-    final suitTrimColor = state.equippedSuitIndex == 1
-        ? const Color(0xFFB45309)
-        : state.equippedSuitIndex == 2
-            ? const Color(0xFFA855F7)
-            : const Color(0xFF2563EB);
-
     return GestureDetector(
       onTap: () {
         FeedbackService.tap();
@@ -227,16 +221,14 @@ class _ProfileChip extends StatelessWidget {
             Container(
               width: 36,
               height: 36,
-              key: const ValueKey('equipped-suit-avatar'),
-              decoration: BoxDecoration(
+              decoration: const BoxDecoration(
                 shape: BoxShape.circle,
                 gradient: LinearGradient(
                   colors: [
-                    suitColor,
-                    suitTrimColor,
+                    Color(0xFF38BFFF),
+                    Color(0xFF1746C9),
                   ],
                 ),
-                border: Border.all(color: suitTrimColor, width: 1.2),
               ),
               child: const Icon(
                 Icons.face_retouching_natural_rounded,
@@ -274,11 +266,11 @@ class _ProfileChip extends StatelessWidget {
                   const SizedBox(height: 2),
                   ClipRRect(
                     borderRadius: BorderRadius.circular(8),
-                    child: LinearProgressIndicator(
-                      value: state.levelProgress.clamp(0.0, 1.0).toDouble(),
+                    child: const LinearProgressIndicator(
+                      value: .68,
                       minHeight: 4,
-                      backgroundColor: const Color(0xFF020817),
-                      valueColor: const AlwaysStoppedAnimation(
+                      backgroundColor: Color(0xFF020817),
+                      valueColor: AlwaysStoppedAnimation(
                         Color(0xFFFFC21C),
                       ),
                     ),
@@ -553,7 +545,8 @@ class _MainSpaceScene extends StatelessWidget {
         final w = c.maxWidth;
         final h = c.maxHeight;
 
-        final double letterSize = (w * .125).clamp(39.0, 49.0).toDouble();
+        final double letterSize =
+            (w * .125).clamp(39.0, 49.0).toDouble();
 
         return Stack(
           clipBehavior: Clip.none,
@@ -1165,7 +1158,8 @@ class _PlayButtonState extends State<_PlayButton>
                 borderRadius: BorderRadius.circular(40),
                 boxShadow: [
                   BoxShadow(
-                    color: const Color(0xFF00FF58).withValues(alpha: .35),
+                    color: const Color(0xFF00FF58)
+                        .withValues(alpha: .35),
                     blurRadius: _glow.value,
                     spreadRadius: 2,
                   ),
@@ -1657,7 +1651,8 @@ class _HubStarPainter extends CustomPainter {
         rng.nextDouble() * size.height,
       );
 
-      paint.color = const Color(0xFF42BFFF).withValues(alpha: .8);
+      paint.color =
+          const Color(0xFF42BFFF).withValues(alpha: .8);
       paint.strokeWidth = 1;
 
       canvas.drawLine(
