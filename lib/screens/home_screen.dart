@@ -27,8 +27,7 @@ class MainHubScreen extends StatelessWidget {
           orElse: () => kPlanets.first,
         );
 
-        final completed =
-            state.getPlanetCompletedStages(activePlanet.id);
+        final completed = state.getPlanetCompletedStages(activePlanet.id);
 
         return Scaffold(
           body: DecoratedBox(
@@ -49,8 +48,7 @@ class MainHubScreen extends StatelessWidget {
               child: LayoutBuilder(
                 builder: (context, constraints) {
                   final compact = constraints.maxHeight < 740;
-                  final horizontal =
-                      constraints.maxWidth < 380 ? 10.0 : 14.0;
+                  final horizontal = constraints.maxWidth < 380 ? 10.0 : 14.0;
 
                   return Stack(
                     children: [
@@ -102,8 +100,7 @@ class MainHubScreen extends StatelessWidget {
                               onMap: () {
                                 Navigator.of(context).push(
                                   MaterialPageRoute(
-                                    builder: (_) =>
-                                        const EightPlanetsScreen(),
+                                    builder: (_) => const EightPlanetsScreen(),
                                   ),
                                 );
                               },
@@ -543,8 +540,7 @@ class _MainSpaceScene extends StatelessWidget {
         final w = c.maxWidth;
         final h = c.maxHeight;
 
-        final double letterSize =
-            (w * .125).clamp(39.0, 49.0).toDouble();
+        final double letterSize = (w * .125).clamp(39.0, 49.0).toDouble();
 
         return Stack(
           clipBehavior: Clip.none,
@@ -1156,8 +1152,7 @@ class _PlayButtonState extends State<_PlayButton>
                 borderRadius: BorderRadius.circular(40),
                 boxShadow: [
                   BoxShadow(
-                    color: const Color(0xFF00FF58)
-                        .withValues(alpha: .35),
+                    color: const Color(0xFF00FF58).withValues(alpha: .35),
                     blurRadius: _glow.value,
                     spreadRadius: 2,
                   ),
@@ -1649,8 +1644,7 @@ class _HubStarPainter extends CustomPainter {
         rng.nextDouble() * size.height,
       );
 
-      paint.color =
-          const Color(0xFF42BFFF).withValues(alpha: .8);
+      paint.color = const Color(0xFF42BFFF).withValues(alpha: .8);
       paint.strokeWidth = 1;
 
       canvas.drawLine(

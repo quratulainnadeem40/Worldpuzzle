@@ -220,8 +220,8 @@ class ShopModal extends StatelessWidget {
                     style: TextStyle(fontWeight: FontWeight.w800)),
                 subtitle: Text('Currently owned: ${state.hints} Hints'),
                 trailing: ArcadeButton(
-                  onTap: () => state.buyShopItem(
-                      coinCost: 250, gemCost: 0, addHints: 3),
+                  onTap: () =>
+                      state.buyShopItem(coinCost: 250, gemCost: 0, addHints: 3),
                   child: const Text('250 🪙',
                       style: TextStyle(fontWeight: FontWeight.w900)),
                 ),

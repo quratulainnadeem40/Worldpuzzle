@@ -113,8 +113,8 @@ class RewardsAndMoreScreen extends StatelessWidget {
                             vertical: 6,
                           ),
                           decoration: BoxDecoration(
-                            color: const Color(0xFF091A4A)
-                                .withValues(alpha: 0.94),
+                            color:
+                                const Color(0xFF091A4A).withValues(alpha: 0.94),
                             borderRadius: BorderRadius.circular(14),
                             border: Border.all(
                               color: const Color(0xFF00CFFF),
@@ -312,8 +312,7 @@ class RewardsAndMoreScreen extends StatelessWidget {
                     child: Container(
                       width: double.infinity,
                       decoration: BoxDecoration(
-                        color: const Color(0xFF091A4A)
-                            .withValues(alpha: 0.94),
+                        color: const Color(0xFF091A4A).withValues(alpha: 0.94),
                         borderRadius: BorderRadius.circular(20),
                         border: Border.all(
                           color: const Color(0xFF27DFFF),
@@ -540,8 +539,7 @@ class _DailyBonusModalState extends State<DailyBonusModal> {
                           final coins = day * 200;
                           final isClaimed = day < currentDay ||
                               (day == currentDay && claimedToday);
-                          final isCurrent =
-                              day == currentDay && !claimedToday;
+                          final isCurrent = day == currentDay && !claimedToday;
                           final isMegaDay = day == 7;
 
                           return GestureDetector(
@@ -852,8 +850,7 @@ class ShopModal extends StatelessWidget {
                     Container(
                       padding: const EdgeInsets.all(7),
                       decoration: BoxDecoration(
-                        color:
-                            const Color(0xFF27DFFF).withValues(alpha: 0.16),
+                        color: const Color(0xFF27DFFF).withValues(alpha: 0.16),
                         borderRadius: BorderRadius.circular(11),
                       ),
                       child: const Icon(
@@ -943,15 +940,14 @@ class ShopModal extends StatelessWidget {
                     shrinkWrap: true,
                     physics: const BouncingScrollPhysics(),
                     itemCount: items.length,
-                    separatorBuilder: (_, __) =>
-                        const SizedBox(height: 10),
+                    separatorBuilder: (_, __) => const SizedBox(height: 10),
                     itemBuilder: (context, index) {
                       final entry = items[index];
                       return Container(
                         padding: const EdgeInsets.all(12),
                         decoration: BoxDecoration(
-                          color: const Color(0xFF06134A)
-                              .withValues(alpha: 0.92),
+                          color:
+                              const Color(0xFF06134A).withValues(alpha: 0.92),
                           borderRadius: BorderRadius.circular(16),
                           border: Border.all(
                             color: entry.isEquippedOrDone
@@ -968,12 +964,11 @@ class ShopModal extends StatelessWidget {
                               width: 46,
                               height: 46,
                               decoration: BoxDecoration(
-                                color: entry.iconColor
-                                    .withValues(alpha: 0.14),
+                                color: entry.iconColor.withValues(alpha: 0.14),
                                 borderRadius: BorderRadius.circular(13),
                                 border: Border.all(
-                                  color: entry.iconColor
-                                      .withValues(alpha: 0.35),
+                                  color:
+                                      entry.iconColor.withValues(alpha: 0.35),
                                 ),
                               ),
                               child: Icon(
@@ -1150,29 +1145,27 @@ class ExplorerSuitsModal extends StatefulWidget {
 }
 
 class _ExplorerSuitsModalState extends State<ExplorerSuitsModal> {
-  String _selectedSuitId = 'golden_nova';
-
   static const _suits = <_ExplorerSuitOption>[
     _ExplorerSuitOption(
-      id: 'golden_nova',
-      name: 'Golden Nova Suit',
-      tagline: 'Classic royal gold explorer armor',
+      id: 0,
+      name: 'Classic Explorer Suit',
+      tagline: 'Your original royal gold explorer armor',
       accent: Color(0xFFFFD52F),
       price: 0,
     ),
     _ExplorerSuitOption(
-      id: 'nebula_pulse',
-      name: 'Nebula Pulse Suit',
-      tagline: 'Deep cyan & violet zero-G gear',
+      id: 1,
+      name: 'Golden Nova Astronaut Suit',
+      tagline: 'A bright gold suit for your explorer',
       accent: Color(0xFF27DFFF),
-      price: 500,
+      price: 50,
     ),
     _ExplorerSuitOption(
-      id: 'solar_flare',
-      name: 'Solar Flare Suit',
-      tagline: 'High-energy crimson starlight suit',
+      id: 2,
+      name: 'Cyber Neon Astronaut Suit',
+      tagline: 'Glowing cyan & purple space armor',
       accent: Color(0xFFFB7185),
-      price: 900,
+      price: 80,
     ),
   ];
 
@@ -1182,8 +1175,7 @@ class _ExplorerSuitsModalState extends State<ExplorerSuitsModal> {
 
     return Dialog(
       backgroundColor: Colors.transparent,
-      insetPadding:
-          const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
+      insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
       child: Container(
         constraints: BoxConstraints(
           maxHeight: MediaQuery.of(context).size.height * 0.82,
@@ -1319,21 +1311,19 @@ class _ExplorerSuitsModalState extends State<ExplorerSuitsModal> {
                     ),
                   ),
                   ..._suits.map((suit) {
-                    final isEquipped = _selectedSuitId == suit.id;
-                    final isFreeOrOwned = suit.price == 0 || isEquipped;
+                    final isEquipped = state.equippedSuitIndex == suit.id;
+                    final isOwned = state.ownedSuits.contains(suit.id);
 
                     return Container(
                       margin: const EdgeInsets.only(bottom: 10),
                       padding: const EdgeInsets.all(12),
                       decoration: BoxDecoration(
-                        color: const Color(0xFF06134A)
-                            .withValues(alpha: 0.92),
+                        color: const Color(0xFF06134A).withValues(alpha: 0.92),
                         borderRadius: BorderRadius.circular(16),
                         border: Border.all(
                           color: isEquipped
                               ? suit.accent
-                              : const Color(0xFF27DFFF)
-                                  .withValues(alpha: 0.3),
+                              : const Color(0xFF27DFFF).withValues(alpha: 0.3),
                           width: isEquipped ? 1.8 : 1.2,
                         ),
                       ),
@@ -1390,30 +1380,35 @@ class _ExplorerSuitsModalState extends State<ExplorerSuitsModal> {
                               vertical: 8,
                             ),
                             borderRadius: 14,
-                            onTap: () {
-                              if (isFreeOrOwned) {
-                                setState(() => _selectedSuitId = suit.id);
-                              } else if (state.coins >= suit.price) {
-                                state.coins -= suit.price;
-                                state.notifyStateChanged();
-                                setState(() => _selectedSuitId = suit.id);
-                              }
-                            },
-                            child: Text(
-                              isEquipped
-                                  ? 'Equipped ✓'
-                                  : suit.price == 0
-                                      ? 'Equip'
-                                      : '${suit.price}',
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(
-                                fontSize: 12,
-                                fontWeight: FontWeight.w800,
-                                color: isEquipped
-                                    ? const Color(0xFF37EFA0)
-                                    : Colors.white,
-                              ),
+                            onTap: () => _equipOrBuySuit(state, suit),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                if (!isOwned) ...[
+                                  const Icon(
+                                    Icons.diamond_rounded,
+                                    size: 14,
+                                    color: Color(0xFF27DFFF),
+                                  ),
+                                  const SizedBox(width: 4),
+                                ],
+                                Text(
+                                  isEquipped
+                                      ? 'Equipped ✓'
+                                      : isOwned
+                                          ? 'Equip'
+                                          : '${suit.price}',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w800,
+                                    color: isEquipped
+                                        ? const Color(0xFF37EFA0)
+                                        : Colors.white,
+                                  ),
+                                ),
+                              ],
                             ),
                           ),
                         ],
@@ -1428,10 +1423,34 @@ class _ExplorerSuitsModalState extends State<ExplorerSuitsModal> {
       ),
     );
   }
+
+  Future<void> _equipOrBuySuit(
+    GameState state,
+    _ExplorerSuitOption suit,
+  ) async {
+    if (state.ownedSuits.contains(suit.id)) {
+      await state.equipSuit(suit.id);
+      if (mounted) setState(() {});
+      return;
+    }
+
+    final success = await state.buyShopItem(
+      coinCost: 0,
+      gemCost: suit.price,
+      unlockSuit: suit.id,
+    );
+    if (!mounted) return;
+    if (!success) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Not enough gems to unlock this suit.')),
+      );
+    }
+    setState(() {});
+  }
 }
 
 class _ExplorerSuitOption {
-  final String id;
+  final int id;
   final String name;
   final String tagline;
   final Color accent;

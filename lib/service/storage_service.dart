@@ -41,7 +41,7 @@ class GameState extends ChangeNotifier {
     hints = _prefs.getInt('hints') ?? 3;
     selectedPlanetId = _prefs.getInt('selectedPlanetId') ?? 1;
     equippedSuitIndex = _prefs.getInt('equippedSuitIndex') ?? 0;
-    dailyStreakDay = (_prefs.getInt('dailyStreakDay') ?? 1).clamp(1, 7);
+    dailyStreakDay = (_prefs.getInt('dailyStreakDay') ?? 1).clamp(1, 7).toInt();
     final legacyDailyClaimed = _prefs.getBool('dailyClaimedToday') ?? false;
     _lastDailyBonusClaimDate = _prefs.getString(_dailyBonusClaimDateKey);
     if (_lastDailyBonusClaimDate == null) {
