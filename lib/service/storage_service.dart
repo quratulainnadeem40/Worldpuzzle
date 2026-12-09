@@ -6,6 +6,8 @@ import 'feedback_service.dart';
 
 class GameState extends ChangeNotifier {
   static final GameState instance = GameState._internal();
+  static const _dailyBonusClaimDateKey = 'dailyBonusClaimDate';
+
   GameState._internal();
 
   late SharedPreferences _prefs;
@@ -21,13 +23,15 @@ class GameState extends ChangeNotifier {
   int dailyStreakDay = 1;
   bool dailyClaimedToday = false;
   bool ratedApp = false;
+  String? _lastDailyBonusClaimDate;
 
   Map<String, int> stageStars = {};
   Set<String> claimedAchievements = {};
   Set<int> ownedSuits = {0};
 
-  Future<void> init() async {
+  Future<void> init({DateTime? currentDate}) async {
     _prefs = await SharedPreferences.getInstance();
+    final today = currentDate ?? DateTime.now();
 
     playerName = _prefs.getString('playerName') ?? 'Player_Abdullah';
     playerLevel = _prefs.getInt('playerLevel') ?? 5;
@@ -37,8 +41,40 @@ class GameState extends ChangeNotifier {
     hints = _prefs.getInt('hints') ?? 3;
     selectedPlanetId = _prefs.getInt('selectedPlanetId') ?? 1;
     equippedSuitIndex = _prefs.getInt('equippedSuitIndex') ?? 0;
-    dailyStreakDay = _prefs.getInt('dailyStreakDay') ?? 1;
-    dailyClaimedToday = _prefs.getBool('dailyClaimedToday') ?? false;
+    dailyStreakDay = (_prefs.getInt('dailyStreakDay') ?? 1).clamp(1, 7);
+    final legacyDailyClaimed = _prefs.getBool('dailyClaimedToday') ?? false;
+    _lastDailyBonusClaimDate = _prefs.getString(_dailyBonusClaimDateKey);
+    if (_lastDailyBonusClaimDate == null) {
+      dailyClaimedToday = legacyDailyClaimed;
+      if (legacyDailyClaimed) {
+        _lastDailyBonusClaimDate = _dateKey(today);
+        await _prefs.setString(
+          _dailyBonusClaimDateKey,
+          _lastDailyBonusClaimDate!,
+        );
+      }
+    } else {
+      final lastClaimDate = DateTime.tryParse(_lastDailyBonusClaimDate!);
+      if (lastClaimDate == null) {
+        dailyStreakDay = 1;
+        dailyClaimedToday = legacyDailyClaimed;
+        _lastDailyBonusClaimDate = legacyDailyClaimed ? _dateKey(today) : null;
+        if (_lastDailyBonusClaimDate == null) {
+          await _prefs.remove(_dailyBonusClaimDateKey);
+        } else {
+          await _prefs.setString(
+            _dailyBonusClaimDateKey,
+            _lastDailyBonusClaimDate!,
+          );
+        }
+      } else {
+        final daysSinceLastClaim = _daysBetween(lastClaimDate, today);
+        dailyClaimedToday = daysSinceLastClaim == 0;
+        if (daysSinceLastClaim < 0 || daysSinceLastClaim > 1) {
+          dailyStreakDay = 1;
+        }
+      }
+    }
     ratedApp = _prefs.getBool('ratedApp') ?? false;
 
     FeedbackService.soundEnabled = _prefs.getBool('soundEnabled') ?? true;
@@ -73,6 +109,14 @@ class GameState extends ChangeNotifier {
     await _prefs.setInt('equippedSuitIndex', equippedSuitIndex);
     await _prefs.setInt('dailyStreakDay', dailyStreakDay);
     await _prefs.setBool('dailyClaimedToday', dailyClaimedToday);
+    if (_lastDailyBonusClaimDate == null) {
+      await _prefs.remove(_dailyBonusClaimDateKey);
+    } else {
+      await _prefs.setString(
+        _dailyBonusClaimDateKey,
+        _lastDailyBonusClaimDate!,
+      );
+    }
     await _prefs.setBool('ratedApp', ratedApp);
     await _prefs.setBool('soundEnabled', FeedbackService.soundEnabled);
     await _prefs.setBool('vibrationEnabled', FeedbackService.vibrationEnabled);
@@ -196,7 +240,7 @@ class GameState extends ChangeNotifier {
     return false;
   }
 
-  Future<void> buyShopItem({
+  Future<bool> buyShopItem({
     required int coinCost,
     required int gemCost,
     int addCoins = 0,
@@ -204,7 +248,17 @@ class GameState extends ChangeNotifier {
     int addHints = 0,
     int? unlockSuit,
   }) async {
-    if (coins < coinCost || gems < gemCost) return;
+    if (coinCost < 0 ||
+        gemCost < 0 ||
+        addCoins < 0 ||
+        addGems < 0 ||
+        addHints < 0 ||
+        (unlockSuit != null && unlockSuit < 0) ||
+        coins < coinCost ||
+        gems < gemCost ||
+        (unlockSuit != null && ownedSuits.contains(unlockSuit))) {
+      return false;
+    }
 
     coins = coins - coinCost + addCoins;
     gems = gems - gemCost + addGems;
@@ -216,6 +270,7 @@ class GameState extends ChangeNotifier {
     }
 
     await _save();
+    return true;
   }
 
   Future<void> equipSuit(int index) async {
@@ -225,10 +280,11 @@ class GameState extends ChangeNotifier {
     }
   }
 
-  Future<bool> claimDailyBonus() async {
+  Future<bool> claimDailyBonus({DateTime? currentDate}) async {
     if (dailyClaimedToday) return false;
 
     dailyClaimedToday = true;
+    _lastDailyBonusClaimDate = _dateKey(currentDate ?? DateTime.now());
     coins += 200 * dailyStreakDay;
     gems += 15;
 
@@ -303,7 +359,19 @@ class GameState extends ChangeNotifier {
     dailyStreakDay = 1;
     dailyClaimedToday = false;
     ratedApp = false;
+    _lastDailyBonusClaimDate = null;
 
     await _save();
+  }
+
+  static String _dateKey(DateTime date) =>
+      '${date.year.toString().padLeft(4, '0')}-'
+      '${date.month.toString().padLeft(2, '0')}-'
+      '${date.day.toString().padLeft(2, '0')}';
+
+  static int _daysBetween(DateTime from, DateTime to) {
+    final fromDay = DateTime.utc(from.year, from.month, from.day);
+    final toDay = DateTime.utc(to.year, to.month, to.day);
+    return toDay.difference(fromDay).inDays;
   }
 }

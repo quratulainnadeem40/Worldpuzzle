@@ -37,10 +37,17 @@ class _ArcadeModalFrame extends StatelessWidget {
         gradient: const LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
-          colors: [Color(0xFF1E293B), Color(0xFF0F172A)],
+          colors: [Color(0xFF06134A), Color(0xFF02072C)],
         ),
         borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: const Color(0xFF38BDF8), width: 2.5),
+        border: Border.all(color: const Color(0xFF27DFFF), width: 2),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0xFF00CFFF),
+            blurRadius: 14,
+            spreadRadius: -4,
+          ),
+        ],
       ),
       child: Column(
         children: [

@@ -1,9 +1,7 @@
 import 'dart:math';
 
 import 'package:flutter/material.dart';
-import 'package:vector_math/vector_math_64.dart' show Matrix4;
 
-import 'package:world_puzzle/core/theme.dart';
 import 'package:world_puzzle/model/game_model.dart';
 import 'package:world_puzzle/model/hub_modal.dart';
 import 'package:world_puzzle/screens/eight_planet_screen.dart';
@@ -160,20 +158,20 @@ class _TopHud extends StatelessWidget {
               child: _ProfileChip(state: state),
             ),
             SizedBox(width: tiny ? 5 : 7),
-            const Expanded(
+            Expanded(
               flex: 3,
               child: _CurrencyChip(
                 icon: Icons.monetization_on_rounded,
-                value: '1450',
+                value: state.coins.toString(),
                 color: Color(0xFFFFB51B),
               ),
             ),
             SizedBox(width: tiny ? 5 : 7),
-            const Expanded(
+            Expanded(
               flex: 3,
               child: _CurrencyChip(
                 icon: Icons.diamond_rounded,
-                value: '165',
+                value: state.gems.toString(),
                 color: Color(0xFFD94DFF),
               ),
             ),
@@ -266,11 +264,11 @@ class _ProfileChip extends StatelessWidget {
                   const SizedBox(height: 2),
                   ClipRRect(
                     borderRadius: BorderRadius.circular(8),
-                    child: const LinearProgressIndicator(
-                      value: .68,
+                    child: LinearProgressIndicator(
+                      value: state.levelProgress.clamp(0.0, 1.0).toDouble(),
                       minHeight: 4,
                       backgroundColor: Color(0xFF020817),
-                      valueColor: AlwaysStoppedAnimation(
+                      valueColor: const AlwaysStoppedAnimation(
                         Color(0xFFFFC21C),
                       ),
                     ),

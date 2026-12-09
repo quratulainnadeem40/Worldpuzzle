@@ -128,24 +128,42 @@ class RewardsAndMoreScreen extends StatelessWidget {
                               ),
                             ],
                           ),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              const Icon(
-                                Icons.monetization_on_rounded,
-                                color: Color(0xFFFFB51B),
-                                size: 16,
-                              ),
-                              const SizedBox(width: 5),
-                              Text(
-                                '${state.coins}',
-                                style: const TextStyle(
-                                  fontSize: 13,
-                                  fontWeight: FontWeight.w900,
-                                  color: Colors.white,
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                const Icon(
+                                  Icons.monetization_on_rounded,
+                                  color: Color(0xFFFFB51B),
+                                  size: 16,
                                 ),
-                              ),
-                            ],
+                                const SizedBox(width: 5),
+                                Text(
+                                  '${state.coins}',
+                                  style: const TextStyle(
+                                    fontSize: 13,
+                                    fontWeight: FontWeight.w900,
+                                    color: Colors.white,
+                                  ),
+                                ),
+                                const SizedBox(width: 9),
+                                const Icon(
+                                  Icons.diamond_rounded,
+                                  color: Color(0xFFD94DFF),
+                                  size: 15,
+                                ),
+                                const SizedBox(width: 4),
+                                Text(
+                                  '${state.gems}',
+                                  style: const TextStyle(
+                                    fontSize: 13,
+                                    fontWeight: FontWeight.w900,
+                                    color: Colors.white,
+                                  ),
+                                ),
+                              ],
+                            ),
                           ),
                         ),
                       ],
@@ -699,24 +717,99 @@ class ShopModal extends StatelessWidget {
             iconColor: AppColors.royalGold,
             badgeText: '250',
             isCoinBadge: true,
+            isGemBadge: false,
             isEquippedOrDone: false,
-            onAction: () {
-              if (state.coins >= 250) {
-                state.coins -= 250;
-                state.hints += 3;
-                state.notifyStateChanged();
-              }
+            onAction: () async {
+              final success = await state.buyShopItem(
+                coinCost: 250,
+                gemCost: 0,
+                addHints: 3,
+              );
+              if (!context.mounted) return;
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(
+                  content: Text(
+                    success
+                        ? '3 hints added to your inventory.'
+                        : 'Not enough coins to buy the hint pack.',
+                  ),
+                ),
+              );
             },
           ),
           _ShopEntry(
             title: 'Golden Nova Astronaut Suit',
-            subtitle: 'Changes explorer suit theme',
+            subtitle: state.ownedSuits.contains(1)
+                ? 'Changes your live mascot suit on Hub'
+                : 'Unlock this suit for your explorer',
             icon: Icons.auto_awesome_rounded,
             iconColor: const Color(0xFFFFD52F),
-            badgeText: 'Equipped ✓',
+            badgeText: state.equippedSuitIndex == 1
+                ? 'Equipped ✓'
+                : state.ownedSuits.contains(1)
+                    ? 'Equip'
+                    : '50',
             isCoinBadge: false,
-            isEquippedOrDone: true,
-            onAction: () {},
+            isGemBadge: !state.ownedSuits.contains(1),
+            isEquippedOrDone: state.equippedSuitIndex == 1,
+            onAction: () async {
+              if (state.ownedSuits.contains(1)) {
+                await state.equipSuit(1);
+                return;
+              }
+              final success = await state.buyShopItem(
+                coinCost: 0,
+                gemCost: 50,
+                unlockSuit: 1,
+              );
+              if (!context.mounted) return;
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(
+                  content: Text(
+                    success
+                        ? 'Golden Nova suit unlocked and equipped.'
+                        : 'Not enough gems to unlock this suit.',
+                  ),
+                ),
+              );
+            },
+          ),
+          _ShopEntry(
+            title: 'Cyber Neon Astronaut Suit',
+            subtitle: state.ownedSuits.contains(2)
+                ? 'Glowing cyan & purple space armor'
+                : 'Unlock this suit for your explorer',
+            icon: Icons.shield_moon_rounded,
+            iconColor: const Color(0xFF27DFFF),
+            badgeText: state.equippedSuitIndex == 2
+                ? 'Equipped ✓'
+                : state.ownedSuits.contains(2)
+                    ? 'Equip'
+                    : '80',
+            isCoinBadge: false,
+            isGemBadge: !state.ownedSuits.contains(2),
+            isEquippedOrDone: state.equippedSuitIndex == 2,
+            onAction: () async {
+              if (state.ownedSuits.contains(2)) {
+                await state.equipSuit(2);
+                return;
+              }
+              final success = await state.buyShopItem(
+                coinCost: 0,
+                gemCost: 80,
+                unlockSuit: 2,
+              );
+              if (!context.mounted) return;
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(
+                  content: Text(
+                    success
+                        ? 'Cyber Neon suit unlocked and equipped.'
+                        : 'Not enough gems to unlock this suit.',
+                  ),
+                ),
+              );
+            },
           ),
         ];
 
@@ -937,6 +1030,13 @@ class ShopModal extends StatelessWidget {
                                       color: Color(0xFFFFD52F),
                                     ),
                                     const SizedBox(width: 4),
+                                  ] else if (entry.isGemBadge) ...[
+                                    const Icon(
+                                      Icons.diamond_rounded,
+                                      size: 15,
+                                      color: Color(0xFF27DFFF),
+                                    ),
+                                    const SizedBox(width: 4),
                                   ],
                                   Text(
                                     entry.badgeText,
@@ -1024,6 +1124,7 @@ class _ShopEntry {
   final Color iconColor;
   final String badgeText;
   final bool isCoinBadge;
+  final bool isGemBadge;
   final bool isEquippedOrDone;
   final VoidCallback onAction;
 
@@ -1034,6 +1135,7 @@ class _ShopEntry {
     required this.iconColor,
     required this.badgeText,
     required this.isCoinBadge,
+    required this.isGemBadge,
     required this.isEquippedOrDone,
     required this.onAction,
   });
