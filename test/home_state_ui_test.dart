@@ -11,6 +11,8 @@ void main() {
       'coins': 4321,
       'gems': 89,
       'levelProgress': 0.42,
+      'equippedSuitIndex': 2,
+      'ownedSuits': ['0', '2'],
     });
     await GameState.instance.init();
   });
@@ -28,6 +30,14 @@ void main() {
         (widget) => widget is LinearProgressIndicator && widget.value == 0.42,
       ),
       findsOneWidget,
+    );
+    final avatar = tester.widget<Container>(
+      find.byKey(const ValueKey('equipped-suit-avatar')),
+    );
+    final decoration = avatar.decoration! as BoxDecoration;
+    expect(
+      (decoration.gradient! as LinearGradient).colors,
+      const [Color(0xFF22D3EE), Color(0xFFA855F7)],
     );
     expect(tester.takeException(), isNull);
   });

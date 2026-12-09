@@ -195,6 +195,17 @@ class _ProfileChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final suitColor = state.equippedSuitIndex == 1
+        ? const Color(0xFFFACC15)
+        : state.equippedSuitIndex == 2
+            ? const Color(0xFF22D3EE)
+            : const Color(0xFFE2E8F0);
+    final suitTrimColor = state.equippedSuitIndex == 1
+        ? const Color(0xFFB45309)
+        : state.equippedSuitIndex == 2
+            ? const Color(0xFFA855F7)
+            : const Color(0xFF2563EB);
+
     return GestureDetector(
       onTap: () {
         FeedbackService.tap();
@@ -216,14 +227,16 @@ class _ProfileChip extends StatelessWidget {
             Container(
               width: 36,
               height: 36,
-              decoration: const BoxDecoration(
+              key: const ValueKey('equipped-suit-avatar'),
+              decoration: BoxDecoration(
                 shape: BoxShape.circle,
                 gradient: LinearGradient(
                   colors: [
-                    Color(0xFF38BFFF),
-                    Color(0xFF1746C9),
+                    suitColor,
+                    suitTrimColor,
                   ],
                 ),
+                border: Border.all(color: suitTrimColor, width: 1.2),
               ),
               child: const Icon(
                 Icons.face_retouching_natural_rounded,
