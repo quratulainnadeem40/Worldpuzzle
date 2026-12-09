@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:world_puzzle/core/theme.dart';
 import 'package:world_puzzle/service/feedback_service.dart';
 
-
 class CrystalSlideWidget extends StatefulWidget {
   final int stage;
   final int hintTrigger;
@@ -183,9 +182,7 @@ class _CrystalSlideWidgetState extends State<CrystalSlideWidget> {
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   Icon(
-                    isHinted
-                        ? Icons.lightbulb_rounded
-                        : Icons.diamond_rounded,
+                    isHinted ? Icons.lightbulb_rounded : Icons.diamond_rounded,
                     color: isHinted ? AppColors.royalGold : color,
                     size: 30,
                   ),

@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:world_puzzle/core/theme.dart';
 import 'package:world_puzzle/service/feedback_service.dart';
 
-
 class MagicSymbolsWidget extends StatefulWidget {
   final int stage;
   final int hintTrigger;

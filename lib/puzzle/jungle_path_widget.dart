@@ -3,7 +3,6 @@ import 'dart:collection';
 import 'package:world_puzzle/core/theme.dart';
 import 'package:world_puzzle/service/feedback_service.dart';
 
-
 class JunglePathWidget extends StatefulWidget {
   final int stage;
   final int hintTrigger;
@@ -133,8 +132,8 @@ class _JunglePathWidgetState extends State<JunglePathWidget> {
                     color: hinted
                         ? AppColors.royalGold
                         : active
-                        ? const Color(0xFFA3E635)
-                        : const Color(0xFF052E16),
+                            ? const Color(0xFFA3E635)
+                            : const Color(0xFF052E16),
                     border: Border.all(
                       color: hinted
                           ? Colors.white
@@ -159,10 +158,10 @@ class _JunglePathWidgetState extends State<JunglePathWidget> {
                       hinted
                           ? 'GO'
                           : idx == 0
-                          ? 'START'
-                          : idx == 8
-                              ? 'GOAL'
-                              : '${idx + 1}',
+                              ? 'START'
+                              : idx == 8
+                                  ? 'GOAL'
+                                  : '${idx + 1}',
                       style: TextStyle(
                         fontSize: 9,
                         fontWeight: FontWeight.w900,
