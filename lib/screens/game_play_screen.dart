@@ -31,6 +31,7 @@ class _GameplayScreenState extends State<GameplayScreen> {
   int _resetSeed = 0;
   int _hintTrigger = 0;
   bool _solved = false;
+  bool _showCompletionOverlay = false;
   bool _completionProcessed = false;
   bool _hintRequestInFlight = false;
   bool _isNavigating = false;
@@ -40,6 +41,11 @@ class _GameplayScreenState extends State<GameplayScreen> {
   Future<void> _handleSolved() async {
     if (_completionProcessed || !mounted) return;
     _completionProcessed = true;
+
+    final revealEarthPicture = widget.planet.mechanic == PuzzleMechanic.jigsaw;
+    if (revealEarthPicture) {
+      setState(() => _solved = true);
+    }
 
     final state = GameState.instance;
     final key = '${widget.planet.id}_${widget.stage}';
@@ -51,8 +57,15 @@ class _GameplayScreenState extends State<GameplayScreen> {
       _rewardCoins = isFirstClear ? 120 : 30;
       _rewardGems = isFirstClear ? 10 : 0;
       _solved = true;
+      _showCompletionOverlay = !revealEarthPicture;
     });
     await FeedbackService.success();
+
+    if (revealEarthPicture) {
+      await Future<void>.delayed(const Duration(milliseconds: 1500));
+      if (!mounted) return;
+      setState(() => _showCompletionOverlay = true);
+    }
   }
 
   Future<void> _triggerHint() async {
@@ -80,6 +93,7 @@ class _GameplayScreenState extends State<GameplayScreen> {
     FeedbackService.tap();
     setState(() {
       _solved = false;
+      _showCompletionOverlay = false;
       _completionProcessed = false;
       _resetSeed++;
     });
@@ -219,7 +233,8 @@ class _GameplayScreenState extends State<GameplayScreen> {
                               ),
                             ),
                           ),
-                          if (_solved) _buildCompletionOverlay(compact),
+                          if (_showCompletionOverlay)
+                            _buildCompletionOverlay(compact),
                         ],
                       ),
                     ),
@@ -717,19 +732,35 @@ class _GameplayScreenState extends State<GameplayScreen> {
                                 child: widget.planet.mechanic ==
                                         PuzzleMechanic.jigsaw
                                     ? _buildPuzzleBody()
-                                    : Center(
-                                        child: FittedBox(
-                                          fit: BoxFit.scaleDown,
-                                          child: SizedBox(
-                                            width: isCompact ? 340 : 480,
-                                            height: isCompact ? 230 : 270,
-                                            child: _buildPuzzleBody(),
-                                          ),
-                                        ),
+                                    : LayoutBuilder(
+                                        builder: (context, puzzleConstraints) {
+                                          final puzzleWidth =
+                                              puzzleConstraints.maxWidth < 480
+                                                  ? puzzleConstraints.maxWidth
+                                                  : 480.0;
+                                          return SingleChildScrollView(
+                                            padding: const EdgeInsets.symmetric(
+                                              vertical: 8,
+                                            ),
+                                            child: ConstrainedBox(
+                                              constraints: BoxConstraints(
+                                                minHeight:
+                                                    puzzleConstraints.maxHeight,
+                                              ),
+                                              child: Center(
+                                                child: SizedBox(
+                                                  width: puzzleWidth,
+                                                  child: _buildPuzzleBody(),
+                                                ),
+                                              ),
+                                            ),
+                                          );
+                                        },
                                       ),
                               ),
                             ),
-                            if (_solved) _buildCompletionOverlay(isCompact),
+                            if (_showCompletionOverlay)
+                              _buildCompletionOverlay(isCompact),
                           ],
                         ),
                       ),

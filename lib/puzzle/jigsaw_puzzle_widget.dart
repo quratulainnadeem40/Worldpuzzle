@@ -118,7 +118,9 @@ class _JigsawPuzzleWidgetState extends State<JigsawPuzzleWidget> {
           math.max(82.0, constraints.maxHeight * 0.32),
         );
 
-        return Container(
+        return AnimatedContainer(
+          duration: const Duration(milliseconds: 420),
+          curve: Curves.easeOut,
           width: double.infinity,
           height: double.infinity,
           padding: EdgeInsets.all(compact ? 7 : 10),
@@ -130,22 +132,36 @@ class _JigsawPuzzleWidgetState extends State<JigsawPuzzleWidget> {
             ),
             borderRadius: BorderRadius.circular(20),
             border: Border.all(
-              color: const Color(0xFF8BE0A1).withValues(alpha: 0.65),
-              width: 1.5,
+              color: _completionReported
+                  ? AppColors.royalGold
+                  : const Color(0xFF8BE0A1).withValues(alpha: 0.65),
+              width: _completionReported ? 2.5 : 1.5,
             ),
-            boxShadow: const [
-              BoxShadow(
+            boxShadow: [
+              const BoxShadow(
                 color: Color(0x4422C55E),
                 blurRadius: 16,
                 offset: Offset(0, 5),
               ),
+              if (_completionReported)
+                const BoxShadow(
+                  color: Color(0x66FFC857),
+                  blurRadius: 20,
+                ),
             ],
           ),
           child: Column(
             children: [
               _buildHeader(compact),
               SizedBox(height: compact ? 6 : 9),
-              Expanded(child: _buildBoard(compact)),
+              Expanded(
+                child: AnimatedScale(
+                  scale: _completionReported ? 1.015 : 1,
+                  duration: const Duration(milliseconds: 420),
+                  curve: Curves.easeOutBack,
+                  child: _buildBoard(compact),
+                ),
+              ),
               SizedBox(height: compact ? 6 : 9),
               SizedBox(
                 height: trayHeight,

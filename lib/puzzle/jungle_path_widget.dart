@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'dart:collection';
 import 'package:world_puzzle/core/theme.dart';
@@ -98,87 +99,101 @@ class _JunglePathWidgetState extends State<JunglePathWidget> {
 
   @override
   Widget build(BuildContext context) {
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.center,
-      children: [
-        const Text('🐒', style: TextStyle(fontSize: 38)),
-        const SizedBox(width: 14),
-        Container(
-          width: 190,
-          height: 185,
-          padding: const EdgeInsets.all(10),
-          decoration: BoxDecoration(
-            color: const Color(0xFF14532D),
-            borderRadius: BorderRadius.circular(18),
-            border: Border.all(color: const Color(0xFF84CC16), width: 2.5),
-          ),
-          child: GridView.builder(
-            physics: const NeverScrollableScrollPhysics(),
-            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-              crossAxisCount: 3,
-              crossAxisSpacing: 14,
-              mainAxisSpacing: 14,
-            ),
-            itemCount: 9,
-            itemBuilder: (_, idx) {
-              final active = _path.contains(idx);
-              final hinted = _hintNode == idx;
-              return GestureDetector(
-                onTap: () => _tapNode(idx),
-                child: AnimatedContainer(
-                  duration: const Duration(milliseconds: 180),
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: hinted
-                        ? AppColors.royalGold
-                        : active
-                            ? const Color(0xFFA3E635)
-                            : const Color(0xFF052E16),
-                    border: Border.all(
-                      color: hinted
-                          ? Colors.white
-                          : active
-                              ? AppColors.royalGold
-                              : Colors.white38,
-                      width: hinted ? 3 : 2.5,
-                    ),
-                    boxShadow: active || hinted
-                        ? [
-                            BoxShadow(
-                              color: hinted
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final compact = constraints.maxWidth < 320;
+        final iconSize = compact ? 30.0 : 38.0;
+        final sideGap = compact ? 8.0 : 14.0;
+        final boardSize = math.min(
+          190.0,
+          constraints.maxWidth - 2 * iconSize - 2 * sideGap,
+        );
+        final cellGap = compact ? 8.0 : 14.0;
+        final boardPadding = compact ? 8.0 : 10.0;
+
+        return Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Text('🐒', style: TextStyle(fontSize: iconSize)),
+            SizedBox(width: sideGap),
+            Container(
+              width: boardSize,
+              height: boardSize,
+              padding: EdgeInsets.all(boardPadding),
+              decoration: BoxDecoration(
+                color: const Color(0xFF14532D),
+                borderRadius: BorderRadius.circular(18),
+                border: Border.all(color: const Color(0xFF84CC16), width: 2.5),
+              ),
+              child: GridView.builder(
+                physics: const NeverScrollableScrollPhysics(),
+                gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                  crossAxisCount: 3,
+                  crossAxisSpacing: cellGap,
+                  mainAxisSpacing: cellGap,
+                ),
+                itemCount: 9,
+                itemBuilder: (_, idx) {
+                  final active = _path.contains(idx);
+                  final hinted = _hintNode == idx;
+                  return GestureDetector(
+                    onTap: () => _tapNode(idx),
+                    child: AnimatedContainer(
+                      duration: const Duration(milliseconds: 180),
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: hinted
+                            ? AppColors.royalGold
+                            : active
+                                ? const Color(0xFFA3E635)
+                                : const Color(0xFF052E16),
+                        border: Border.all(
+                          color: hinted
+                              ? Colors.white
+                              : active
                                   ? AppColors.royalGold
-                                  : const Color(0xFFA3E635),
-                              blurRadius: 10,
-                            ),
-                          ]
-                        : [],
-                  ),
-                  child: Center(
-                    child: Text(
-                      hinted
-                          ? 'GO'
-                          : idx == 0
-                              ? 'START'
-                              : idx == 8
-                                  ? 'GOAL'
-                                  : '${idx + 1}',
-                      style: TextStyle(
-                        fontSize: 9,
-                        fontWeight: FontWeight.w900,
-                        color: active || hinted
-                            ? const Color(0xFF052E16)
-                            : Colors.white60,
+                                  : Colors.white38,
+                          width: hinted ? 3 : 2.5,
+                        ),
+                        boxShadow: active || hinted
+                            ? [
+                                BoxShadow(
+                                  color: hinted
+                                      ? AppColors.royalGold
+                                      : const Color(0xFFA3E635),
+                                  blurRadius: 10,
+                                ),
+                              ]
+                            : [],
+                      ),
+                      child: Center(
+                        child: Text(
+                          hinted
+                              ? 'GO'
+                              : idx == 0
+                                  ? 'START'
+                                  : idx == 8
+                                      ? 'GOAL'
+                                      : '${idx + 1}',
+                          style: TextStyle(
+                            fontSize: compact ? 8 : 9,
+                            fontWeight: FontWeight.w900,
+                            color: active || hinted
+                                ? const Color(0xFF052E16)
+                                : Colors.white60,
+                          ),
+                        ),
                       ),
                     ),
-                  ),
-                ),
-              );
-            },
-          ),
-        ),
-        const SizedBox(width: 14),
-        const Text('🍌', style: TextStyle(fontSize: 38)),
-      ],
+                  );
+                },
+              ),
+            ),
+            SizedBox(width: sideGap),
+            Text('🍌', style: TextStyle(fontSize: iconSize)),
+          ],
+        );
+      },
     );
   }
 }

@@ -27,7 +27,6 @@ void main() {
             ),
           );
           final exception = tester.takeException();
-          if (exception != null) debugDumpRenderTree();
           final details = exception is FlutterError
               ? exception.toStringDeep()
               : exception.toString();
@@ -37,6 +36,7 @@ void main() {
             reason:
                 '${planet.name} stage $stage at ${size.width}x${size.height}: $details',
           );
+          await tester.pump(const Duration(milliseconds: 350));
         }
       }
     }

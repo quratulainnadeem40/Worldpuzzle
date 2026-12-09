@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:world_puzzle/core/theme.dart';
 import 'package:world_puzzle/service/feedback_service.dart';
@@ -83,43 +85,59 @@ class _MagicSymbolsWidgetState extends State<MagicSymbolsWidget> {
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      mainAxisAlignment: MainAxisAlignment.center,
-      children: [
-        Text(
-          'Repeat the Castle Sequence (${_entered.length}/4)',
-          style: const TextStyle(
-              fontWeight: FontWeight.w800, color: Color(0xFFF5D0FE)),
-        ),
-        const SizedBox(height: 16),
-        Row(
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final spacing = constraints.maxWidth < 320 ? 4.0 : 6.0;
+        final tileWidth =
+            math.min(68.0, (constraints.maxWidth - spacing * 8) / 4);
+        final tileHeight = math.min(74.0, tileWidth * 1.1);
+
+        return Column(
           mainAxisAlignment: MainAxisAlignment.center,
-          children: List.generate(4, (i) {
-            final r = _runes[i];
-            final lit = _flashingIdx == i || _entered.contains(i);
-            return GestureDetector(
-              onTap: () => _tapRune(i),
-              child: AnimatedContainer(
-                duration: const Duration(milliseconds: 180),
-                width: 68,
-                height: 74,
-                margin: const EdgeInsets.symmetric(horizontal: 6),
-                decoration: BoxDecoration(
-                  color: lit
-                      ? r.color.withValues(alpha: 0.35)
-                      : const Color(0xFF3B0764),
-                  borderRadius: BorderRadius.circular(18),
-                  border: Border.all(
-                    color: lit ? AppColors.royalGold : const Color(0xFFD946EF),
-                    width: lit ? 3 : 2,
-                  ),
-                ),
-                child: Icon(r.icon, color: r.color, size: 38),
+          children: [
+            Text(
+              'Repeat the Castle Sequence (${_entered.length}/4)',
+              style: const TextStyle(
+                fontWeight: FontWeight.w800,
+                color: Color(0xFFF5D0FE),
               ),
-            );
-          }),
-        ),
-      ],
+            ),
+            const SizedBox(height: 16),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: List.generate(4, (i) {
+                final r = _runes[i];
+                final lit = _flashingIdx == i || _entered.contains(i);
+                return GestureDetector(
+                  onTap: () => _tapRune(i),
+                  child: AnimatedContainer(
+                    duration: const Duration(milliseconds: 180),
+                    width: tileWidth,
+                    height: tileHeight,
+                    margin: EdgeInsets.symmetric(horizontal: spacing),
+                    decoration: BoxDecoration(
+                      color: lit
+                          ? r.color.withValues(alpha: 0.35)
+                          : const Color(0xFF3B0764),
+                      borderRadius: BorderRadius.circular(18),
+                      border: Border.all(
+                        color:
+                            lit ? AppColors.royalGold : const Color(0xFFD946EF),
+                        width: lit ? 3 : 2,
+                      ),
+                    ),
+                    child: Icon(
+                      r.icon,
+                      color: r.color,
+                      size: math.min(38.0, tileWidth * 0.56),
+                    ),
+                  ),
+                );
+              }),
+            ),
+          ],
+        );
+      },
     );
   }
 }

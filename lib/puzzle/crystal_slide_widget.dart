@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:world_puzzle/core/theme.dart';
 import 'package:world_puzzle/service/feedback_service.dart';
@@ -113,92 +115,103 @@ class _CrystalSlideWidgetState extends State<CrystalSlideWidget> {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      width: 245,
-      height: 165,
-      padding: const EdgeInsets.all(10),
-      decoration: BoxDecoration(
-        color: const Color(0xFF311042),
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: const Color(0xFFEC4899), width: 2.5),
-      ),
-      child: GridView.builder(
-        physics: const NeverScrollableScrollPhysics(),
-        gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-          crossAxisCount: 3,
-          crossAxisSpacing: 8,
-          mainAxisSpacing: 8,
-        ),
-        itemCount: 6,
-        itemBuilder: (_, idx) {
-          final gemId = _board[idx];
-          if (gemId == 0) {
-            return Container(
-              decoration: BoxDecoration(
-                color: _hintedEmptyIndex == idx
-                    ? AppColors.royalGold.withValues(alpha: .28)
-                    : Colors.black38,
-                borderRadius: BorderRadius.circular(14),
-                border: Border.all(
-                  color: _hintedEmptyIndex == idx
-                      ? AppColors.royalGold
-                      : Colors.white24,
-                  width: _hintedEmptyIndex == idx ? 2.5 : 1,
-                ),
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final boardWidth = math.min(245.0, constraints.maxWidth);
+        final boardHeight = boardWidth * (165 / 245);
+
+        return Center(
+          child: Container(
+            width: boardWidth,
+            height: boardHeight,
+            padding: const EdgeInsets.all(10),
+            decoration: BoxDecoration(
+              color: const Color(0xFF311042),
+              borderRadius: BorderRadius.circular(18),
+              border: Border.all(color: const Color(0xFFEC4899), width: 2.5),
+            ),
+            child: GridView.builder(
+              physics: const NeverScrollableScrollPhysics(),
+              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                crossAxisCount: 3,
+                crossAxisSpacing: 8,
+                mainAxisSpacing: 8,
               ),
-              child: _hintedEmptyIndex == idx
-                  ? const Icon(
-                      Icons.arrow_downward_rounded,
-                      color: AppColors.royalGold,
-                    )
-                  : null,
-            );
-          }
-          final color = _gemColors[gemId]!;
-          final isHinted = _hintedGemIndex == idx;
-          return GestureDetector(
-            onTap: () => _tapCell(idx),
-            child: AnimatedContainer(
-              duration: const Duration(milliseconds: 160),
-              decoration: BoxDecoration(
-                color: isHinted
-                    ? AppColors.royalGold.withValues(alpha: 0.3)
-                    : color.withValues(alpha: 0.25),
-                borderRadius: BorderRadius.circular(14),
-                border: Border.all(
-                  color: isHinted ? AppColors.royalGold : color,
-                  width: isHinted ? 3 : 2,
-                ),
-                boxShadow: isHinted
-                    ? const [
-                        BoxShadow(
-                          color: Color(0xAAFFC857),
-                          blurRadius: 9,
+              itemCount: 6,
+              itemBuilder: (_, idx) {
+                final gemId = _board[idx];
+                if (gemId == 0) {
+                  return Container(
+                    decoration: BoxDecoration(
+                      color: _hintedEmptyIndex == idx
+                          ? AppColors.royalGold.withValues(alpha: .28)
+                          : Colors.black38,
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(
+                        color: _hintedEmptyIndex == idx
+                            ? AppColors.royalGold
+                            : Colors.white24,
+                        width: _hintedEmptyIndex == idx ? 2.5 : 1,
+                      ),
+                    ),
+                    child: _hintedEmptyIndex == idx
+                        ? const Icon(
+                            Icons.arrow_downward_rounded,
+                            color: AppColors.royalGold,
+                          )
+                        : null,
+                  );
+                }
+                final color = _gemColors[gemId]!;
+                final isHinted = _hintedGemIndex == idx;
+                return GestureDetector(
+                  onTap: () => _tapCell(idx),
+                  child: AnimatedContainer(
+                    duration: const Duration(milliseconds: 160),
+                    decoration: BoxDecoration(
+                      color: isHinted
+                          ? AppColors.royalGold.withValues(alpha: 0.3)
+                          : color.withValues(alpha: 0.25),
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(
+                        color: isHinted ? AppColors.royalGold : color,
+                        width: isHinted ? 3 : 2,
+                      ),
+                      boxShadow: isHinted
+                          ? const [
+                              BoxShadow(
+                                color: Color(0xAAFFC857),
+                                blurRadius: 9,
+                              ),
+                            ]
+                          : null,
+                    ),
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Icon(
+                          isHinted
+                              ? Icons.lightbulb_rounded
+                              : Icons.diamond_rounded,
+                          color: isHinted ? AppColors.royalGold : color,
+                          size: math.min(30.0, boardWidth * .12),
                         ),
-                      ]
-                    : null,
-              ),
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Icon(
-                    isHinted ? Icons.lightbulb_rounded : Icons.diamond_rounded,
-                    color: isHinted ? AppColors.royalGold : color,
-                    size: 30,
-                  ),
-                  Text(
-                    '#$gemId',
-                    style: const TextStyle(
-                      fontSize: 10,
-                      fontWeight: FontWeight.w900,
+                        Text(
+                          '#$gemId',
+                          style: const TextStyle(
+                            fontSize: 10,
+                            fontWeight: FontWeight.w900,
+                          ),
+                        ),
+                      ],
                     ),
                   ),
-                ],
-              ),
+                );
+              },
             ),
-          );
-        },
-      ),
+          ),
+        );
+      },
     );
   }
 }

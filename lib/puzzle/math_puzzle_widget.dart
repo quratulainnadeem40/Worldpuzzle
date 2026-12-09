@@ -67,7 +67,7 @@ class _MathPuzzleWidgetState extends State<MathPuzzleWidget> {
         final tileWidth = math.min(54.0, (constraints.maxWidth - 40) / 5);
         final compact = tileWidth < 48;
         final answerPadding =
-            ((constraints.maxWidth - 190) / 8).clamp(7.0, 20.0);
+            ((constraints.maxWidth - 224) / 8).clamp(0.0, 20.0);
 
         return Column(
           mainAxisAlignment: MainAxisAlignment.center,
