@@ -705,7 +705,8 @@ class _GameplayScreenState extends State<GameplayScreen> {
                                       Border.all(color: AppColors.royalGold),
                                 ),
                                 child: Text(
-                                  '💡 ${GameState.instance.hints}   🪙 ${GameState.instance.coins}',
+                                  '💡 ${GameState.instance.hints}   🪙 ${GameState.instance.coins}'
+                                  '${widget.planet.mechanic == PuzzleMechanic.symbols ? '   💎 ${GameState.instance.gems}' : ''}',
                                   style: const TextStyle(
                                     fontSize: 11,
                                     fontWeight: FontWeight.w800,

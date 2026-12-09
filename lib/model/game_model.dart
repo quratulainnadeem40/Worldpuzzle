@@ -1,12 +1,12 @@
 import 'package:flutter/material.dart';
 
 enum PuzzleMechanic {
-  jigsaw,       // 1. Earth Planet
-  shapeMatch,   // 2. Mars / Ocean Planet
-  maze,         // 3. Ice / Snow Planet
-  math,         // 4. Desert Planet
-  symbols,      // 5. Magic Planet
-  junglePath,   // 6. Jungle Planet
+  jigsaw, // 1. Earth Planet
+  shapeMatch, // 2. Mars / Ocean Planet
+  maze, // 3. Ice / Snow Planet
+  math, // 4. Desert Planet
+  symbols, // 5. Magic Planet
+  junglePath, // 6. Jungle Planet
   galaxyNumber, // 7. Galaxy Planet
   crystalSlide, // 8. Crystal Planet
 }
@@ -71,7 +71,7 @@ const List<PlanetConfig> kPlanets = [
   PlanetConfig(
     id: 5,
     name: 'Magic',
-    subtitle: 'Match the Symbols',
+    subtitle: 'Craft Magical Spells',
     mechanic: PuzzleMechanic.symbols,
     gradientColors: [Color(0xFFE879F9), Color(0xFF7E22CE), Color(0xFF3B0764)],
     glowColor: Color(0xFFD946EF),
