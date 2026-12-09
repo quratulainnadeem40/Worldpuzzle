@@ -21,13 +21,14 @@ Future<void> _solveJigsaw(WidgetTester tester) async {
 }
 
 Future<void> _solveEnergyBoard(WidgetTester tester) async {
-  final board = tester.getRect(find.byKey(const ValueKey('crystal-energy-board')));
+  final board =
+      tester.getRect(find.byKey(const ValueKey('crystal-energy-board')));
   Offset centerOfCell(int cell) => Offset(
         board.left + (cell % 6 + .5) * board.width / 6,
         board.top + (cell ~/ 6 + .5) * board.height / 6,
       );
 
-  final routes = const [
+  const routes = [
     [24, 18, 12, 6],
     [2, 3, 4, 5],
     [23, 29, 35],
