@@ -112,10 +112,15 @@ class _ShapeMatchWidgetState extends State<ShapeMatchWidget> {
       builder: (context, constraints) {
         final compact =
             constraints.maxWidth < 390 || constraints.maxHeight < 540;
+        final dense = constraints.maxHeight < 230;
         return Container(
           width: double.infinity,
           height: double.infinity,
-          padding: EdgeInsets.all(compact ? 9 : 13),
+          padding: EdgeInsets.all(dense
+              ? 7
+              : compact
+                  ? 9
+                  : 13),
           decoration: BoxDecoration(
             gradient: const LinearGradient(
               begin: Alignment.topLeft,
@@ -136,13 +141,23 @@ class _ShapeMatchWidgetState extends State<ShapeMatchWidget> {
           child: Column(
             children: [
               _buildPuzzleHeading(compact),
-              SizedBox(height: compact ? 7 : 10),
+              SizedBox(
+                  height: dense
+                      ? 4
+                      : compact
+                          ? 7
+                          : 10),
               Expanded(
                   child: _isLevelOne
                       ? _buildLevelOneBoard(compact)
                       : _buildIllustratedBoard(compact)),
-              SizedBox(height: compact ? 7 : 10),
-              _buildPieceTray(compact),
+              SizedBox(
+                  height: dense
+                      ? 4
+                      : compact
+                          ? 7
+                          : 10),
+              _buildPieceTray(compact, dense: dense),
             ],
           ),
         );
@@ -159,13 +174,11 @@ class _ShapeMatchWidgetState extends State<ShapeMatchWidget> {
         Container(
           width: compact ? 31 : 36,
           height: compact ? 31 : 36,
-          decoration: BoxDecoration(
+          decoration: const BoxDecoration(
             shape: BoxShape.circle,
-            gradient: const LinearGradient(
-                colors: [Color(0xFFFFA66F), Color(0xFFCE5360)]),
-            boxShadow: const [
-              BoxShadow(color: Color(0x66FF8A65), blurRadius: 9)
-            ],
+            gradient:
+                LinearGradient(colors: [Color(0xFFFFA66F), Color(0xFFCE5360)]),
+            boxShadow: [BoxShadow(color: Color(0x66FF8A65), blurRadius: 9)],
           ),
           child: const Icon(Icons.extension_rounded,
               color: Colors.white, size: 19),
@@ -477,11 +490,17 @@ class _ShapeMatchWidgetState extends State<ShapeMatchWidget> {
     );
   }
 
-  Widget _buildPieceTray(bool compact) {
+  Widget _buildPieceTray(bool compact, {bool dense = false}) {
     return Container(
       width: double.infinity,
       padding: EdgeInsets.symmetric(
-          horizontal: compact ? 7 : 10, vertical: compact ? 7 : 9),
+        horizontal: compact ? 7 : 10,
+        vertical: dense
+            ? 4
+            : compact
+                ? 7
+                : 9,
+      ),
       decoration: BoxDecoration(
         color: const Color(0xFF0E1528).withValues(alpha: .95),
         borderRadius: BorderRadius.circular(16),
@@ -517,18 +536,23 @@ class _ShapeMatchWidgetState extends State<ShapeMatchWidget> {
             ],
           ),
           if (!_isLevelOne) ...[
-            const SizedBox(height: 7),
+            SizedBox(height: dense ? 4 : 7),
             Wrap(
               alignment: WrapAlignment.spaceEvenly,
-              spacing: compact ? 7 : 10,
-              runSpacing: 6,
+              spacing: dense
+                  ? 5
+                  : compact
+                      ? 7
+                      : 10,
+              runSpacing: dense ? 4 : 6,
               children: List.generate(_level.pieces.length, (index) {
                 final piece = _level.pieces[index];
                 final hinted = _hintedIndex == index;
                 if (_matched[index]) {
                   return _trayPiece(piece, compact,
+                      dense: dense,
                       child: const Icon(Icons.check_rounded,
-                          color: Color(0xFF8DE6B1), size: 20));
+                          color: Color(0xFF8DE6B1), size: 18));
                 }
                 return Stack(
                   clipBehavior: Clip.none,
@@ -539,10 +563,13 @@ class _ShapeMatchWidgetState extends State<ShapeMatchWidget> {
                       onDragStarted: FeedbackService.tap,
                       feedback: Material(
                           color: Colors.transparent,
-                          child: _trayPiece(piece, compact, enlarged: true)),
+                          child: _trayPiece(piece, compact,
+                              dense: dense, enlarged: true)),
                       childWhenDragging: Opacity(
-                          opacity: .22, child: _trayPiece(piece, compact)),
-                      child: _trayPiece(piece, compact, hinted: hinted),
+                          opacity: .22,
+                          child: _trayPiece(piece, compact, dense: dense)),
+                      child: _trayPiece(piece, compact,
+                          dense: dense, hinted: hinted),
                     ),
                     if (hinted)
                       const Positioned(
@@ -567,6 +594,7 @@ class _ShapeMatchWidgetState extends State<ShapeMatchWidget> {
   Widget _trayPiece(
     _PuzzlePiece piece,
     bool compact, {
+    bool dense = false,
     Widget? child,
     bool enlarged = false,
     bool hinted = false,

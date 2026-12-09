@@ -33,15 +33,11 @@ void main() {
               ),
             );
             final exception = tester.takeException();
-            if (exception != null) debugDumpRenderTree();
-            final details = exception is FlutterError
-                ? exception.toStringDeep()
-                : exception.toString();
             expect(
               exception,
               isNull,
-              reason:
-                  '${planet.name} stage $stage at ${size.width}x${size.height} / $devicePixelRatio x: $details',
+              reason: '${planet.name} stage $stage at '
+                  '${size.width}x${size.height} / $devicePixelRatio x',
             );
             await tester.pump(const Duration(milliseconds: 350));
           }

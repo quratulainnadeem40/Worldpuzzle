@@ -191,8 +191,8 @@ class _GameplayScreenState extends State<GameplayScreen> {
   }
 
   Widget _buildMarsScreen() {
-    final primary = const Color(0xFFFF8B55);
-    final secondary = const Color(0xFFB83B45);
+    const primary = Color(0xFFFF8B55);
+    const secondary = Color(0xFFB83B45);
     return Scaffold(
       body: DecoratedBox(
         decoration: const BoxDecoration(

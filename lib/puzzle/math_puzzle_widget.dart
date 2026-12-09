@@ -205,7 +205,7 @@ class _SandstoneTile extends StatelessWidget {
           style: TextStyle(
             fontSize: fontSize,
             fontWeight: FontWeight.w900,
-            color: Color(0xFF451A03),
+            color: const Color(0xFF451A03),
           ),
         ),
       ),
