@@ -610,8 +610,11 @@ class _GameplayScreenState extends State<GameplayScreen> {
 
   @override
   Widget build(BuildContext context) {
-    if (!GameState.instance.isPlanetUnlocked(widget.planet.id)) {
-      return _buildLockedPlanetScreen();
+    final state = GameState.instance;
+    if (!state.isStageUnlocked(widget.planet.id, widget.stage)) {
+      return _buildLockedAccessScreen(
+        planetUnlocked: state.isPlanetUnlocked(widget.planet.id),
+      );
     }
 
     if (widget.planet.mechanic == PuzzleMechanic.shapeMatch) {
@@ -957,12 +960,20 @@ class _GameplayScreenState extends State<GameplayScreen> {
     );
   }
 
-  Widget _buildLockedPlanetScreen() {
+  Widget _buildLockedAccessScreen({required bool planetUnlocked}) {
     final planetIndex =
         kPlanets.indexWhere((planet) => planet.id == widget.planet.id);
     final requiredPlanet = planetIndex > 0
         ? kPlanets[planetIndex - 1].name
         : 'the previous planet';
+    final title = !planetUnlocked
+        ? '${widget.planet.name} is locked'
+        : 'Level ${widget.stage} is locked';
+    final message = !planetUnlocked
+        ? 'Complete all 8 levels on $requiredPlanet to unlock this planet.'
+        : widget.stage > 1 && widget.stage <= 8
+            ? 'Complete Level ${widget.stage - 1} first to unlock Level ${widget.stage}.'
+            : 'This level is not available.';
 
     return Scaffold(
       backgroundColor: AppColors.midnightNavy,
@@ -980,7 +991,7 @@ class _GameplayScreenState extends State<GameplayScreen> {
                 ),
                 const SizedBox(height: 16),
                 Text(
-                  '${widget.planet.name} is locked',
+                  title,
                   textAlign: TextAlign.center,
                   style: const TextStyle(
                     color: Colors.white,
@@ -990,7 +1001,7 @@ class _GameplayScreenState extends State<GameplayScreen> {
                 ),
                 const SizedBox(height: 8),
                 Text(
-                  'Complete all 8 levels on $requiredPlanet to unlock this planet.',
+                  message,
                   textAlign: TextAlign.center,
                   style: const TextStyle(color: Colors.white70),
                 ),

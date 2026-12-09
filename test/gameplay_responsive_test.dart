@@ -9,7 +9,7 @@ void main() {
       (tester) async {
     final state = GameState.instance;
     state.stageStars.clear();
-    for (var planetId = 1; planetId < 8; planetId++) {
+    for (var planetId = 1; planetId <= 8; planetId++) {
       for (var stage = 1; stage <= 8; stage++) {
         state.stageStars['${planetId}_$stage'] = 3;
       }

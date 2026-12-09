@@ -91,6 +91,34 @@ void main() {
     await tester.pump();
     expect(find.text('Mars is locked'), findsOneWidget);
     expect(find.byType(LevelMapScreen), findsNothing);
+
+    for (var stage = 1; stage <= 8; stage++) {
+      await GameState.instance.recordStageWin(1, stage, 3);
+    }
+
+    await tester.pumpWidget(
+      MaterialApp(home: LevelMapScreen(planet: mars)),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(
+      find.ancestor(
+        of: find.text('LEVEL 1'),
+        matching: find.byType(ArcadeButton),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('MARS PLANET'), findsOneWidget);
+
+    expect(GameState.instance.stageStars['2_1'], isNull);
+    expect(GameState.instance.isStageUnlocked(2, 2), isFalse);
+    await tester.pumpWidget(
+      MaterialApp(
+        key: const ValueKey('direct-level-two'),
+        home: GameplayScreen(planet: mars, stage: 2),
+      ),
+    );
+    await tester.pump();
+    expect(find.text('Level 2 is locked'), findsOneWidget);
   });
 
   testWidgets('planet selection shows a lock and rejects a locked planet tap',

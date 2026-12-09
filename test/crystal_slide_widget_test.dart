@@ -246,6 +246,9 @@ void main() {
     final state = GameState.instance;
     await state.init();
     _unlockPlanetForTest(state, 8);
+    for (var stage = 1; stage <= 5; stage++) {
+      state.stageStars['8_$stage'] = 3;
+    }
     final oldSoundEnabled = FeedbackService.soundEnabled;
     final oldVibrationEnabled = FeedbackService.vibrationEnabled;
     addTearDown(() {
