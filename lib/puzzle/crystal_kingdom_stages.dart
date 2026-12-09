@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:world_puzzle/puzzle/path_hint_rules.dart';
 import 'package:world_puzzle/service/feedback_service.dart';
 
 class CrystalKingdomStage extends StatefulWidget {
@@ -1618,15 +1619,7 @@ class _CrystalEnergyConnectionState extends State<_CrystalEnergyConnection> {
         List.generate(_routes.length, (index) => index)
             .firstWhere((index) => !_completedPaths.containsKey(index));
     final route = _routeFromCurrentStart(pair);
-    var next = 1;
-    while (next < _activePath.length &&
-        next < route.length &&
-        _activePath[next] == route[next]) {
-      next++;
-    }
-    setState(() {
-      _hintCell = route[math.min(next, route.length - 1)];
-    });
+    setState(() => _hintCell = PathHintRules.nextCell(route, _activePath));
   }
 
   List<int> _routeFromCurrentStart(int pair) {

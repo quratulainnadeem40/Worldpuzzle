@@ -20,6 +20,30 @@ Future<void> _solveJigsaw(WidgetTester tester) async {
   }
 }
 
+Future<void> _solveEnergyBoard(WidgetTester tester) async {
+  final board = tester.getRect(find.byKey(const ValueKey('crystal-energy-board')));
+  Offset centerOfCell(int cell) => Offset(
+        board.left + (cell % 6 + .5) * board.width / 6,
+        board.top + (cell ~/ 6 + .5) * board.height / 6,
+      );
+
+  final routes = const [
+    [24, 18, 12, 6],
+    [2, 3, 4, 5],
+    [23, 29, 35],
+  ];
+  for (var index = 0; index < routes.length; index++) {
+    final route = routes[index];
+    final gesture = await tester.startGesture(centerOfCell(route.first));
+    for (final cell in route.skip(1)) {
+      await gesture.moveTo(centerOfCell(cell));
+    }
+    await gesture.up();
+    await tester.pump();
+    expect(find.textContaining('CONNECTED ${index + 1}/3'), findsOneWidget);
+  }
+}
+
 void main() {
   testWidgets('all eight Crystal Planet levels use distinct game boards',
       (tester) async {
@@ -199,5 +223,85 @@ void main() {
     await tester.pump(const Duration(milliseconds: 500));
     expect(find.textContaining('LEVEL 2 • Crystal Maze'), findsOneWidget);
     expect(state.stageStars['8_1'], 3);
+  });
+
+  testWidgets('Crystal Levels 6–8 progress and award each clear exactly once',
+      (tester) async {
+    tester.view.physicalSize = const Size(393, 852);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    SharedPreferences.setMockInitialValues({});
+    await GameState.instance.init();
+    final oldSoundEnabled = FeedbackService.soundEnabled;
+    final oldVibrationEnabled = FeedbackService.vibrationEnabled;
+    addTearDown(() {
+      FeedbackService.soundEnabled = oldSoundEnabled;
+      FeedbackService.vibrationEnabled = oldVibrationEnabled;
+    });
+    FeedbackService.soundEnabled = false;
+    FeedbackService.vibrationEnabled = false;
+
+    final state = GameState.instance;
+    final initialCoins = state.coins;
+    final initialGems = state.gems;
+    final crystalPlanet = kPlanets.firstWhere((planet) => planet.id == 8);
+
+    await tester.pumpWidget(
+      MaterialApp(home: GameplayScreen(planet: crystalPlanet, stage: 6)),
+    );
+    await _solveEnergyBoard(tester);
+    await tester.pump(const Duration(milliseconds: 350));
+    await tester.idle();
+    await tester.pump();
+
+    expect(find.textContaining('CONNECTED 3/3'), findsOneWidget);
+    expect(state.stageStars['8_6'], 3);
+    expect(state.coins, initialCoins + 120);
+    expect(state.gems, initialGems + 10);
+    expect(find.text('PUZZLE COMPLETE!'), findsOneWidget);
+
+    for (final stage in [7, 8]) {
+      await tester.tap(find.text('NEXT LEVEL  ▶'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
+
+      if (stage == 7) {
+        for (final answer in [20, 48, 25]) {
+          await tester.tap(
+            find.byKey(ValueKey('crystal-logic-answer-$answer')),
+          );
+          await tester.pump();
+        }
+      } else {
+        const phaseRotations = [
+          [(5, 2)],
+          [(5, 2), (1, 2)],
+          [(5, 2), (1, 2), (4, 6)],
+        ];
+        for (final phase in phaseRotations) {
+          for (final (row, column) in phase) {
+            await tester.tap(
+              find.byKey(ValueKey('crystal-cell-$row-$column')),
+            );
+            await tester.pump();
+          }
+          await tester.pump(const Duration(milliseconds: 1400));
+        }
+      }
+
+      await tester.pump(const Duration(milliseconds: 350));
+      await tester.idle();
+      await tester.pump();
+      expect(state.stageStars['8_$stage'], 3);
+    }
+
+    expect(state.coins, initialCoins + 360);
+    expect(state.gems, initialGems + 30);
+    expect(find.text('PLANET COMPLETE!'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 2));
+    expect(state.coins, initialCoins + 360);
+    expect(state.gems, initialGems + 30);
   });
 }

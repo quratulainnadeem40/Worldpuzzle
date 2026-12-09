@@ -1,7 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:world_puzzle/model/game_model.dart';
 import 'package:world_puzzle/puzzle/jungle_path_model.dart';
 import 'package:world_puzzle/puzzle/jungle_path_widget.dart';
+import 'package:world_puzzle/screens/game_play_screen.dart';
+import 'package:world_puzzle/service/feedback_service.dart';
+import 'package:world_puzzle/service/storage_service.dart';
 
 void main() {
   group('Jungle Planet handcrafted path levels', () {
@@ -184,6 +189,141 @@ void main() {
     }
 
     expect(solved, isTrue);
+  });
+
+  testWidgets('all eight configured Jungle solutions work through touch drags',
+      (tester) async {
+    for (final level in junglePathLevels) {
+      var solveCount = 0;
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: JunglePathWidget(
+              key: ValueKey('touch-level-${level.number}'),
+              stage: level.number,
+              hintTrigger: 0,
+              onSolved: () => solveCount++,
+            ),
+          ),
+        ),
+      );
+
+      final board = tester.getRect(find.byKey(const ValueKey('jungle-board')));
+      for (final pair in level.pairs) {
+        final gesture = await tester.startGesture(
+          _cellCenter(board, level.columns, pair.solution.first),
+        );
+        for (final cell in pair.solution.skip(1)) {
+          await gesture.moveTo(_cellCenter(board, level.columns, cell));
+        }
+        await gesture.up();
+        await tester.pump();
+      }
+
+      expect(
+        solveCount,
+        1,
+        reason: 'Level ${level.number} should complete from its displayed routes.',
+      );
+      expect(tester.takeException(), isNull);
+    }
+  });
+
+  testWidgets('Jungle rejects rocks and wrong endpoints during a real drag',
+      (tester) async {
+    var solveCount = 0;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: JunglePathWidget(
+            stage: 1,
+            hintTrigger: 0,
+            onSolved: () => solveCount++,
+          ),
+        ),
+      ),
+    );
+
+    final board = tester.getRect(find.byKey(const ValueKey('jungle-board')));
+    final firstPair = await tester.startGesture(_cellCenter(board, 4, 0));
+    await firstPair.moveTo(_cellCenter(board, 4, 4));
+    await firstPair.moveTo(_cellCenter(board, 4, 1));
+    await firstPair.moveTo(_cellCenter(board, 4, 2));
+    await firstPair.moveTo(_cellCenter(board, 4, 3));
+    await firstPair.moveTo(_cellCenter(board, 4, 6));
+    await firstPair.up();
+    await tester.pump();
+
+    for (final route in const [
+      [3, 7, 11],
+      [12, 13, 14, 15],
+    ]) {
+      final gesture = await tester.startGesture(
+        _cellCenter(board, 4, route.first),
+      );
+      for (final cell in route.skip(1)) {
+        await gesture.moveTo(_cellCenter(board, 4, cell));
+      }
+      await gesture.up();
+      await tester.pump();
+    }
+
+    expect(solveCount, 1);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Jungle gameplay awards once and unlocks the following level',
+      (tester) async {
+    tester.view.physicalSize = const Size(393, 852);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    SharedPreferences.setMockInitialValues({});
+    await GameState.instance.init();
+    final oldSoundEnabled = FeedbackService.soundEnabled;
+    final oldVibrationEnabled = FeedbackService.vibrationEnabled;
+    addTearDown(() {
+      FeedbackService.soundEnabled = oldSoundEnabled;
+      FeedbackService.vibrationEnabled = oldVibrationEnabled;
+    });
+    FeedbackService.soundEnabled = false;
+    FeedbackService.vibrationEnabled = false;
+
+    final state = GameState.instance;
+    final initialCoins = state.coins;
+    final initialGems = state.gems;
+    final junglePlanet = kPlanets.firstWhere((planet) => planet.id == 6);
+    await tester.pumpWidget(
+      MaterialApp(home: GameplayScreen(planet: junglePlanet, stage: 1)),
+    );
+
+    final board = tester.getRect(find.byKey(const ValueKey('jungle-board')));
+    for (final route in const [
+      [0, 1, 2, 6],
+      [3, 7, 11],
+      [12, 13, 14, 15],
+    ]) {
+      final gesture = await tester.startGesture(_cellCenter(board, 4, route.first));
+      for (final cell in route.skip(1)) {
+        await gesture.moveTo(_cellCenter(board, 4, cell));
+      }
+      await gesture.up();
+      await tester.pump();
+    }
+
+    await tester.pump(const Duration(milliseconds: 350));
+    await tester.idle();
+    await tester.pump();
+    expect(state.stageStars['6_1'], 3);
+    expect(state.coins, initialCoins + 120);
+    expect(state.gems, initialGems + 10);
+    expect(find.text('PUZZLE COMPLETE!'), findsOneWidget);
+
+    await tester.tap(find.text('NEXT LEVEL  ▶'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(find.text('River Crossing'), findsOneWidget);
   });
 
   testWidgets('vertical path drawing does not scroll the surrounding screen',

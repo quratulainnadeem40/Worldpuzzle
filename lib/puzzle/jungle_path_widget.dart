@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:world_puzzle/puzzle/jungle_path_model.dart';
+import 'package:world_puzzle/puzzle/path_hint_rules.dart';
 import 'package:world_puzzle/service/feedback_service.dart';
 
 class JunglePathWidget extends StatefulWidget {
@@ -61,15 +62,10 @@ class _JunglePathWidgetState extends State<JunglePathWidget> {
             ? pair.solution
             : pair.solution.reversed.toList())
         : pair.solution;
-    var nextIndex = 1;
-    while (nextIndex < _activePath.length &&
-        nextIndex < route.length &&
-        _activePath[nextIndex] == route[nextIndex]) {
-      nextIndex++;
-    }
+    final nextCell = PathHintRules.nextCell(route, _activePath);
     final hint = <int>{
-      if (_activePath.isEmpty) route.first,
-      route[math.min(nextIndex, route.length - 1)],
+      _activePath.isEmpty ? route.first : _activePath.last,
+      if (nextCell != null) nextCell,
     };
     setState(() => _hintCells = hint);
   }

@@ -759,6 +759,16 @@ class _GameplayScreenState extends State<GameplayScreen> {
                                                   ? puzzleConstraints.maxWidth
                                                   : 480.0;
                                           return SingleChildScrollView(
+                                            physics: widget
+                                                            .planet.mechanic ==
+                                                        PuzzleMechanic
+                                                            .junglePath ||
+                                                    (widget.planet.mechanic ==
+                                                            PuzzleMechanic
+                                                                .crystalSlide &&
+                                                        widget.stage == 6)
+                                                ? const NeverScrollableScrollPhysics()
+                                                : null,
                                             padding: const EdgeInsets.symmetric(
                                               vertical: 8,
                                             ),

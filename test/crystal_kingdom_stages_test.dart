@@ -146,6 +146,12 @@ void main() {
       [23, 29, 35],
     ]) {
       final gesture = await tester.startGesture(centerOfCell(route.first));
+      if (route.first == 24) {
+        await gesture.moveTo(centerOfCell(12));
+        await gesture.moveTo(centerOfCell(25));
+        await gesture.moveTo(centerOfCell(26));
+        await gesture.moveTo(centerOfCell(24));
+      }
       for (final cell in route.skip(1)) {
         await gesture.moveTo(centerOfCell(cell));
       }
@@ -161,6 +167,10 @@ void main() {
     var solveCount = 0;
     await _pumpStage(tester, stage: 7, onSolved: () => solveCount++);
 
+    await tester.tap(find.byKey(const ValueKey('crystal-logic-answer-18')));
+    await tester.pump();
+    expect(solveCount, 0);
+
     for (final answer in [20, 48, 25]) {
       await tester.tap(
         find.byKey(ValueKey('crystal-logic-answer-$answer')),
@@ -171,10 +181,66 @@ void main() {
     expect(solveCount, 1);
   });
 
+  testWidgets('Crystal Levels 6–8 hints, resets, and cancels stale completion',
+      (tester) async {
+    for (final stage in [6, 7, 8]) {
+      var solveCount = 0;
+      final activeKey = ValueKey('crystal-audit-$stage');
+      await _pumpStage(
+        tester,
+        stage: stage,
+        onSolved: () => solveCount++,
+        key: activeKey,
+      );
+      await _pumpStage(
+        tester,
+        stage: stage,
+        hintTrigger: 1,
+        onSolved: () => solveCount++,
+        key: activeKey,
+      );
+
+      if (stage == 7) {
+        await tester.tap(
+          find.byKey(const ValueKey('crystal-logic-answer-20')),
+        );
+        await tester.pump();
+        expect(find.textContaining('CORRECT PATTERNS 1/3'), findsOneWidget);
+      } else if (stage == 8) {
+        expect(find.text('HINT: TURN THE PRISM CLOCKWISE'), findsOneWidget);
+        await tester.tap(find.byKey(const ValueKey('crystal-cell-5-2')));
+        await tester.pump();
+        expect(find.text('CRYSTAL ENERGY RESTORED!'), findsOneWidget);
+      }
+
+      await _pumpStage(
+        tester,
+        stage: stage,
+        hintTrigger: 1,
+        onSolved: () => solveCount++,
+        key: ValueKey('crystal-audit-reset-$stage'),
+      );
+      if (stage == 6) {
+        expect(find.textContaining('CONNECTED 0/3'), findsOneWidget);
+      } else if (stage == 7) {
+        expect(find.textContaining('CORRECT PATTERNS 0/3'), findsOneWidget);
+      } else {
+        expect(find.text('TAP A MIRROR OR PRISM TO ROTATE IT'), findsOneWidget);
+        await tester.pump(const Duration(milliseconds: 1400));
+        expect(solveCount, 0);
+      }
+      expect(tester.takeException(), isNull);
+    }
+  });
+
   testWidgets('final Crystal Core activates all three phases before completion',
       (tester) async {
     var solveCount = 0;
     await _pumpStage(tester, stage: 8, onSolved: () => solveCount++);
+
+    await tester.tap(find.byKey(const ValueKey('crystal-cell-6-2')));
+    await tester.pump();
+    expect(solveCount, 0);
 
     const phaseRotations = [
       [(5, 2)],
