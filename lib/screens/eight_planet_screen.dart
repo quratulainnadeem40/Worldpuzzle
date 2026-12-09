@@ -337,7 +337,6 @@ import 'package:flutter/material.dart';
 import 'package:world_puzzle/model/game_model.dart';
 import 'package:world_puzzle/screens/level_map_screen.dart';
 import 'package:world_puzzle/service/storage_service.dart';
-import 'package:world_puzzle/widgets/arcade_button.dart';
 import 'package:world_puzzle/widgets/planet_orb_3d.dart';
 
 class EightPlanetsScreen extends StatefulWidget {
@@ -552,35 +551,57 @@ class _EightPlanetsScreenState extends State<EightPlanetsScreen>
                       ),
                     ),
 
-                    // Home button
                     Padding(
-                      padding: const EdgeInsets.only(
-                        bottom: 12,
-                        top: 4,
-                      ),
-                      child: ArcadeButton(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 35,
-                          vertical: 12,
-                        ),
-                        onTap: () =>
-                            Navigator.of(context).pop(),
-                        child: const Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Icon(
-                              Icons.home_rounded,
-                              size: 20,
-                            ),
-                            SizedBox(width: 8),
-                            Text(
-                              'Home',
-                              style: TextStyle(
-                                fontSize: 14,
-                                fontWeight: FontWeight.w900,
-                              ),
+                      padding: const EdgeInsets.fromLTRB(14, 4, 14, 12),
+                      child: Container(
+                        width: double.infinity,
+                        decoration: BoxDecoration(
+                          color:
+                              const Color(0xFF091A4A).withValues(alpha: 0.94),
+                          borderRadius: BorderRadius.circular(20),
+                          border: Border.all(
+                            color: const Color(0xFF27DFFF),
+                            width: 1.5,
+                          ),
+                          boxShadow: const [
+                            BoxShadow(
+                              color: Color(0xFF00CFFF),
+                              blurRadius: 10,
+                              spreadRadius: -3,
                             ),
                           ],
+                        ),
+                        child: Material(
+                          color: Colors.transparent,
+                          child: InkWell(
+                            borderRadius: BorderRadius.circular(20),
+                            onTap: () => Navigator.of(context).pop(),
+                            child: const Padding(
+                              padding: EdgeInsets.symmetric(vertical: 12),
+                              child: Row(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Icon(
+                                    Icons.home_rounded,
+                                    color: Color(0xFFFFD52F),
+                                    size: 20,
+                                  ),
+                                  SizedBox(width: 8),
+                                  Text(
+                                    'Home',
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(
+                                      fontSize: 14,
+                                      fontWeight: FontWeight.w800,
+                                      color: Colors.white,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
                         ),
                       ),
                     ),
