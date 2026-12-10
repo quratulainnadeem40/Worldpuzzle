@@ -13,6 +13,7 @@ class LevelMapScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final navigator = Navigator.of(context);
     final primaryColor = planet.gradientColors.first;
     final secondaryColor = planet.gradientColors.length > 1
         ? planet.gradientColors[1]
@@ -102,12 +103,10 @@ class LevelMapScreen extends StatelessWidget {
                                       final stars = state.stageStars[
                                               '${planet.id}_$stage'] ??
                                           0;
-                                      final previousStars = stage == 1
-                                          ? 3
-                                          : (state.stageStars[
-                                                  '${planet.id}_${stage - 1}'] ??
-                                              0);
-                                      final isUnlocked = previousStars > 0;
+                                      final isUnlocked = state.isStageUnlocked(
+                                        planet.id,
+                                        stage,
+                                      );
 
                                       return _LevelCard(
                                         planet: planet,
@@ -123,7 +122,10 @@ class LevelMapScreen extends StatelessWidget {
                                                 .showSnackBar(
                                               SnackBar(
                                                 content: Text(
-                                                  'Complete Stage ${stage - 1} first to unlock Stage $stage!',
+                                                  state.isPlanetUnlocked(
+                                                          planet.id)
+                                                      ? 'Complete Stage ${stage - 1} first to unlock Stage $stage!'
+                                                      : 'Complete all 8 levels on the previous planet to unlock ${planet.name}.',
                                                 ),
                                                 duration:
                                                     const Duration(seconds: 1),
@@ -131,11 +133,21 @@ class LevelMapScreen extends StatelessWidget {
                                             );
                                             return;
                                           }
-                                          Navigator.of(context).push(
+                                          navigator.push(
                                             MaterialPageRoute(
                                               builder: (_) => GameplayScreen(
                                                 planet: planet,
                                                 stage: stage,
+                                                onNextPlanet: (nextPlanet) {
+                                                  navigator.pushReplacement(
+                                                    MaterialPageRoute<void>(
+                                                      builder: (_) =>
+                                                          LevelMapScreen(
+                                                        planet: nextPlanet,
+                                                      ),
+                                                    ),
+                                                  );
+                                                },
                                               ),
                                             ),
                                           );
