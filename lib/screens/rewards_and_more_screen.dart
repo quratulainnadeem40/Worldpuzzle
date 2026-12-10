@@ -26,7 +26,7 @@ class RewardsAndMoreScreen extends StatelessWidget {
             subtitle: 'Milestone coin rewards',
             icon: Icons.emoji_events_rounded,
             color: const Color(0xFFFFD52F),
-            badge: state.unclaimedAchievementsCount,
+            badge: state.achievementsNotificationCount,
             onTap: () => showHubModal(
               context,
               const AchievementsModal(),
@@ -37,7 +37,7 @@ class RewardsAndMoreScreen extends StatelessWidget {
             subtitle: 'Claim gifts & bonuses',
             icon: Icons.card_giftcard_rounded,
             color: const Color(0xFFFF4EAA),
-            badge: state.unclaimedRewardsCount,
+            badge: state.rewardsNotificationCount,
             onTap: () => showHubModal(
               context,
               const RewardsModal(),
@@ -81,7 +81,6 @@ class RewardsAndMoreScreen extends StatelessWidget {
                 : 'Earn +100 Coins',
             icon: Icons.star_rounded,
             color: const Color(0xFFFFB51B),
-            badge: state.rateUsNotificationCount,
             onTap: () => showHubModal(
               context,
               const RateUsModal(),
@@ -849,13 +848,11 @@ class ShopModal extends StatelessWidget {
             badgeText: '250',
             isCoinBadge: true,
             isEquippedOrDone: false,
-            onAction: () {
-              if (state.coins >= 250) {
-                state.coins -= 250;
-                state.hints += 3;
-                state.notifyStateChanged();
-              }
-            },
+            onAction: () => state.buyShopItem(
+              coinCost: 250,
+              gemCost: 0,
+              addHints: 3,
+            ),
           ),
           _ShopEntry(
             title: 'Golden Nova Astronaut Suit',
@@ -1197,8 +1194,6 @@ class ExplorerSuitsModal extends StatefulWidget {
 }
 
 class _ExplorerSuitsModalState extends State<ExplorerSuitsModal> {
-  String _selectedSuitId = 'golden_nova';
-
   static const _suits = <_ExplorerSuitOption>[
     _ExplorerSuitOption(
       id: 'golden_nova',
@@ -1222,6 +1217,7 @@ class _ExplorerSuitsModalState extends State<ExplorerSuitsModal> {
       price: 900,
     ),
   ];
+
 
   @override
   Widget build(BuildContext context) {
@@ -1366,8 +1362,12 @@ class _ExplorerSuitsModalState extends State<ExplorerSuitsModal> {
                     ),
                   ),
                   ..._suits.map((suit) {
-                    final isEquipped = _selectedSuitId == suit.id;
-                    final isFreeOrOwned = suit.price == 0 || isEquipped;
+                    final suitIndex = _suits.indexOf(suit);
+                    final isEquipped =
+                        state.equippedSuitIndex == suitIndex;
+                    final isOwned =
+                        suitIndex == 0 ||
+                        state.ownedSuits.contains(suitIndex);
 
                     return Container(
                       margin: const EdgeInsets.only(bottom: 10),
@@ -1438,20 +1438,22 @@ class _ExplorerSuitsModalState extends State<ExplorerSuitsModal> {
                             ),
                             borderRadius: 14,
                             onTap: () {
-                              if (isFreeOrOwned) {
-                                setState(() => _selectedSuitId = suit.id);
+                              if (isOwned) {
+                                state.equipSuit(suitIndex);
                               } else if (state.coins >= suit.price) {
-                                state.coins -= suit.price;
-                                state.notifyStateChanged();
-                                setState(() => _selectedSuitId = suit.id);
+                                state.buyShopItem(
+                                  coinCost: suit.price,
+                                  gemCost: 0,
+                                  unlockSuit: suitIndex,
+                                );
                               }
                             },
                             child: Text(
                               isEquipped
                                   ? 'Equipped ✓'
-                                  : suit.price == 0
+                                  : isOwned
                                       ? 'Equip'
-                                      : '${suit.price}',
+                                      : '${suit.price} 🪙',
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: TextStyle(

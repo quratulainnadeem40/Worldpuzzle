@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:world_puzzle/core/theme.dart';
-import 'package:world_puzzle/model/game_model.dart' show kAchievements;
+import 'package:world_puzzle/model/game_model.dart'
+    show kAchievements, kRewards;
 import 'package:world_puzzle/service/feedback_service.dart';
 import 'package:world_puzzle/service/storage_service.dart';
 import '../../widgets/arcade_button.dart';
@@ -158,30 +159,83 @@ class RewardsModal extends StatelessWidget {
           title: 'Explorer Rewards',
           icon: Icons.card_giftcard_rounded,
           child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              const Text(
-                'Collect Daily Gifts & Star Milestone Chests!',
-                style: TextStyle(color: AppColors.mutedBlue),
-              ),
-              const SizedBox(height: 16),
-              ArcadeButton(
-                gradient: state.dailyClaimedToday
-                    ? const [Colors.blueGrey, Colors.black54]
-                    : const [AppColors.playGreenTop, AppColors.playGreenBot],
-                onTap: () => state.claimDailyBonus(),
+              Align(
+                alignment: Alignment.centerLeft,
                 child: Text(
-                  state.dailyClaimedToday
-                      ? 'Today\'s Gift Claimed ✓'
-                      : 'Claim Daily Gift (+${200 * state.dailyStreakDay} Coins & +15 Gems)',
-                  style: const TextStyle(fontWeight: FontWeight.w900),
+                  'Star Milestone Rewards  ★ ${state.totalStars}',
+                  style: const TextStyle(
+                    color: AppColors.royalGold,
+                    fontWeight: FontWeight.w800,
+                  ),
                 ),
               ),
-              const SizedBox(height: 14),
-              Text(
-                'Total Stars Collected: ★ ${state.totalStars} / 192',
-                style: const TextStyle(
-                    color: AppColors.royalGold, fontWeight: FontWeight.w800),
+              const SizedBox(height: 8),
+              Expanded(
+                child: ListView.builder(
+                  itemCount: kRewards.length,
+                  itemBuilder: (_, index) {
+                    final item = kRewards[index];
+                    final unlocked = state.totalStars >= item.targetStars;
+                    final claimed =
+                        state.claimedRewards.contains(item.id);
+                    return ListTile(
+                      contentPadding: const EdgeInsets.symmetric(
+                        horizontal: 4,
+                        vertical: 3,
+                      ),
+                      leading: CircleAvatar(
+                        backgroundColor:
+                            unlocked ? AppColors.royalGold : Colors.white12,
+                        child: Icon(
+                          item.icon,
+                          color: unlocked ? Colors.black : Colors.white54,
+                        ),
+                      ),
+                      title: Text(
+                        item.title,
+                        style: const TextStyle(
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                      subtitle: Text(
+                        '${item.description} (${state.totalStars}/${item.targetStars})',
+                      ),
+                      trailing: claimed
+                          ? const Text(
+                              'Claimed ✓',
+                              style: TextStyle(
+                                color: AppColors.success,
+                                fontWeight: FontWeight.w800,
+                              ),
+                            )
+                          : unlocked
+                              ? ArcadeButton(
+                                  gradient: const [
+                                    AppColors.playGreenTop,
+                                    AppColors.playGreenBot,
+                                  ],
+                                  onTap: () async {
+                                    await state.claimReward(item.id);
+                                  },
+                                  child: Text(
+                                    'Claim +${item.rewardCoins} 🪙 +${item.rewardGems} 💎',
+                                    style: const TextStyle(
+                                      fontSize: 11,
+                                      fontWeight: FontWeight.w900,
+                                    ),
+                                  ),
+                                )
+                              : const Text(
+                                  'Locked 🔒',
+                                  style: TextStyle(
+                                    color: Colors.white54,
+                                    fontWeight: FontWeight.w800,
+                                  ),
+                                ),
+                    );
+                  },
+                ),
               ),
             ],
           ),

@@ -151,9 +151,7 @@ class _WorldsAndExtrasScreenState extends State<WorldsAndExtrasScreen> {
                             ),
                             child: Center(
                               child: Text(
-                                state.unclaimedRewardsCount > 0
-                                    ? 'Features (${state.unclaimedRewardsCount})'
-                                    : 'Features',
+                                'Features',
                                 style: const TextStyle(
                                   fontSize: 13,
                                   fontWeight: FontWeight.w900,
@@ -247,7 +245,7 @@ class _WorldsAndExtrasScreenState extends State<WorldsAndExtrasScreen> {
         subtitle: 'Unlock milestone coin rewards',
         icon: Icons.emoji_events_rounded,
         color: AppColors.royalGold,
-        badge: state.unclaimedAchievementCount,
+        badge: state.achievementsNotificationCount,
         onTap: () => showHubModal(context, const AchievementsModal()),
       ),
       _HubFeatureTile(
@@ -255,7 +253,7 @@ class _WorldsAndExtrasScreenState extends State<WorldsAndExtrasScreen> {
         subtitle: 'Claim gifts & star bonuses',
         icon: Icons.card_giftcard_rounded,
         color: const Color(0xFFFB7185),
-        badge: state.unclaimedRewardsCount,
+        badge: state.rewardsNotificationCount,
         onTap: () => showHubModal(context, const RewardsModal()),
       ),
       _HubFeatureTile(
@@ -285,7 +283,6 @@ class _WorldsAndExtrasScreenState extends State<WorldsAndExtrasScreen> {
         subtitle: state.ratedApp ? 'Rated ✓' : 'Earn +100 Coins',
         icon: Icons.star_rounded,
         color: const Color(0xFFFACC15),
-        badge: state.rateUsNotificationCount,
         onTap: () => showHubModal(context, const RateUsModal()),
       ),
       _HubFeatureTile(

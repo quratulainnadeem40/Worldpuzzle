@@ -116,7 +116,7 @@ class MainHubScreen extends StatelessWidget {
                                   ),
                                 );
                               },
-                              rewardsCount: state.totalNotificationCount,
+                              rewardsCount: state.rewardsNotificationCount,
                             ),
                           ],
                         ),

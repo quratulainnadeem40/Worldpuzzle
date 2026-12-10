@@ -32,10 +32,14 @@ class _JunglePathWidgetState extends State<JunglePathWidget> {
     Color(0xFFFF9167),
   ];
 
+  final GlobalKey _boardKey = GlobalKey();
   final Map<int, List<int>> _completedPaths = {};
   List<int> _activePath = [];
   int? _activePair;
   int? _pointer;
+  int? _lastDragCell;
+  Offset? _lastDragPosition;
+  Offset? _dragPosition;
   Set<int> _hintCells = {};
   bool _completed = false;
 
@@ -70,7 +74,7 @@ class _JunglePathWidgetState extends State<JunglePathWidget> {
     setState(() => _hintCells = hint);
   }
 
-  void _handleLocalPosition(Offset position, double boardSize) {
+  int? _cellAtPosition(Offset position, double boardSize) {
     final cellSize = boardSize / _level.columns;
     final row = (position.dy / cellSize).floor();
     final column = (position.dx / cellSize).floor();
@@ -78,14 +82,80 @@ class _JunglePathWidgetState extends State<JunglePathWidget> {
         row >= _level.rows ||
         column < 0 ||
         column >= _level.columns) {
-      return;
+      return null;
     }
-    _handleCell(row * _level.columns + column);
+    return row * _level.columns + column;
   }
 
-  void _handleCell(int cell) {
+  Offset? _boardLocalPosition(Offset globalPosition) {
+    final renderObject = _boardKey.currentContext?.findRenderObject();
+    if (renderObject is! RenderBox || !renderObject.hasSize) return null;
+    return renderObject.globalToLocal(globalPosition);
+  }
+
+  void _handleDragStart(int pointer, Offset globalPosition) {
+    if (_pointer != null) return;
+    final localPosition = _boardLocalPosition(globalPosition);
+    final renderObject = _boardKey.currentContext?.findRenderObject();
+    if (localPosition == null || renderObject is! RenderBox) return;
+
+    final boardSize = renderObject.size.width;
+    _pointer = pointer;
+    _lastDragPosition = localPosition;
+    _lastDragCell = _cellAtPosition(localPosition, boardSize);
+    if (_lastDragCell != null) {
+      _handleCell(_lastDragCell!, allowStart: true);
+    }
+    if (mounted) {
+      setState(() => _dragPosition = localPosition);
+    }
+  }
+
+  void _handleDragUpdate(Offset globalPosition) {
+    if (_pointer == null) return;
+    final localPosition = _boardLocalPosition(globalPosition);
+    final renderObject = _boardKey.currentContext?.findRenderObject();
+    if (localPosition == null || renderObject is! RenderBox) return;
+
+    final boardSize = renderObject.size.width;
+    final previousPosition = _lastDragPosition;
+    if (previousPosition == null) {
+      _lastDragCell = _cellAtPosition(localPosition, boardSize);
+      if (_lastDragCell != null) _handleCell(_lastDragCell!);
+    } else {
+      final delta = localPosition - previousPosition;
+      final cellSize = boardSize / _level.columns;
+      final steps = math.max(
+        1,
+        (math.max(delta.dx.abs(), delta.dy.abs()) / (cellSize * 0.25)).ceil(),
+      );
+      for (var step = 1; step <= steps; step++) {
+        final sample = Offset.lerp(previousPosition, localPosition, step / steps)!;
+        final cell = _cellAtPosition(sample, boardSize);
+        if (cell != _lastDragCell) {
+          if (cell != null) _handleCell(cell);
+          _lastDragCell = cell;
+        }
+      }
+    }
+    _lastDragPosition = localPosition;
+    if (mounted) setState(() => _dragPosition = localPosition);
+  }
+
+  void _handleDragEnd(int pointer) {
+    if (_pointer != pointer) return;
+    _pointer = null;
+    _lastDragCell = null;
+    _lastDragPosition = null;
+    if (_dragPosition != null && mounted) {
+      setState(() => _dragPosition = null);
+    }
+  }
+
+  void _handleCell(int cell, {bool allowStart = false}) {
     if (_completed) return;
     if (_activePair == null) {
+      if (!allowStart) return;
       final pairIndex = _level.pairs.indexWhere(
         (pair) => pair.start == cell || pair.goal == cell,
       );
@@ -267,28 +337,17 @@ class _JunglePathWidgetState extends State<JunglePathWidget> {
                       ),
                     ],
                   ),
-                  child: GestureDetector(
+                  child: Listener(
+                    key: _boardKey,
                     behavior: HitTestBehavior.opaque,
-                    onPanStart: (_) {},
-                    onPanUpdate: (_) {},
-                    child: Listener(
-                      behavior: HitTestBehavior.opaque,
-                      onPointerDown: (event) {
-                        _pointer = event.pointer;
-                        _handleLocalPosition(event.localPosition, boardSize);
-                      },
-                      onPointerMove: (event) {
-                        if (_pointer == event.pointer) {
-                          _handleLocalPosition(event.localPosition, boardSize);
-                        }
-                      },
-                      onPointerUp: (event) {
-                        if (_pointer == event.pointer) _pointer = null;
-                      },
-                      onPointerCancel: (event) {
-                        if (_pointer == event.pointer) _pointer = null;
-                      },
-                      child: Semantics(
+                    onPointerDown: (event) =>
+                        _handleDragStart(event.pointer, event.position),
+                    onPointerMove: (event) =>
+                        _handleDragUpdate(event.position),
+                    onPointerUp: (event) => _handleDragEnd(event.pointer),
+                    onPointerCancel: (event) =>
+                        _handleDragEnd(event.pointer),
+                    child: Semantics(
                         label:
                             'Jungle path puzzle, level ${level.number}. ${level.instruction}',
                         child: SizedBox(
@@ -307,10 +366,11 @@ class _JunglePathWidgetState extends State<JunglePathWidget> {
                               },
                               colors: _colors,
                               hintCells: _hintCells,
+                              activePair: _activePair,
+                              dragPosition: _dragPosition,
                             ),
                           ),
                         ),
-                      ),
                     ),
                   ),
                 ),
@@ -353,12 +413,16 @@ class _JungleBoardPainter extends CustomPainter {
   final Map<int, List<int>> paths;
   final List<Color> colors;
   final Set<int> hintCells;
+  final int? activePair;
+  final Offset? dragPosition;
 
   const _JungleBoardPainter({
     required this.level,
     required this.paths,
     required this.colors,
     required this.hintCells,
+    required this.activePair,
+    required this.dragPosition,
   });
 
   @override
@@ -417,26 +481,26 @@ class _JungleBoardPainter extends CustomPainter {
         for (final center in centers.skip(1)) {
           linePath.lineTo(center.dx, center.dy);
         }
-        canvas.drawPath(
-          linePath,
-          Paint()
-            ..color = color.withValues(alpha: 0.34)
-            ..strokeWidth = cellSize * 0.48
-            ..strokeCap = StrokeCap.round
-            ..strokeJoin = StrokeJoin.round
-            ..style = PaintingStyle.stroke
-            ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 5),
-        );
-        canvas.drawPath(
-          linePath,
-          Paint()
-            ..color = color
-            ..strokeWidth = cellSize * 0.34
-            ..strokeCap = StrokeCap.round
-            ..strokeJoin = StrokeJoin.round
-            ..style = PaintingStyle.stroke,
-        );
+        _drawVine(canvas, linePath, color, cellSize);
       }
+    }
+
+    final activePath = activePair == null ? null : paths[activePair];
+    if (dragPosition != null && activePath != null && activePath.isNotEmpty) {
+      final previewPath = Path()
+        ..moveTo(_centerAt(activePath.first, cellSize).dx,
+            _centerAt(activePath.first, cellSize).dy);
+      for (final cell in activePath.skip(1)) {
+        final center = _centerAt(cell, cellSize);
+        previewPath.lineTo(center.dx, center.dy);
+      }
+      previewPath.lineTo(dragPosition!.dx, dragPosition!.dy);
+      _drawVine(
+        canvas,
+        previewPath,
+        colors[level.pairs[activePair!].color],
+        cellSize,
+      );
     }
 
     for (final pair in level.pairs) {
@@ -471,6 +535,28 @@ class _JungleBoardPainter extends CustomPainter {
         (cell % level.columns + 0.5) * cellSize,
         (cell ~/ level.columns + 0.5) * cellSize,
       );
+
+  void _drawVine(Canvas canvas, Path path, Color color, double cellSize) {
+    canvas.drawPath(
+      path,
+      Paint()
+        ..color = color.withValues(alpha: 0.34)
+        ..strokeWidth = cellSize * 0.48
+        ..strokeCap = StrokeCap.round
+        ..strokeJoin = StrokeJoin.round
+        ..style = PaintingStyle.stroke
+        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 5),
+    );
+    canvas.drawPath(
+      path,
+      Paint()
+        ..color = color
+        ..strokeWidth = cellSize * 0.34
+        ..strokeCap = StrokeCap.round
+        ..strokeJoin = StrokeJoin.round
+        ..style = PaintingStyle.stroke,
+    );
+  }
 
   void _drawRock(Canvas canvas, Rect cell, double cellSize) {
     final center = cell.center;
@@ -521,5 +607,7 @@ class _JungleBoardPainter extends CustomPainter {
   bool shouldRepaint(covariant _JungleBoardPainter oldDelegate) =>
       oldDelegate.level != level ||
       oldDelegate.paths != paths ||
-      oldDelegate.hintCells != hintCells;
+      oldDelegate.hintCells != hintCells ||
+      oldDelegate.activePair != activePair ||
+      oldDelegate.dragPosition != dragPosition;
 }

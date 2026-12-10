@@ -124,6 +124,26 @@ class AchievementItem {
   });
 }
 
+class RewardItem {
+  final String id;
+  final String title;
+  final String description;
+  final int targetStars;
+  final int rewardCoins;
+  final int rewardGems;
+  final IconData icon;
+
+  const RewardItem({
+    required this.id,
+    required this.title,
+    required this.description,
+    required this.targetStars,
+    required this.rewardCoins,
+    required this.rewardGems,
+    required this.icon,
+  });
+}
+
 const List<AchievementItem> kAchievements = [
   AchievementItem(
     id: 'first_star',
@@ -156,5 +176,35 @@ const List<AchievementItem> kAchievements = [
     target: 1500,
     rewardCoins: 250,
     icon: Icons.monetization_on,
+  ),
+];
+
+const List<RewardItem> kRewards = [
+  RewardItem(
+    id: 'star_gift_1',
+    title: 'First Star Gift',
+    description: 'Collect 1 star from any puzzle',
+    targetStars: 1,
+    rewardCoins: 100,
+    rewardGems: 5,
+    icon: Icons.card_giftcard_rounded,
+  ),
+  RewardItem(
+    id: 'star_gift_5',
+    title: 'Star Chest',
+    description: 'Collect 5 total stars',
+    targetStars: 5,
+    rewardCoins: 250,
+    rewardGems: 10,
+    icon: Icons.inventory_2_rounded,
+  ),
+  RewardItem(
+    id: 'star_gift_10',
+    title: 'Explorer Vault',
+    description: 'Collect 10 total stars',
+    targetStars: 10,
+    rewardCoins: 500,
+    rewardGems: 15,
+    icon: Icons.workspace_premium_rounded,
   ),
 ];

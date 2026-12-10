@@ -68,7 +68,7 @@ const List<MagicSpellLevel> kMagicSpellLevels = [
     objectiveIcon: Icons.auto_awesome_rounded,
     glowColor: Color(0xFFFFD34D),
     recipe: ['star', 'flame'],
-    choices: ['heart', 'star', 'flame'],
+    choices: ['heart', 'flame', 'star'],
   ),
   MagicSpellLevel(
     objective: 'Restore the Crystal Heart',
@@ -77,7 +77,7 @@ const List<MagicSpellLevel> kMagicSpellLevels = [
     objectiveIcon: Icons.favorite_rounded,
     glowColor: Color(0xFFFF5CA8),
     recipe: ['heart', 'leaf', 'wave'],
-    choices: ['diamond', 'heart', 'moon', 'wave', 'leaf'],
+    choices: ['diamond', 'moon', 'heart', 'leaf', 'wave'],
   ),
   MagicSpellLevel(
     objective: 'Unlock the Moon Portal',
@@ -86,7 +86,7 @@ const List<MagicSpellLevel> kMagicSpellLevels = [
     objectiveIcon: Icons.door_sliding_rounded,
     glowColor: Color(0xFFB7A2FF),
     recipe: ['moon', 'key', 'star'],
-    choices: ['sun', 'moon', 'diamond', 'key', 'heart', 'star'],
+    choices: ['sun', 'diamond', 'moon', 'heart', 'key', 'star'],
   ),
   MagicSpellLevel(
     objective: 'Create a Magical Shield',
@@ -95,7 +95,7 @@ const List<MagicSpellLevel> kMagicSpellLevels = [
     objectiveIcon: Icons.shield_rounded,
     glowColor: Color(0xFF65C8FF),
     recipe: ['shield', 'diamond', 'bolt', 'heart'],
-    choices: ['shield', 'flame', 'diamond', 'leaf', 'bolt', 'heart', 'wave'],
+    choices: ['flame', 'shield', 'leaf', 'diamond', 'heart', 'wave', 'bolt'],
   ),
   MagicSpellLevel(
     objective: 'Restore the Enchanted Castle',
@@ -105,14 +105,14 @@ const List<MagicSpellLevel> kMagicSpellLevels = [
     glowColor: Color(0xFFFFC857),
     recipe: ['crown', 'key', 'crystal', 'star'],
     choices: [
-      'crown',
       'moon',
-      'key',
-      'crystal',
+      'crown',
       'heart',
+      'key',
+      'diamond',
+      'crystal',
       'star',
-      'leaf',
-      'diamond'
+      'leaf'
     ],
   ),
   MagicSpellLevel(
@@ -123,15 +123,15 @@ const List<MagicSpellLevel> kMagicSpellLevels = [
     glowColor: Color(0xFFFF806E),
     recipe: ['dragon', 'flame', 'crystal', 'moon', 'heart'],
     choices: [
-      'dragon',
       'flame',
+      'dragon',
       'crystal',
-      'moon',
-      'heart',
       'bolt',
+      'moon',
       'star',
-      'wave',
-      'diamond'
+      'heart',
+      'diamond',
+      'wave'
     ],
   ),
   MagicSpellLevel(
@@ -142,15 +142,15 @@ const List<MagicSpellLevel> kMagicSpellLevels = [
     glowColor: Color(0xFFD49AFF),
     recipe: ['sun', 'moon', 'spiral', 'wave', 'star'],
     choices: [
+      'dragon',
       'sun',
       'moon',
-      'spiral',
-      'wave',
-      'star',
-      'dragon',
       'heart',
+      'spiral',
       'leaf',
+      'wave',
       'key',
+      'star',
       'crystal'
     ],
   ),
@@ -162,18 +162,18 @@ const List<MagicSpellLevel> kMagicSpellLevels = [
     glowColor: Color(0xFFFFC857),
     recipe: ['crown', 'sun', 'diamond', 'dragon', 'moon', 'star'],
     choices: [
-      'crown',
-      'sun',
-      'diamond',
-      'dragon',
-      'moon',
-      'star',
       'flame',
+      'crown',
       'heart',
+      'sun',
       'key',
+      'diamond',
       'spiral',
+      'dragon',
       'shield',
+      'moon',
       'crystal',
+      'star',
     ],
   ),
 ];

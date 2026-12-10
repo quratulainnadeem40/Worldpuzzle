@@ -230,6 +230,42 @@ void main() {
     }
   });
 
+  testWidgets('fast drags interpolate across skipped neighboring cells',
+      (tester) async {
+    var solved = false;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: JunglePathWidget(
+            stage: 1,
+            hintTrigger: 0,
+            onSolved: () => solved = true,
+          ),
+        ),
+      ),
+    );
+
+    final board = tester.getRect(find.byKey(const ValueKey('jungle-board')));
+    const shortcuts = [
+      [0, 2, 6],
+      [3, 11],
+      [12, 14, 15],
+    ];
+    for (final route in shortcuts) {
+      final gesture = await tester.startGesture(
+        _cellCenter(board, 4, route.first),
+      );
+      for (final cell in route.skip(1)) {
+        await gesture.moveTo(_cellCenter(board, 4, cell));
+      }
+      await gesture.up();
+      await tester.pump();
+    }
+
+    expect(solved, isTrue);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('Jungle rejects rocks and wrong endpoints during a real drag',
       (tester) async {
     var solveCount = 0;

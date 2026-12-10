@@ -36,7 +36,13 @@ class _MathPuzzleWidgetState extends State<MathPuzzleWidget> {
     _a = 6 + widget.stage;
     _b = 4 + (widget.stage % 4);
     _answer = _a + _b;
-    _choices = [_answer - 2, _answer - 1, _answer, _answer + 1];
+    // Keep the same four answer values, but vary their displayed positions
+    // across levels so the correct answer is not predictable by position.
+    _choices = switch ((widget.stage - 1) % 3) {
+      0 => [_answer - 2, _answer, _answer - 1, _answer + 1],
+      1 => [_answer - 2, _answer - 1, _answer + 1, _answer],
+      _ => [_answer - 2, _answer - 1, _answer, _answer + 1],
+    };
   }
 
   @override

@@ -2,12 +2,16 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:world_puzzle/model/game_model.dart'
-    show kAchievements, kPlanets, PlanetConfig;
+    show kAchievements, kPlanets, kRewards, PlanetConfig;
 import 'feedback_service.dart';
 
-class GameState extends ChangeNotifier {
+class GameState extends ChangeNotifier with WidgetsBindingObserver {
   static final GameState instance = GameState._internal();
-  GameState._internal();
+  GameState._internal() {
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  bool _initialized = false;
 
   late SharedPreferences _prefs;
 
@@ -20,11 +24,13 @@ class GameState extends ChangeNotifier {
   int selectedPlanetId = 1;
   int equippedSuitIndex = 0;
   int dailyStreakDay = 1;
-  bool dailyClaimedToday = false;
+  String lastDailyClaimDate = '';
   bool ratedApp = false;
 
   Map<String, int> stageStars = {};
   Set<String> claimedAchievements = {};
+  Set<String> unlockedAchievements = {};
+  Set<String> claimedRewards = {};
   Set<int> ownedSuits = {0};
 
   Future<void> init() async {
@@ -39,7 +45,12 @@ class GameState extends ChangeNotifier {
     selectedPlanetId = _prefs.getInt('selectedPlanetId') ?? 1;
     equippedSuitIndex = _prefs.getInt('equippedSuitIndex') ?? 0;
     dailyStreakDay = _prefs.getInt('dailyStreakDay') ?? 1;
-    dailyClaimedToday = _prefs.getBool('dailyClaimedToday') ?? false;
+    lastDailyClaimDate = _prefs.getString('lastDailyClaimDate') ?? '';
+    if (lastDailyClaimDate.isNotEmpty &&
+        lastDailyClaimDate != _todayKey(DateTime.now()) &&
+        lastDailyClaimDate != _todayKey(DateTime.now().subtract(const Duration(days: 1)))) {
+      dailyStreakDay = 1;
+    }
     ratedApp = _prefs.getBool('ratedApp') ?? false;
 
     FeedbackService.soundEnabled = _prefs.getBool('soundEnabled') ?? true;
@@ -56,14 +67,27 @@ class GameState extends ChangeNotifier {
 
     claimedAchievements =
         (_prefs.getStringList('claimedAchievements') ?? []).toSet();
+    unlockedAchievements =
+        (_prefs.getStringList('unlockedAchievements') ?? []).toSet();
+    claimedRewards =
+        (_prefs.getStringList('claimedRewards') ?? []).toSet();
 
     ownedSuits =
         (_prefs.getStringList('ownedSuits') ?? ['0']).map(int.parse).toSet();
 
+    _captureUnlockedAchievements();
+    await _prefs.setStringList(
+      'unlockedAchievements',
+      unlockedAchievements.toList(),
+    );
+
+    _initialized = true;
+    refreshDailyBonusAvailability(notify: false);
     notifyListeners();
   }
 
   Future<void> _save() async {
+    _captureUnlockedAchievements();
     await _prefs.setString('playerName', playerName);
     await _prefs.setInt('playerLevel', playerLevel);
     await _prefs.setDouble('levelProgress', levelProgress);
@@ -74,6 +98,7 @@ class GameState extends ChangeNotifier {
     await _prefs.setInt('equippedSuitIndex', equippedSuitIndex);
     await _prefs.setInt('dailyStreakDay', dailyStreakDay);
     await _prefs.setBool('dailyClaimedToday', dailyClaimedToday);
+    await _prefs.setString('lastDailyClaimDate', lastDailyClaimDate);
     await _prefs.setBool('ratedApp', ratedApp);
     await _prefs.setBool('soundEnabled', FeedbackService.soundEnabled);
     await _prefs.setBool('vibrationEnabled', FeedbackService.vibrationEnabled);
@@ -81,6 +106,10 @@ class GameState extends ChangeNotifier {
     await _prefs.setString('stageStars', jsonEncode(stageStars));
     await _prefs.setStringList(
         'claimedAchievements', claimedAchievements.toList());
+    await _prefs.setStringList(
+        'unlockedAchievements', unlockedAchievements.toList());
+    await _prefs.setStringList(
+        'claimedRewards', claimedRewards.toList());
     await _prefs.setStringList(
         'ownedSuits', ownedSuits.map((e) => e.toString()).toList());
 
@@ -128,6 +157,34 @@ class GameState extends ChangeNotifier {
 
   int get totalStars => stageStars.values.fold(0, (a, b) => a + b);
 
+  static String _todayKey(DateTime date) {
+    return '${date.year.toString().padLeft(4, '0')}-${date.month.toString().padLeft(2, '0')}-${date.day.toString().padLeft(2, '0')}';
+  }
+
+  bool get dailyClaimedToday =>
+      lastDailyClaimDate == _todayKey(DateTime.now());
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (_initialized && state == AppLifecycleState.resumed) {
+      refreshDailyBonusAvailability();
+    }
+  }
+
+  void refreshDailyBonusAvailability({bool notify = true}) {
+    final today = _todayKey(DateTime.now());
+    if (lastDailyClaimDate == today) return;
+
+    final yesterday = _todayKey(
+      DateTime.now().subtract(const Duration(days: 1)),
+    );
+    if (lastDailyClaimDate.isNotEmpty && lastDailyClaimDate != yesterday) {
+      dailyStreakDay = 1;
+    }
+
+    if (notify) notifyListeners();
+  }
+
   int achievementProgress(String id) {
     switch (id) {
       case 'first_star':
@@ -143,43 +200,38 @@ class GameState extends ChangeNotifier {
   }
 
   bool isAchievementUnlocked(String id) {
+    if (unlockedAchievements.contains(id)) return true;
     final matches = kAchievements.where((item) => item.id == id);
     if (matches.isEmpty) return false;
 
     return achievementProgress(id) >= matches.first.target;
   }
 
-  // ACHIEVEMENT NOTIFICATION
-  int get unclaimedAchievementsCount {
-    return kAchievements.where((item) {
-      return isAchievementUnlocked(item.id) &&
-          !claimedAchievements.contains(item.id);
-    }).length;
+  void _captureUnlockedAchievements() {
+    for (final item in kAchievements) {
+      if (achievementProgress(item.id) >= item.target) {
+        unlockedAchievements.add(item.id);
+      }
+    }
   }
 
-  int get unclaimedAchievementCount => unclaimedAchievementsCount;
+  // Each card owns an independent count derived only from its own data.
+  int get achievementsNotificationCount => kAchievements.where((item) {
+        return isAchievementUnlocked(item.id) &&
+            !claimedAchievements.contains(item.id);
+      }).length;
 
-  // DAILY BONUS NOTIFICATION
-  int get dailyBonusNotificationCount {
-    return dailyClaimedToday ? 0 : 1;
-  }
+  int get unclaimedAchievementsCount => achievementsNotificationCount;
+  int get unclaimedAchievementCount => achievementsNotificationCount;
 
-  int get rateUsNotificationCount => ratedApp ? 0 : 1;
+  int get dailyBonusNotificationCount => dailyClaimedToday ? 0 : 1;
 
-  // REWARDS NOTIFICATION
-  // Daily bonus is counted separately and not duplicated here.
-  int get unclaimedRewardsCount {
-    return unclaimedAchievementsCount;
-  }
+  int get rewardsNotificationCount => kRewards.where((item) {
+        return totalStars >= item.targetStars &&
+            !claimedRewards.contains(item.id);
+      }).length;
 
-  // HOME SCREEN INDICATOR
-  int get totalNotificationCount {
-    return unclaimedAchievementsCount +
-        dailyBonusNotificationCount +
-        rateUsNotificationCount;
-  }
-
-  bool get hasNotifications => totalNotificationCount > 0;
+  int get unclaimedRewardsCount => rewardsNotificationCount;
 
   void selectPlanet(int id) {
     if (!isPlanetUnlocked(id)) return;
@@ -235,6 +287,8 @@ class GameState extends ChangeNotifier {
     int? unlockSuit,
   }) async {
     if (coins < coinCost || gems < gemCost) return;
+    // A suit is a one-time purchase. Repeated taps must not charge twice.
+    if (unlockSuit != null && ownedSuits.contains(unlockSuit)) return;
 
     coins = coins - coinCost + addCoins;
     gems = gems - gemCost + addGems;
@@ -256,9 +310,13 @@ class GameState extends ChangeNotifier {
   }
 
   Future<bool> claimDailyBonus() async {
-    if (dailyClaimedToday) return false;
+    refreshDailyBonusAvailability(notify: false);
+    final today = _todayKey(DateTime.now());
+    // The saved claim date is the single source of truth. This avoids a stale
+    // in-memory flag blocking a legitimate claim after midnight.
+    if (lastDailyClaimDate == today) return false;
 
-    dailyClaimedToday = true;
+    lastDailyClaimDate = today;
     coins += 200 * dailyStreakDay;
     gems += 15;
 
@@ -266,6 +324,20 @@ class GameState extends ChangeNotifier {
       dailyStreakDay++;
     }
 
+    await _save();
+    return true;
+  }
+
+  Future<bool> claimReward(String id) async {
+    final matches = kRewards.where((item) => item.id == id);
+    if (matches.isEmpty || claimedRewards.contains(id)) return false;
+
+    final reward = matches.first;
+    if (totalStars < reward.targetStars) return false;
+
+    claimedRewards.add(id);
+    coins += reward.rewardCoins;
+    gems += reward.rewardGems;
     await _save();
     return true;
   }
@@ -279,7 +351,7 @@ class GameState extends ChangeNotifier {
 
     final achievement = matches.first;
 
-    if (achievementProgress(id) < achievement.target) {
+    if (!isAchievementUnlocked(id)) {
       return false;
     }
 
@@ -320,6 +392,8 @@ class GameState extends ChangeNotifier {
 
     stageStars.clear();
     claimedAchievements.clear();
+    unlockedAchievements.clear();
+    claimedRewards.clear();
     ownedSuits = {0};
 
     playerName = 'Player_Abdullah';
@@ -331,7 +405,7 @@ class GameState extends ChangeNotifier {
     selectedPlanetId = 1;
     equippedSuitIndex = 0;
     dailyStreakDay = 1;
-    dailyClaimedToday = false;
+    lastDailyClaimDate = '';
     ratedApp = false;
 
     await _save();
