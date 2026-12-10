@@ -1,6 +1,8 @@
+
 import 'package:flutter/material.dart';
 import 'package:world_puzzle/core/theme.dart';
 import 'package:world_puzzle/model/game_model.dart';
+import 'package:world_puzzle/screens/eight_planet_screen.dart';
 import 'package:world_puzzle/screens/game_play_screen.dart';
 import 'package:world_puzzle/service/feedback_service.dart';
 import 'package:world_puzzle/service/storage_service.dart';
@@ -10,6 +12,17 @@ class LevelMapScreen extends StatelessWidget {
   final PlanetConfig planet;
 
   const LevelMapScreen({super.key, required this.planet});
+
+  // Opens the Eight Planets screen from any planet's level map.
+  // Keeps the first route and removes intermediate navigation routes.
+  void _openEightPlanets(BuildContext context) {
+    Navigator.of(context, rootNavigator: true).pushAndRemoveUntil(
+      MaterialPageRoute<void>(
+        builder: (_) => const EightPlanetsScreen(),
+      ),
+      (route) => route.isFirst,
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -61,7 +74,7 @@ class LevelMapScreen extends StatelessWidget {
                           planet: planet,
                           completedStages: completedStages,
                           compact: compact,
-                          onBack: () => Navigator.pop(context),
+                          onBack: () => _openEightPlanets(context),
                         ),
                         SizedBox(height: compact ? 8 : 12),
                         _PlanetProgress(
@@ -133,6 +146,7 @@ class LevelMapScreen extends StatelessWidget {
                                             );
                                             return;
                                           }
+
                                           navigator.push(
                                             MaterialPageRoute(
                                               builder: (_) => GameplayScreen(

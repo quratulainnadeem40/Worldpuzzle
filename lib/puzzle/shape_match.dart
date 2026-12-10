@@ -4,8 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:world_puzzle/service/feedback_service.dart';
 
 /// Mars Planet's eight-stage shape-building puzzle.
-/// Level 1 keeps the original tap-a-piece / tap-its-matching-slot interaction.
-/// Levels 2-8 use drag-and-drop into illustrated silhouette slots.
+/// All eight stages use drag-and-drop into matching silhouette slots.
 class ShapeMatchWidget extends StatefulWidget {
   final int stage;
   final int hintTrigger;
@@ -25,7 +24,6 @@ class ShapeMatchWidget extends StatefulWidget {
 class _ShapeMatchWidgetState extends State<ShapeMatchWidget> {
   late List<bool> _levelOneMatched;
   late List<bool> _matched;
-  int? _selected;
   int? _wrongSlot;
   int? _hintedIndex;
   bool _reportedSolved = false;
@@ -46,7 +44,6 @@ class _ShapeMatchWidgetState extends State<ShapeMatchWidget> {
     if (oldWidget.stage != widget.stage) {
       _matched = List<bool>.filled(_level.pieces.length, false);
       _levelOneMatched = List<bool>.filled(_level.pieces.length, false);
-      _selected = null;
       _wrongSlot = null;
       _hintedIndex = null;
       _reportedSolved = false;
@@ -61,7 +58,6 @@ class _ShapeMatchWidgetState extends State<ShapeMatchWidget> {
     if (next < 0) return;
     setState(() {
       _hintedIndex = next;
-      if (_isLevelOne) _selected = next;
       _wrongSlot = null;
     });
   }
@@ -70,7 +66,6 @@ class _ShapeMatchWidgetState extends State<ShapeMatchWidget> {
     if (_levelOneMatched[index]) return;
     setState(() {
       _levelOneMatched[index] = true;
-      _selected = null;
       _hintedIndex = null;
     });
     FeedbackService.tap();
@@ -246,53 +241,63 @@ class _ShapeMatchWidgetState extends State<ShapeMatchWidget> {
                 itemBuilder: (context, index) {
                   final piece = _level.pieces[index];
                   final matched = _levelOneMatched[index];
-                  final selectedCorrectly = _selected == index;
                   final hinted = _hintedIndex == index;
-                  return GestureDetector(
-                    onTap: () {
-                      if (matched) return;
-                      if (_selected == index) {
+                  return DragTarget<int>(
+                    onWillAcceptWithDetails: (_) => !matched,
+                    onAcceptWithDetails: (details) {
+                      if (details.data == index) {
                         _completeLevelOne(index);
                       } else {
-                        FeedbackService.error();
+                        _showWrong(index);
                       }
                     },
-                    child: AnimatedContainer(
-                      duration: const Duration(milliseconds: 180),
-                      decoration: BoxDecoration(
-                        color: matched
-                            ? piece.color.withValues(alpha: .18)
-                            : const Color(0xFF10182D),
-                        borderRadius: BorderRadius.circular(15),
-                        border: Border.all(
+                    builder: (context, candidates, rejected) {
+                      final hovering = candidates.isNotEmpty;
+                      final wrong = _wrongSlot == index;
+                      return AnimatedContainer(
+                        duration: const Duration(milliseconds: 180),
+                        decoration: BoxDecoration(
+                          color: matched
+                              ? piece.color.withValues(alpha: .18)
+                              : wrong
+                                  ? const Color(0xFFB83E55).withValues(alpha: .25)
+                                  : hovering
+                                      ? piece.color.withValues(alpha: .16)
+                                      : const Color(0xFF10182D),
+                          borderRadius: BorderRadius.circular(15),
+                          border: Border.all(
+                            color: wrong
+                                ? const Color(0xFFFF7185)
+                                : matched || hovering
+                                    ? piece.color
+                                    : hinted
+                                        ? const Color(0xFFFFD27A)
+                                        : piece.color.withValues(alpha: .48),
+                            width: matched || hovering || hinted || wrong ? 2.2 : 1.2,
+                          ),
+                          boxShadow: matched || hovering || hinted
+                              ? [
+                                  BoxShadow(
+                                    color: hinted
+                                        ? const Color(0xFFFFD27A).withValues(alpha: .3)
+                                        : piece.color.withValues(alpha: .22),
+                                    blurRadius: 10,
+                                  ),
+                                ]
+                              : null,
+                        ),
+                        child: Center(
+                          child: _ShapeArtwork(
+                            kind: piece.kind,
                             color: matched
                                 ? piece.color
-                                : (hinted || selectedCorrectly
-                                    ? const Color(0xFFFFD27A)
-                                    : piece.color.withValues(alpha: .48)),
-                            width: matched || selectedCorrectly || hinted
-                                ? 2.2
-                                : 1.2),
-                        boxShadow: matched || selectedCorrectly || hinted
-                            ? [
-                                BoxShadow(
-                                    color: hinted
-                                        ? const Color(0xFFFFD27A)
-                                            .withValues(alpha: .3)
-                                        : piece.color.withValues(alpha: .22),
-                                    blurRadius: 10)
-                              ]
-                            : null,
-                      ),
-                      child: Center(
-                          child: _ShapeArtwork(
-                              kind: piece.kind,
-                              color: matched
-                                  ? piece.color
-                                  : piece.color.withValues(alpha: .30),
-                              size: compact ? 37 : 49,
-                              silhouette: !matched)),
-                    ),
+                                : piece.color.withValues(alpha: .30),
+                            size: compact ? 37 : 49,
+                            silhouette: !matched,
+                          ),
+                        ),
+                      );
+                    },
                   );
                 },
               ),
@@ -307,42 +312,39 @@ class _ShapeMatchWidgetState extends State<ShapeMatchWidget> {
                 children: List.generate(_level.pieces.length, (index) {
                   final piece = _level.pieces[index];
                   final matched = _levelOneMatched[index];
-                  final selected = _selected == index;
                   final hinted = _hintedIndex == index;
                   return Expanded(
                     child: Padding(
                       padding: const EdgeInsets.symmetric(vertical: 3),
-                      child: GestureDetector(
-                        onTap: matched
-                            ? null
-                            : () {
-                                FeedbackService.tap();
-                                setState(() => _selected = index);
-                              },
-                        child: AnimatedContainer(
-                          duration: const Duration(milliseconds: 160),
-                          width: double.infinity,
-                          decoration: BoxDecoration(
-                            color: selected || hinted
-                                ? piece.color.withValues(alpha: .22)
-                                : const Color(0xFF10182D),
-                            borderRadius: BorderRadius.circular(12),
-                            border: Border.all(
-                                color: selected || hinted
-                                    ? const Color(0xFFFFD27A)
-                                    : piece.color.withValues(alpha: .35),
-                                width: selected || hinted ? 2 : 1),
-                          ),
-                          child: Center(
-                              child: matched
-                                  ? const Icon(Icons.check_rounded,
-                                      color: Color(0xFF8DE6B1))
-                                  : _ShapeArtwork(
-                                      kind: piece.kind,
-                                      color: piece.color,
-                                      size: compact ? 27 : 34)),
-                        ),
-                      ),
+                      child: matched
+                          ? AnimatedContainer(
+                              duration: const Duration(milliseconds: 160),
+                              width: double.infinity,
+                              decoration: BoxDecoration(
+                                color: const Color(0xFF10182D),
+                                borderRadius: BorderRadius.circular(12),
+                                border: Border.all(color: piece.color.withValues(alpha: .35)),
+                              ),
+                              child: const Center(
+                                child: Icon(Icons.check_rounded,
+                                    color: Color(0xFF8DE6B1)),
+                              ),
+                            )
+                          : Draggable<int>(
+                              data: index,
+                              maxSimultaneousDrags: 1,
+                              onDragStarted: FeedbackService.tap,
+                              feedback: Material(
+                                color: Colors.transparent,
+                                child: _trayPiece(piece, compact, enlarged: true,
+                                    hinted: hinted),
+                              ),
+                              childWhenDragging: Opacity(
+                                opacity: .22,
+                                child: _levelOneTrayPiece(piece, compact, hinted: hinted),
+                              ),
+                              child: _levelOneTrayPiece(piece, compact, hinted: hinted),
+                            ),
                     ),
                   );
                 }),
@@ -352,6 +354,28 @@ class _ShapeMatchWidgetState extends State<ShapeMatchWidget> {
         ],
       );
     });
+  }
+
+  Widget _levelOneTrayPiece(_PuzzlePiece piece, bool compact, {bool hinted = false}) {
+    return AnimatedContainer(
+      duration: const Duration(milliseconds: 160),
+      width: double.infinity,
+      decoration: BoxDecoration(
+        color: hinted ? piece.color.withValues(alpha: .22) : const Color(0xFF10182D),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(
+          color: hinted ? const Color(0xFFFFD27A) : piece.color.withValues(alpha: .35),
+          width: hinted ? 2 : 1,
+        ),
+      ),
+      child: Center(
+        child: _ShapeArtwork(
+          kind: piece.kind,
+          color: piece.color,
+          size: compact ? 27 : 34,
+        ),
+      ),
+    );
   }
 
   Widget _buildIllustratedBoard(bool compact) {
@@ -520,9 +544,7 @@ class _ShapeMatchWidgetState extends State<ShapeMatchWidget> {
               const SizedBox(width: 5),
               Expanded(
                 child: Text(
-                  _isLevelOne
-                      ? 'SELECT A SHAPE, THEN TAP ITS MATCH'
-                      : 'DRAG THE PIECES INTO THE MATCHING SLOTS',
+                  'DRAG THE PIECES INTO THE MATCHING SLOTS',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(

@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:world_puzzle/core/theme.dart';
 import 'package:world_puzzle/puzzle/earth_picture_artwork.dart';
@@ -195,7 +196,7 @@ class _JigsawPuzzleWidgetState extends State<JigsawPuzzleWidget> {
               ),
               const SizedBox(height: 3),
               Text(
-                '${_level.difficulty}  •  Drag each piece to its place',
+                '${_level.difficulty}  •  Hold a piece and drag it to its place',
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
@@ -418,7 +419,7 @@ class _JigsawPuzzleWidgetState extends State<JigsawPuzzleWidget> {
               const SizedBox(width: 4),
               Expanded(
                 child: Text(
-                  'DRAG A PIECE TO ITS MATCHING SLOT',
+                  'SWIPE TO SCROLL • HOLD A PIECE TO DRAG',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
@@ -444,7 +445,11 @@ class _JigsawPuzzleWidgetState extends State<JigsawPuzzleWidget> {
             child: GridView.builder(
               key: const ValueKey('earth-picture-piece-tray'),
               padding: EdgeInsets.zero,
-              physics: const BouncingScrollPhysics(),
+              primary: false,
+              physics: const BouncingScrollPhysics(
+                parent: AlwaysScrollableScrollPhysics(),
+              ),
+              dragStartBehavior: DragStartBehavior.start,
               gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
                 crossAxisCount: trayColumns,
                 crossAxisSpacing: compact ? 4 : 6,
@@ -467,9 +472,11 @@ class _JigsawPuzzleWidgetState extends State<JigsawPuzzleWidget> {
                   compact,
                   isHinted: isHinted,
                 );
-                return Draggable<int>(
+                return LongPressDraggable<int>(
                   key: ValueKey('earth-piece-$piece'),
                   data: piece,
+                  // A normal swipe scrolls the tray. Holding a piece starts drag.
+                  delay: const Duration(milliseconds: 250),
                   maxSimultaneousDrags: 1,
                   onDragStarted: FeedbackService.tap,
                   feedback: Material(
