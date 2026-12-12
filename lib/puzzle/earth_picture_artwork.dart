@@ -203,7 +203,7 @@ void _paintScene(
       _paintPanda(canvas, const Offset(100, 91), 1, opacity);
       break;
     case 2:
-      _paintRabbit(canvas, const Offset(98, 91), 1, opacity);
+      _paintRabbit(canvas, const Offset(98, 70), 0.8, opacity);
       _paintCarrot(canvas, const Offset(151, 111), 0.7, opacity);
       break;
     case 3:
@@ -275,24 +275,49 @@ void _paintRabbit(Canvas canvas, Offset center, double scale, double opacity) {
   canvas.save();
   canvas.translate(center.dx, center.dy);
   canvas.scale(scale);
-  _paintOval(canvas, const Rect.fromLTWH(-35, 18, 70, 76),
+  _paintPath(
+      canvas,
+      [
+        const Offset(18, 20),
+        const Offset(43, 9),
+        const Offset(49, 29),
+        const Offset(36, 45),
+        const Offset(20, 38),
+      ],
+      const Color(0xFFFFFBF4),
+      opacity);
+  _paintOval(canvas, const Rect.fromLTWH(-31, 16, 62, 70),
       const Color(0xFFFFFBF4), opacity);
-  _paintOval(canvas, const Rect.fromLTWH(-30, -79, 24, 68),
+  _paintOval(canvas, const Rect.fromLTWH(-30, -78, 24, 66),
       const Color(0xFFFFFBF4), opacity);
-  _paintOval(canvas, const Rect.fromLTWH(6, -79, 24, 68),
+  _paintOval(canvas, const Rect.fromLTWH(6, -78, 24, 66),
       const Color(0xFFFFFBF4), opacity);
-  _paintOval(canvas, const Rect.fromLTWH(-23, -69, 10, 48),
+  _paintOval(canvas, const Rect.fromLTWH(-22, -69, 8, 44),
       const Color(0xFFF59BAE), opacity);
-  _paintOval(canvas, const Rect.fromLTWH(13, -69, 10, 48),
+  _paintOval(canvas, const Rect.fromLTWH(14, -69, 8, 44),
       const Color(0xFFF59BAE), opacity);
-  _paintCircle(
-      canvas, const Offset(-16, -24), 5, const Color(0xFF352C38), opacity);
-  _paintCircle(
-      canvas, const Offset(16, -24), 5, const Color(0xFF352C38), opacity);
-  _paintCircle(
-      canvas, const Offset(0, -9), 5, const Color(0xFFEE829A), opacity);
-  _paintOval(canvas, const Rect.fromLTWH(-12, 49, 24, 18),
+  _paintOval(canvas, const Rect.fromLTWH(-32, -40, 64, 58),
       const Color(0xFFFFFBF4), opacity);
+  _paintCircle(
+      canvas, const Offset(-14, -17), 4, const Color(0xFF352C38), opacity);
+  _paintCircle(
+      canvas, const Offset(14, -17), 4, const Color(0xFF352C38), opacity);
+  _paintOval(canvas, const Rect.fromLTWH(-10, -5, 20, 15),
+      const Color(0xFFFFD8D8), opacity);
+  _paintCircle(
+      canvas, const Offset(0, -3), 3.5, const Color(0xFFEE829A), opacity);
+  _paintLine(canvas, const Offset(0, 0), const Offset(0, 5),
+      const Color(0xFF6D4A52), 1.8, opacity);
+  _paintLine(canvas, const Offset(-1, 5), const Offset(-6, 8),
+      const Color(0xFF6D4A52), 1.6, opacity);
+  _paintLine(canvas, const Offset(1, 5), const Offset(6, 8),
+      const Color(0xFF6D4A52), 1.6, opacity);
+  _paintCircle(
+      canvas, const Offset(-20, 80), 12, const Color(0xFFFFFBF4), opacity);
+  _paintCircle(
+      canvas, const Offset(20, 80), 12, const Color(0xFFFFFBF4), opacity);
+  _paintCircle(
+      canvas, const Offset(44, 27), 8, const Color(0xFFFFFBF4), opacity);
   canvas.restore();
 }
 
@@ -440,8 +465,33 @@ void _paintFox(Canvas canvas, Offset center, double scale, double opacity) {
   canvas.save();
   canvas.translate(center.dx, center.dy);
   canvas.scale(scale);
-  _paintOval(canvas, const Rect.fromLTWH(-30, -31, 60, 64),
+  final tail = Path()
+    ..moveTo(13, 17)
+    ..cubicTo(32, 2, 48, 10, 53, 26)
+    ..cubicTo(46, 37, 31, 39, 15, 31)
+    ..close();
+  canvas.drawPath(
+    tail,
+    Paint()..color = const Color(0xFFE9853E).withValues(alpha: opacity),
+  );
+  _paintPath(
+      canvas,
+      [
+        const Offset(42, 16),
+        const Offset(54, 25),
+        const Offset(43, 34),
+        const Offset(37, 26),
+      ],
+      const Color(0xFFFFF0D8),
+      opacity);
+  _paintOval(canvas, const Rect.fromLTWH(-27, 4, 55, 39),
       const Color(0xFFE9853E), opacity);
+  _paintOval(canvas, const Rect.fromLTWH(-11, 22, 23, 19),
+      const Color(0xFFFFF0D8), opacity);
+  _paintLine(canvas, const Offset(-16, 34), const Offset(-18, 48),
+      const Color(0xFFB95D2E), 5, opacity);
+  _paintLine(canvas, const Offset(15, 34), const Offset(17, 48),
+      const Color(0xFFB95D2E), 5, opacity);
   _paintPath(
       canvas,
       [
@@ -454,19 +504,45 @@ void _paintFox(Canvas canvas, Offset center, double scale, double opacity) {
   _paintPath(
       canvas,
       [
+        const Offset(-22, -18),
+        const Offset(-19, -46),
+        const Offset(-5, -25),
+      ],
+      const Color(0xFFC86435),
+      opacity);
+  _paintPath(
+      canvas,
+      [
         const Offset(2, -28),
         const Offset(21, -54),
         const Offset(28, -15),
       ],
       const Color(0xFFE9853E),
       opacity);
-  _paintOval(canvas, const Rect.fromLTWH(-18, -3, 36, 29),
+  _paintPath(
+      canvas,
+      [
+        const Offset(5, -25),
+        const Offset(20, -47),
+        const Offset(24, -16),
+      ],
+      const Color(0xFFC86435),
+      opacity);
+  _paintOval(canvas, const Rect.fromLTWH(-29, -31, 58, 60),
+      const Color(0xFFE9853E), opacity);
+  _paintOval(canvas, const Rect.fromLTWH(-17, -3, 34, 24),
       const Color(0xFFFFF0D8), opacity);
   _paintCircle(
-      canvas, const Offset(-11, -12), 3, const Color(0xFF312A2A), opacity);
+      canvas, const Offset(-11, -12), 3.5, const Color(0xFF312A2A), opacity);
   _paintCircle(
-      canvas, const Offset(11, -12), 3, const Color(0xFF312A2A), opacity);
-  _paintCircle(canvas, const Offset(0, 5), 4, const Color(0xFF312A2A), opacity);
+      canvas, const Offset(11, -12), 3.5, const Color(0xFF312A2A), opacity);
+  _paintCircle(canvas, const Offset(0, 3), 4, const Color(0xFF312A2A), opacity);
+  _paintLine(canvas, const Offset(0, 7), const Offset(0, 12),
+      const Color(0xFF6D3B31), 1.8, opacity);
+  _paintLine(canvas, const Offset(-1, 12), const Offset(-6, 15),
+      const Color(0xFF6D3B31), 1.6, opacity);
+  _paintLine(canvas, const Offset(1, 12), const Offset(6, 15),
+      const Color(0xFF6D3B31), 1.6, opacity);
   canvas.restore();
 }
 

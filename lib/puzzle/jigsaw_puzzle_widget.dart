@@ -22,8 +22,25 @@ class JigsawPuzzleWidget extends StatefulWidget {
   State<JigsawPuzzleWidget> createState() => _JigsawPuzzleWidgetState();
 }
 
+List<int> createEarthPieceOrder(int pieceCount, {math.Random? random}) {
+  if (pieceCount < 0) {
+    throw ArgumentError.value(pieceCount, 'pieceCount', 'Must not be negative');
+  }
+
+  final order = List<int>.generate(pieceCount, (index) => index)
+    ..shuffle(random);
+  if (order.length > 1 &&
+      order.indexed.every((entry) => entry.$1 == entry.$2)) {
+    final first = order[0];
+    order[0] = order[1];
+    order[1] = first;
+  }
+  return order;
+}
+
 class _JigsawPuzzleWidgetState extends State<JigsawPuzzleWidget> {
   late List<int?> _placedPieces;
+  late List<int> _trayOrder;
   int? _hintedPiece;
   int? _wrongSlot;
   bool _completionReported = false;
@@ -32,11 +49,6 @@ class _JigsawPuzzleWidgetState extends State<JigsawPuzzleWidget> {
       _earthLevels[(widget.stage - 1).clamp(0, _earthLevels.length - 1)];
 
   int get _placedCount => _placedPieces.whereType<int>().length;
-
-  List<int> get _trayOrder {
-    final count = _level.pieceCount;
-    return List.generate(count, (index) => (index + widget.stage * 3) % count);
-  }
 
   @override
   void initState() {
@@ -57,6 +69,7 @@ class _JigsawPuzzleWidgetState extends State<JigsawPuzzleWidget> {
 
   void _resetPuzzle() {
     _placedPieces = List<int?>.filled(_level.pieceCount, null);
+    _trayOrder = createEarthPieceOrder(_level.pieceCount);
     _hintedPiece = null;
     _wrongSlot = null;
     _completionReported = false;
@@ -66,10 +79,17 @@ class _JigsawPuzzleWidgetState extends State<JigsawPuzzleWidget> {
     if (_completionReported) return;
     final nextPiece = _placedPieces.indexWhere((piece) => piece == null);
     if (nextPiece < 0) return;
-    setState(() {
-      _hintedPiece = nextPiece;
-      _wrongSlot = null;
-    });
+
+    _placedPieces[nextPiece] = nextPiece;
+    _hintedPiece = null;
+    _wrongSlot = null;
+    FeedbackService.tap();
+
+    if (_placedPieces.every((placed) => placed != null)) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _reportSolved();
+      });
+    }
   }
 
   void _handleDrop(int slot, int piece) {
@@ -104,7 +124,7 @@ class _JigsawPuzzleWidgetState extends State<JigsawPuzzleWidget> {
 
   void _reportSolved() {
     if (_completionReported) return;
-    _completionReported = true;
+    setState(() => _completionReported = true);
     widget.onSolved();
   }
 
@@ -156,22 +176,94 @@ class _JigsawPuzzleWidgetState extends State<JigsawPuzzleWidget> {
               _buildHeader(compact),
               SizedBox(height: compact ? 6 : 9),
               Expanded(
-                child: AnimatedScale(
-                  scale: _completionReported ? 1.015 : 1,
+                child: AnimatedSwitcher(
                   duration: const Duration(milliseconds: 420),
-                  curve: Curves.easeOutBack,
-                  child: _buildBoard(compact),
+                  switchInCurve: Curves.easeOutCubic,
+                  switchOutCurve: Curves.easeInCubic,
+                  transitionBuilder: (child, animation) => FadeTransition(
+                    opacity: animation,
+                    child: ScaleTransition(
+                      scale: Tween<double>(begin: .94, end: 1).animate(
+                        CurvedAnimation(
+                          parent: animation,
+                          curve: Curves.easeOutBack,
+                        ),
+                      ),
+                      child: child,
+                    ),
+                  ),
+                  child: _completionReported
+                      ? _buildCompletedImage()
+                      : _buildBoard(compact),
                 ),
               ),
-              SizedBox(height: compact ? 6 : 9),
-              SizedBox(
-                height: trayHeight,
-                child: _buildTray(compact),
-              ),
+              if (_completionReported)
+                _buildCompletedNotice(compact)
+              else ...[
+                SizedBox(height: compact ? 6 : 9),
+                SizedBox(
+                  height: trayHeight,
+                  child: _buildTray(compact),
+                ),
+              ],
             ],
           ),
         );
       },
+    );
+  }
+
+  Widget _buildCompletedImage() {
+    return Center(
+      key: const ValueKey('earth-completed-image'),
+      child: AspectRatio(
+        aspectRatio: 4 / 3,
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(14),
+          child: CustomPaint(
+            key: const ValueKey('earth-complete-picture'),
+            painter: EarthPicturePainter(widget.stage),
+            child: const SizedBox.expand(),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildCompletedNotice(bool compact) {
+    return Padding(
+      padding: EdgeInsets.only(top: compact ? 6 : 9),
+      child: Container(
+        width: double.infinity,
+        padding: EdgeInsets.symmetric(
+          horizontal: compact ? 10 : 14,
+          vertical: compact ? 10 : 13,
+        ),
+        decoration: BoxDecoration(
+          color: const Color(0xFF123D2D),
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(
+            color: AppColors.royalGold.withValues(alpha: .8),
+          ),
+        ),
+        child: const Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(Icons.check_circle_rounded,
+                color: Color(0xFF9CF0AE), size: 18),
+            SizedBox(width: 7),
+            Text(
+              'PICTURE RESTORED',
+              style: TextStyle(
+                color: AppColors.royalGold,
+                fontSize: 10,
+                fontWeight: FontWeight.w900,
+                letterSpacing: .9,
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 

@@ -1,8 +1,26 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:world_puzzle/puzzle/jigsaw_puzzle_widget.dart';
 
 void main() {
+  test('piece order is a shuffled permutation for every Earth level size', () {
+    const pieceCounts = [4, 6, 9, 12, 16, 20, 25, 30];
+
+    for (final pieceCount in pieceCounts) {
+      final order = createEarthPieceOrder(
+        pieceCount,
+        random: math.Random(pieceCount),
+      );
+      expect(
+        order,
+        unorderedEquals(List<int>.generate(pieceCount, (i) => i)),
+      );
+      expect(order, isNot(List<int>.generate(pieceCount, (i) => i)));
+    }
+  });
+
   testWidgets('renders the distinct artwork title for all Earth levels',
       (tester) async {
     tester.view.physicalSize = const Size(420, 820);
@@ -45,7 +63,7 @@ void main() {
     }
   });
 
-  testWidgets('hint highlights a piece without solving the Earth puzzle',
+  testWidgets('hint places the next piece and the remaining pieces still solve',
       (tester) async {
     tester.view.physicalSize = const Size(420, 820);
     tester.view.devicePixelRatio = 1;
@@ -76,51 +94,21 @@ void main() {
     expect(find.text('0/4'), findsOneWidget);
 
     await pumpPuzzle(1);
-    expect(find.text('GLOWING SLOT MATCHES THE HINTED PIECE'), findsOneWidget);
-    expect(find.text('0/4'), findsOneWidget);
+    expect(find.text('1/4'), findsOneWidget);
     expect(solveCount, 0);
 
-    var placedCount = 0;
-    for (final piece in [3, 0, 1, 2]) {
-      final pieceFinder = find.byKey(ValueKey('earth-piece-$piece'));
-      for (var attempt = 0;
-          attempt < 5 && pieceFinder.evaluate().isEmpty;
-          attempt++) {
-        await tester.drag(
-          find.byKey(const ValueKey('earth-picture-piece-tray')),
-          const Offset(0, -100),
-        );
-        await tester.pumpAndSettle();
-      }
-      expect(pieceFinder, findsOneWidget);
-      await tester.ensureVisible(pieceFinder);
+    for (var placedCount = 2; placedCount <= 4; placedCount++) {
+      await pumpPuzzle(placedCount);
       await tester.pumpAndSettle();
-      final source = tester.getCenter(
-        pieceFinder,
-      );
-      final destination = tester.getCenter(
-        find.byKey(ValueKey('earth-slot-$piece')),
-      );
-      await _longPressDragFrom(tester, source, destination);
-      await tester.pumpAndSettle();
-      placedCount++;
       expect(find.text('$placedCount/4'), findsOneWidget);
+      expect(solveCount, placedCount == 4 ? 1 : 0);
     }
 
     expect(find.text('4/4'), findsOneWidget);
-    expect(solveCount, 1);
+    expect(
+        find.byKey(const ValueKey('earth-complete-picture')), findsOneWidget);
+    expect(
+        find.byKey(const ValueKey('earth-picture-piece-tray')), findsNothing);
+    expect(find.text('PICTURE RESTORED'), findsOneWidget);
   });
-}
-
-Future<void> _longPressDragFrom(
-  WidgetTester tester,
-  Offset source,
-  Offset target,
-) async {
-  final gesture = await tester.startGesture(source);
-  await tester.pump(const Duration(milliseconds: 300));
-  await gesture.moveTo(target);
-  await tester.pump();
-  await gesture.up();
-  await tester.pumpAndSettle();
 }

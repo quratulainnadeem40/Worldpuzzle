@@ -37,6 +37,7 @@ class _GameplayScreenState extends State<GameplayScreen> {
   bool _completionProcessed = false;
   bool _hintRequestInFlight = false;
   bool _crystalHintPending = false;
+  bool _jungleEditing = false;
   bool _isNavigating = false;
   int _rewardCoins = 0;
   int _rewardGems = 0;
@@ -44,6 +45,7 @@ class _GameplayScreenState extends State<GameplayScreen> {
   Future<void> _handleSolved() async {
     if (_completionProcessed || !mounted) return;
     _completionProcessed = true;
+    _jungleEditing = false;
 
     final revealEarthPicture = widget.planet.mechanic == PuzzleMechanic.jigsaw;
     if (revealEarthPicture) {
@@ -72,6 +74,12 @@ class _GameplayScreenState extends State<GameplayScreen> {
   }
 
   Future<void> _triggerHint() async {
+    if (_jungleEditing) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Disconnect a path before using a hint.')),
+      );
+      return;
+    }
     if (_solved ||
         _completionProcessed ||
         _hintRequestInFlight ||
@@ -108,6 +116,7 @@ class _GameplayScreenState extends State<GameplayScreen> {
     setState(() {
       _solved = false;
       _crystalHintPending = false;
+      _jungleEditing = false;
       _showCompletionOverlay = false;
       _completionProcessed = false;
       _resetSeed++;
@@ -193,6 +202,7 @@ class _GameplayScreenState extends State<GameplayScreen> {
           stage: widget.stage,
           hintTrigger: _hintTrigger,
           onSolved: _handleSolved,
+          onPathDisconnected: _handleJunglePathDisconnected,
         );
       case PuzzleMechanic.galaxyNumber:
         return GalaxyNumberWidget(
@@ -214,6 +224,23 @@ class _GameplayScreenState extends State<GameplayScreen> {
           },
         );
     }
+  }
+
+  void _editJungleConnections() {
+    if (!mounted || widget.planet.mechanic != PuzzleMechanic.junglePath) return;
+    setState(() {
+      _solved = false;
+      _completionProcessed = false;
+      _jungleEditing = true;
+      _showCompletionOverlay = false;
+      _rewardCoins = 0;
+      _rewardGems = 0;
+    });
+  }
+
+  void _handleJunglePathDisconnected() {
+    if (!mounted || !_jungleEditing) return;
+    setState(() => _jungleEditing = false);
   }
 
   Widget _buildMarsScreen() {
@@ -324,9 +351,19 @@ class _GameplayScreenState extends State<GameplayScreen> {
           builder: (_, __) => Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              _marsWalletPill('🪙', GameState.instance.coins, compact),
+              _marsWalletPill(
+                Icons.monetization_on_rounded,
+                GameState.instance.coins,
+                compact,
+                const Color(0xFFFFC857),
+              ),
               const SizedBox(width: 5),
-              _marsWalletPill('💎', GameState.instance.gems, compact),
+              _marsWalletPill(
+                Icons.diamond_rounded,
+                GameState.instance.gems,
+                compact,
+                const Color(0xFF91D8FF),
+              ),
             ],
           ),
         ),
@@ -334,21 +371,35 @@ class _GameplayScreenState extends State<GameplayScreen> {
     );
   }
 
-  Widget _marsWalletPill(String symbol, int value, bool compact) {
+  Widget _marsWalletPill(
+    IconData icon,
+    int value,
+    bool compact,
+    Color color,
+  ) {
     return Container(
       padding: EdgeInsets.symmetric(
           horizontal: compact ? 7 : 9, vertical: compact ? 6 : 8),
       decoration: BoxDecoration(
         color: const Color(0xFF10162B).withValues(alpha: .9),
         borderRadius: BorderRadius.circular(14),
-        border:
-            Border.all(color: const Color(0xFFFFC66D).withValues(alpha: .65)),
+        border: Border.all(color: color.withValues(alpha: .65)),
       ),
-      child: Text('$symbol $value',
-          style: TextStyle(
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: compact ? 12 : 14, color: color),
+          const SizedBox(width: 4),
+          Text(
+            '$value',
+            style: TextStyle(
               fontSize: compact ? 9 : 11,
               fontWeight: FontWeight.w900,
-              color: Colors.white)),
+              color: Colors.white,
+            ),
+          ),
+        ],
+      ),
     );
   }
 
@@ -510,6 +561,26 @@ class _GameplayScreenState extends State<GameplayScreen> {
                         ),
                       ),
                       SizedBox(height: compact ? 12 : 16),
+                      if (widget.planet.mechanic ==
+                          PuzzleMechanic.junglePath) ...[
+                        ArcadeButton(
+                          gradient: const [
+                            Color(0xFF658B46),
+                            Color(0xFF355C38),
+                          ],
+                          borderColor: const Color(0xFFB7EB62),
+                          onTap: _editJungleConnections,
+                          child: const Text(
+                            'EDIT CONNECTIONS',
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              fontWeight: FontWeight.w900,
+                              fontSize: 13,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                      ],
                       ArcadeButton(
                         gradient: const [
                           AppColors.playGreenTop,
@@ -606,6 +677,24 @@ class _GameplayScreenState extends State<GameplayScreen> {
     if (stage == 6) return 'MEDIUM-HARD';
     if (stage == 7) return 'HARD';
     return 'FINAL CHALLENGE';
+  }
+
+  Widget _walletValue(IconData icon, int value, Color color) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(icon, color: color, size: 13),
+        const SizedBox(width: 3),
+        Text(
+          '$value',
+          style: const TextStyle(
+            fontSize: 10,
+            fontWeight: FontWeight.w800,
+            color: Colors.white,
+          ),
+        ),
+      ],
+    );
   }
 
   @override
@@ -749,13 +838,34 @@ class _GameplayScreenState extends State<GameplayScreen> {
                                   border:
                                       Border.all(color: AppColors.royalGold),
                                 ),
-                                child: Text(
-                                  '💡 ${GameState.instance.hints}   🪙 ${GameState.instance.coins}'
-                                  '${widget.planet.mechanic == PuzzleMechanic.symbols || widget.planet.mechanic == PuzzleMechanic.crystalSlide || widget.planet.mechanic == PuzzleMechanic.junglePath ? '   💎 ${GameState.instance.gems}' : ''}',
-                                  style: const TextStyle(
-                                    fontSize: 11,
-                                    fontWeight: FontWeight.w800,
-                                  ),
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    _walletValue(
+                                      Icons.lightbulb_rounded,
+                                      GameState.instance.hints,
+                                      AppColors.royalGold,
+                                    ),
+                                    const SizedBox(width: 8),
+                                    _walletValue(
+                                      Icons.monetization_on_rounded,
+                                      GameState.instance.coins,
+                                      const Color(0xFFFFC857),
+                                    ),
+                                    if (widget.planet.mechanic ==
+                                            PuzzleMechanic.symbols ||
+                                        widget.planet.mechanic ==
+                                            PuzzleMechanic.crystalSlide ||
+                                        widget.planet.mechanic ==
+                                            PuzzleMechanic.junglePath) ...[
+                                      const SizedBox(width: 8),
+                                      _walletValue(
+                                        Icons.diamond_rounded,
+                                        GameState.instance.gems,
+                                        const Color(0xFFD8A7FF),
+                                      ),
+                                    ],
+                                  ],
                                 ),
                               ),
                             ),

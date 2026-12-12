@@ -243,6 +243,7 @@ class _ShapeMatchWidgetState extends State<ShapeMatchWidget> {
                   final matched = _levelOneMatched[index];
                   final hinted = _hintedIndex == index;
                   return DragTarget<int>(
+                    key: ValueKey('mars-slot-$index'),
                     onWillAcceptWithDetails: (_) => !matched,
                     onAcceptWithDetails: (details) {
                       if (details.data == index) {
@@ -260,7 +261,8 @@ class _ShapeMatchWidgetState extends State<ShapeMatchWidget> {
                           color: matched
                               ? piece.color.withValues(alpha: .18)
                               : wrong
-                                  ? const Color(0xFFB83E55).withValues(alpha: .25)
+                                  ? const Color(0xFFB83E55)
+                                      .withValues(alpha: .25)
                                   : hovering
                                       ? piece.color.withValues(alpha: .16)
                                       : const Color(0xFF10182D),
@@ -273,13 +275,16 @@ class _ShapeMatchWidgetState extends State<ShapeMatchWidget> {
                                     : hinted
                                         ? const Color(0xFFFFD27A)
                                         : piece.color.withValues(alpha: .48),
-                            width: matched || hovering || hinted || wrong ? 2.2 : 1.2,
+                            width: matched || hovering || hinted || wrong
+                                ? 2.2
+                                : 1.2,
                           ),
                           boxShadow: matched || hovering || hinted
                               ? [
                                   BoxShadow(
                                     color: hinted
-                                        ? const Color(0xFFFFD27A).withValues(alpha: .3)
+                                        ? const Color(0xFFFFD27A)
+                                            .withValues(alpha: .3)
                                         : piece.color.withValues(alpha: .22),
                                     blurRadius: 10,
                                   ),
@@ -323,7 +328,8 @@ class _ShapeMatchWidgetState extends State<ShapeMatchWidget> {
                               decoration: BoxDecoration(
                                 color: const Color(0xFF10182D),
                                 borderRadius: BorderRadius.circular(12),
-                                border: Border.all(color: piece.color.withValues(alpha: .35)),
+                                border: Border.all(
+                                    color: piece.color.withValues(alpha: .35)),
                               ),
                               child: const Center(
                                 child: Icon(Icons.check_rounded,
@@ -331,19 +337,22 @@ class _ShapeMatchWidgetState extends State<ShapeMatchWidget> {
                               ),
                             )
                           : Draggable<int>(
+                              key: ValueKey('mars-piece-$index'),
                               data: index,
                               maxSimultaneousDrags: 1,
                               onDragStarted: FeedbackService.tap,
                               feedback: Material(
                                 color: Colors.transparent,
-                                child: _trayPiece(piece, compact, enlarged: true,
-                                    hinted: hinted),
+                                child: _trayPiece(piece, compact,
+                                    enlarged: true, hinted: hinted),
                               ),
                               childWhenDragging: Opacity(
                                 opacity: .22,
-                                child: _levelOneTrayPiece(piece, compact, hinted: hinted),
+                                child: _levelOneTrayPiece(piece, compact,
+                                    hinted: hinted),
                               ),
-                              child: _levelOneTrayPiece(piece, compact, hinted: hinted),
+                              child: _levelOneTrayPiece(piece, compact,
+                                  hinted: hinted),
                             ),
                     ),
                   );
@@ -356,15 +365,20 @@ class _ShapeMatchWidgetState extends State<ShapeMatchWidget> {
     });
   }
 
-  Widget _levelOneTrayPiece(_PuzzlePiece piece, bool compact, {bool hinted = false}) {
+  Widget _levelOneTrayPiece(_PuzzlePiece piece, bool compact,
+      {bool hinted = false}) {
     return AnimatedContainer(
       duration: const Duration(milliseconds: 160),
       width: double.infinity,
       decoration: BoxDecoration(
-        color: hinted ? piece.color.withValues(alpha: .22) : const Color(0xFF10182D),
+        color: hinted
+            ? piece.color.withValues(alpha: .22)
+            : const Color(0xFF10182D),
         borderRadius: BorderRadius.circular(12),
         border: Border.all(
-          color: hinted ? const Color(0xFFFFD27A) : piece.color.withValues(alpha: .35),
+          color: hinted
+              ? const Color(0xFFFFD27A)
+              : piece.color.withValues(alpha: .35),
           width: hinted ? 2 : 1,
         ),
       ),
@@ -436,6 +450,7 @@ class _ShapeMatchWidgetState extends State<ShapeMatchWidget> {
     final wrong = _wrongSlot == index;
     final hinted = _hintedIndex == index;
     return DragTarget<int>(
+      key: ValueKey('mars-slot-$index'),
       onWillAcceptWithDetails: (_) => !matched,
       onAcceptWithDetails: (details) {
         if (details.data == index) {
@@ -580,6 +595,7 @@ class _ShapeMatchWidgetState extends State<ShapeMatchWidget> {
                   clipBehavior: Clip.none,
                   children: [
                     Draggable<int>(
+                      key: ValueKey('mars-piece-$index'),
                       data: index,
                       maxSimultaneousDrags: 1,
                       onDragStarted: FeedbackService.tap,
@@ -774,13 +790,17 @@ const _marsLevels = <_MarsLevel>[
     _PuzzlePiece('Planet', _ShapeKind.planet, Color(0xFFB8A0FF)),
     _PuzzlePiece('Comet', _ShapeKind.comet, Color(0xFF69CFFF)),
     _PuzzlePiece('Star', _ShapeKind.star, Color(0xFF8EE3A8)),
+    _PuzzlePiece('Hexagon', _ShapeKind.hexagon, Color(0xFFFF75A8)),
+    _PuzzlePiece('Diamond', _ShapeKind.diamond, Color(0xFFFFC857)),
   ], [
     3,
     0,
     4,
     1,
     2,
-    5
+    5,
+    7,
+    6,
   ]),
   _MarsLevel('LEVEL 6 • TOY WORKSHOP', 'Match the objects to their shadows',
       'WORKSHOP SHADOW BOARD', 3, [
@@ -790,13 +810,17 @@ const _marsLevels = <_MarsLevel>[
     _PuzzlePiece('Truck', _ShapeKind.truck, Color(0xFFFF9B67)),
     _PuzzlePiece('Fish', _ShapeKind.fish, Color(0xFF69CFFF)),
     _PuzzlePiece('Star', _ShapeKind.star, Color(0xFF8EE3A8)),
+    _PuzzlePiece('Airplane', _ShapeKind.airplane, Color(0xFFFFA76B)),
+    _PuzzlePiece('Heart', _ShapeKind.heart, Color(0xFFFF75A8)),
   ], [
     2,
     4,
     0,
     5,
     3,
-    1
+    1,
+    7,
+    6,
   ]),
   _MarsLevel('LEVEL 7 • COSMIC BUILDER', 'Fit the final cosmic shapes',
       'COSMIC SILHOUETTE BOARD', 3, [
@@ -806,13 +830,17 @@ const _marsLevels = <_MarsLevel>[
     _PuzzlePiece('Moon', _ShapeKind.moon, Color(0xFFFFD16E)),
     _PuzzlePiece('Truck', _ShapeKind.truck, Color(0xFF69CFFF)),
     _PuzzlePiece('Heart', _ShapeKind.heart, Color(0xFFFF75A8)),
+    _PuzzlePiece('Comet', _ShapeKind.comet, Color(0xFF68CFF4)),
+    _PuzzlePiece('Sun', _ShapeKind.sun, Color(0xFFFFC857)),
   ], [
     4,
     1,
     0,
     3,
     5,
-    2
+    2,
+    7,
+    6,
   ]),
   _MarsLevel('LEVEL 8 • MARS GRAND FINALE',
       'Complete the whole Mars collection', 'FINAL PUZZLE BOARD', 3, [
@@ -822,13 +850,17 @@ const _marsLevels = <_MarsLevel>[
     _PuzzlePiece('Planet', _ShapeKind.planet, Color(0xFFB8A0FF)),
     _PuzzlePiece('Star', _ShapeKind.star, Color(0xFFFFD16E)),
     _PuzzlePiece('Butterfly', _ShapeKind.butterfly, Color(0xFF8EE3A8)),
+    _PuzzlePiece('Moon', _ShapeKind.moon, Color(0xFFFFA75E)),
+    _PuzzlePiece('Comet', _ShapeKind.comet, Color(0xFF69CFFF)),
   ], [
     1,
     4,
     0,
     5,
     2,
-    3
+    3,
+    6,
+    7,
   ]),
 ];
 

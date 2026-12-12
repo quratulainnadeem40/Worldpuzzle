@@ -184,12 +184,10 @@ void main() {
     final trayKey = find.byKey(const ValueKey('earth-picture-piece-tray'));
     final trayScrollable =
         find.descendant(of: trayKey, matching: find.byType(Scrollable)).first;
-    final trayOrder = [
-      ...List.generate(6, (index) => index + 24),
-      ...List.generate(24, (index) => index)
-    ];
-    for (final piece in trayOrder) {
+    for (final piece in List.generate(30, (index) => index)) {
       final pieceFinder = find.byKey(ValueKey('earth-piece-$piece'));
+      await tester.drag(trayScrollable, const Offset(0, 1000));
+      await tester.pumpAndSettle();
       await tester.scrollUntilVisible(
         pieceFinder,
         80,
