@@ -1,4 +1,4 @@
-import 'dart:math';
+﻿import 'dart:math';
 
 import 'package:flutter/material.dart';
 import 'package:vector_math/vector_math_64.dart' show Matrix4;
@@ -254,7 +254,7 @@ class _ProfileChip extends StatelessWidget {
                   ),
                   const SizedBox(height: 2),
                   Text(
-                    '★ Lv. ${state.playerLevel}',
+                    'â˜… Lv. ${state.playerLevel}',
                     style: const TextStyle(
                       color: Color(0xFFFFD43B),
                       fontSize: 9,
@@ -391,137 +391,155 @@ class _WorldPuzzleLogo extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Stack(
-          alignment: Alignment.center,
-          children: [
-            Transform.rotate(
-              angle: -.08,
-              child: Container(
-                width: 205,
-                height: 42,
-                decoration: BoxDecoration(
-                  border: Border.all(
-                    color: const Color(0xFFFFA51F),
-                    width: 3,
-                  ),
-                  borderRadius: BorderRadius.circular(100),
-                  boxShadow: const [
-                    BoxShadow(
-                      color: Color(0xFFFF8A00),
-                      blurRadius: 13,
-                    ),
-                  ],
-                ),
-              ),
-            ),
-            Column(
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final logoWidth = constraints.maxWidth < 260
+            ? constraints.maxWidth
+            : 260.0;
+
+        return Center(
+          child: SizedBox(
+            width: logoWidth,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
               children: [
-                Text(
-                  'WORLD',
-                  style: TextStyle(
-                    fontSize: 34,
-                    height: .93,
-                    fontWeight: FontWeight.w900,
-                    letterSpacing: 1,
-                    foreground: Paint()
-                      ..shader = const LinearGradient(
-                        colors: [
-                          Color(0xFFFFFF75),
-                          Color(0xFFFFB21C),
-                          Color(0xFFE95B00),
-                        ],
-                      ).createShader(
-                        const Rect.fromLTWH(0, 0, 220, 48),
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 7,
+                  ),
+                  decoration: BoxDecoration(
+                    border: Border.all(
+                      color: const Color(0xFFFFA51F),
+                      width: 3,
+                    ),
+                    borderRadius: BorderRadius.circular(100),
+                    boxShadow: const [
+                      BoxShadow(
+                        color: Color(0xFFFF8A00),
+                        blurRadius: 13,
                       ),
-                    shadows: const [
-                      Shadow(
-                        color: Color(0xFFFF9D00),
-                        blurRadius: 15,
+                    ],
+                  ),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(
+                          'WORLD',
+                          style: TextStyle(
+                            fontSize: 34,
+                            height: 0.95,
+                            fontWeight: FontWeight.w900,
+                            letterSpacing: 1,
+                            foreground: Paint()
+                              ..shader = const LinearGradient(
+                                colors: [
+                                  Color(0xFFFFFF75),
+                                  Color(0xFFFFB21C),
+                                  Color(0xFFE95B00),
+                                ],
+                              ).createShader(
+                                const Rect.fromLTWH(0, 0, 220, 48),
+                              ),
+                            shadows: const [
+                              Shadow(
+                                color: Color(0xFFFF9D00),
+                                blurRadius: 15,
+                              ),
+                              Shadow(
+                                color: Colors.black87,
+                                offset: Offset(2, 4),
+                                blurRadius: 2,
+                              ),
+                            ],
+                          ),
+                        ),
                       ),
-                      Shadow(
-                        color: Colors.black87,
-                        offset: Offset(2, 4),
-                        blurRadius: 2,
+                      FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(
+                          'PUZZLE',
+                          style: TextStyle(
+                            fontSize: 32,
+                            height: 0.95,
+                            fontWeight: FontWeight.w900,
+                            letterSpacing: 1,
+                            foreground: Paint()
+                              ..shader = const LinearGradient(
+                                colors: [
+                                  Color(0xFFB8F8FF),
+                                  Color(0xFF24BFFF),
+                                  Color(0xFF0753D7),
+                                ],
+                              ).createShader(
+                                const Rect.fromLTWH(0, 0, 220, 42),
+                              ),
+                            shadows: const [
+                              Shadow(
+                                color: Color(0xFF00AFFF),
+                                blurRadius: 14,
+                              ),
+                              Shadow(
+                                color: Colors.black87,
+                                offset: Offset(2, 4),
+                                blurRadius: 2,
+                              ),
+                            ],
+                          ),
+                        ),
                       ),
                     ],
                   ),
                 ),
-                Text(
-                  'PUZZLE',
-                  style: TextStyle(
-                    fontSize: 32,
-                    height: .92,
-                    fontWeight: FontWeight.w900,
-                    letterSpacing: 1,
-                    foreground: Paint()
-                      ..shader = const LinearGradient(
-                        colors: [
-                          Color(0xFFB8F8FF),
-                          Color(0xFF24BFFF),
-                          Color(0xFF0753D7),
-                        ],
-                      ).createShader(
-                        const Rect.fromLTWH(0, 0, 220, 42),
-                      ),
-                    shadows: const [
-                      Shadow(
-                        color: Color(0xFF00AFFF),
-                        blurRadius: 14,
-                      ),
-                      Shadow(
-                        color: Colors.black87,
-                        offset: Offset(2, 4),
-                        blurRadius: 2,
+                const SizedBox(height: 5),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 5,
+                  ),
+                  decoration: BoxDecoration(
+                    gradient: const LinearGradient(
+                      colors: [
+                        Color(0xFFFFB51B),
+                        Color(0xFFD94D00),
+                      ],
+                    ),
+                    borderRadius: BorderRadius.circular(30),
+                    border: Border.all(
+                      color: const Color(0xFFFFE34D),
+                      width: 2,
+                    ),
+                    boxShadow: const [
+                      BoxShadow(
+                        color: Color(0xFFFF8A00),
+                        blurRadius: 13,
                       ),
                     ],
+                  ),
+                  child: const FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(
+                      '★  Explore · Solve · Win  ★',
+                      maxLines: 1,
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontSize: 13,
+                        fontWeight: FontWeight.w900,
+                      ),
+                    ),
                   ),
                 ),
               ],
             ),
-          ],
-        ),
-        const SizedBox(height: 5),
-        Container(
-          padding: const EdgeInsets.symmetric(
-            horizontal: 20,
-            vertical: 5,
           ),
-          decoration: BoxDecoration(
-            gradient: const LinearGradient(
-              colors: [
-                Color(0xFFFFB51B),
-                Color(0xFFD94D00),
-              ],
-            ),
-            borderRadius: BorderRadius.circular(30),
-            border: Border.all(
-              color: const Color(0xFFFFE34D),
-              width: 2,
-            ),
-            boxShadow: const [
-              BoxShadow(
-                color: Color(0xFFFF8A00),
-                blurRadius: 13,
-              ),
-            ],
-          ),
-          child: const Text(
-            '★  Explore · Solve · Win  ★',
-            style: TextStyle(
-              color: Colors.white,
-              fontSize: 13,
-              fontWeight: FontWeight.w900,
-            ),
-          ),
-        ),
-      ],
+        );
+      },
     );
   }
 }
-
 // ============================================================
 // MAIN SPACE SCENE - UPDATED LETTER POSITIONS
 // ============================================================
@@ -1071,7 +1089,7 @@ class _PlanetProgressCard extends StatelessWidget {
                 ),
                 const SizedBox(height: 6),
                 Text(
-                  '★  Progress: $completed / 8 Stages',
+                  'â˜…  Progress: $completed / 8 Stages',
                   style: const TextStyle(
                     color: Color(0xFFFFD52F),
                     fontSize: 11,
@@ -1699,3 +1717,4 @@ BoxDecoration _neonDecoration({
     ],
   );
 }
+
