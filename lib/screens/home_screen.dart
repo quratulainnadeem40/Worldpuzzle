@@ -1,4 +1,4 @@
-﻿import 'dart:math';
+import 'dart:math';
 
 import 'package:flutter/material.dart';
 import 'package:vector_math/vector_math_64.dart' show Matrix4;
@@ -230,7 +230,7 @@ class _ProfileChip extends StatelessWidget {
                 ),
               ),
               child: const Icon(
-                Icons.face_retouching_natural_rounded,
+                Icons.person_rounded,
                 color: Colors.white,
                 size: 25,
               ),
