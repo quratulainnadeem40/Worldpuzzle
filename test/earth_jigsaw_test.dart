@@ -101,7 +101,7 @@ void main() {
       final destination = tester.getCenter(
         find.byKey(ValueKey('earth-slot-$piece')),
       );
-      await tester.dragFrom(source, destination - source);
+      await _longPressDragFrom(tester, source, destination);
       await tester.pumpAndSettle();
       placedCount++;
       expect(find.text('$placedCount/4'), findsOneWidget);
@@ -110,4 +110,17 @@ void main() {
     expect(find.text('4/4'), findsOneWidget);
     expect(solveCount, 1);
   });
+}
+
+Future<void> _longPressDragFrom(
+  WidgetTester tester,
+  Offset source,
+  Offset target,
+) async {
+  final gesture = await tester.startGesture(source);
+  await tester.pump(const Duration(milliseconds: 300));
+  await gesture.moveTo(target);
+  await tester.pump();
+  await gesture.up();
+  await tester.pumpAndSettle();
 }

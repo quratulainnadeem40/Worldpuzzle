@@ -6,6 +6,113 @@ import 'package:world_puzzle/service/feedback_service.dart';
 
 import '../../widgets/arcade_button.dart';
 
+class MathChallengeQuestion {
+  final String expression;
+  final int answer;
+  final List<int> distractors;
+
+  const MathChallengeQuestion({
+    required this.expression,
+    required this.answer,
+    required this.distractors,
+  });
+
+  List<int> get choices => [answer, ...distractors];
+}
+
+const List<List<MathChallengeQuestion>> kMathChallengeLevels = [
+  [
+    MathChallengeQuestion(
+        expression: '2 × 3', answer: 6, distractors: [5, 8, 9]),
+    MathChallengeQuestion(
+        expression: '4 × 5', answer: 20, distractors: [9, 16, 25]),
+  ],
+  [
+    MathChallengeQuestion(
+        expression: '8 × 7', answer: 56, distractors: [54, 49, 63]),
+    MathChallengeQuestion(
+        expression: '12 × 9', answer: 108, distractors: [96, 99, 112]),
+    MathChallengeQuestion(
+        expression: '15 × 6', answer: 90, distractors: [75, 96, 105]),
+  ],
+  [
+    MathChallengeQuestion(
+        expression: '3 × 4 + 2', answer: 14, distractors: [12, 16, 20]),
+    MathChallengeQuestion(
+        expression: '5 × 3 + 7', answer: 22, distractors: [15, 25, 28]),
+    MathChallengeQuestion(
+        expression: '8 × 2 + 5', answer: 21, distractors: [16, 18, 26]),
+  ],
+  [
+    MathChallengeQuestion(
+        expression: '4 + 3 × 5', answer: 19, distractors: [35, 20, 23]),
+    MathChallengeQuestion(
+        expression: '6 + 4 × 7', answer: 34, distractors: [70, 28, 46]),
+    MathChallengeQuestion(
+        expression: '9 + 6 × 3', answer: 27, distractors: [45, 18, 33]),
+  ],
+  [
+    MathChallengeQuestion(
+        expression: '13 × 7 + 18', answer: 109, distractors: [91, 103, 127]),
+    MathChallengeQuestion(
+        expression: '16 × 9 + 27', answer: 171, distractors: [144, 165, 180]),
+    MathChallengeQuestion(
+        expression: '24 + 12 × 8', answer: 120, distractors: [288, 96, 132]),
+  ],
+  [
+    MathChallengeQuestion(
+        expression: '(18 + 6) × 4 − 12',
+        answer: 84,
+        distractors: [72, 96, 108]),
+    MathChallengeQuestion(
+        expression: '120 ÷ 5 + 9 × 3', answer: 51, distractors: [27, 63, 99]),
+    MathChallengeQuestion(
+        expression: '7 × (14 − 8) + 25', answer: 67, distractors: [42, 63, 92]),
+    MathChallengeQuestion(
+        expression: '90 ÷ 3 − 4 × 5', answer: 10, distractors: [30, 26, 50]),
+  ],
+  [
+    MathChallengeQuestion(
+        expression: '96 ÷ (12 − 4) + 7 × 5',
+        answer: 47,
+        distractors: [19, 39, 61]),
+    MathChallengeQuestion(
+        expression: '(18 + 6) × 3 − 5 × 4',
+        answer: 52,
+        distractors: [112, 62, 92]),
+    MathChallengeQuestion(
+        expression: '144 ÷ 12 + 8 × 6 − 9',
+        answer: 51,
+        distractors: [27, 60, 63]),
+    MathChallengeQuestion(
+        expression: '11 × (15 − 7) + 36 ÷ 6',
+        answer: 94,
+        distractors: [50, 88, 102]),
+  ],
+  [
+    MathChallengeQuestion(
+        expression: '(36 ÷ 6 + 5) × 4 − 7',
+        answer: 37,
+        distractors: [17, 41, 61]),
+    MathChallengeQuestion(
+        expression: '180 ÷ (3 × 4) + 11 × 5',
+        answer: 70,
+        distractors: [40, 65, 75]),
+    MathChallengeQuestion(
+        expression: '(28 + 14) ÷ 7 × 9 − 8',
+        answer: 46,
+        distractors: [34, 54, 62]),
+    MathChallengeQuestion(
+        expression: '15 × (18 − 10) + 96 ÷ 12',
+        answer: 128,
+        distractors: [80, 120, 144]),
+    MathChallengeQuestion(
+        expression: '(120 ÷ 5 − 7) × 6 + 13',
+        answer: 115,
+        distractors: [97, 109, 127]),
+  ],
+];
+
 class MathPuzzleWidget extends StatefulWidget {
   final int stage;
   final int hintTrigger;
@@ -23,198 +130,206 @@ class MathPuzzleWidget extends StatefulWidget {
 }
 
 class _MathPuzzleWidgetState extends State<MathPuzzleWidget> {
-  late int _a;
-  late int _b;
-  late int _answer;
+  late final List<MathChallengeQuestion> _questions;
   late List<int> _choices;
+  int _questionIndex = 0;
   int? _selected;
   int? _hintedChoice;
+  bool _completed = false;
+
+  MathChallengeQuestion get _question => _questions[_questionIndex];
 
   @override
   void initState() {
     super.initState();
-    _a = 6 + widget.stage;
-    _b = 4 + (widget.stage % 4);
-    _answer = _a + _b;
-    // Keep the same four answer values, but vary their displayed positions
-    // across levels so the correct answer is not predictable by position.
-    _choices = switch ((widget.stage - 1) % 3) {
-      0 => [_answer - 2, _answer, _answer - 1, _answer + 1],
-      1 => [_answer - 2, _answer - 1, _answer + 1, _answer],
-      _ => [_answer - 2, _answer - 1, _answer, _answer + 1],
-    };
+    _questions = kMathChallengeLevels[
+        (widget.stage - 1).clamp(0, kMathChallengeLevels.length - 1)];
+    _shuffleChoices();
   }
 
   @override
   void didUpdateWidget(covariant MathPuzzleWidget oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (widget.hintTrigger != oldWidget.hintTrigger) {
-      if (_selected != _answer) _hintedChoice = _answer;
+    if (widget.hintTrigger != oldWidget.hintTrigger && !_completed) {
+      _hintedChoice = _question.answer;
     }
   }
 
-  void _pick(int val) {
-    if (_selected == _answer) return;
-    setState(() {
-      _selected = val;
-      _hintedChoice = null;
-    });
-    if (val == _answer) {
-      widget.onSolved();
-    } else {
+  void _shuffleChoices() {
+    _choices = List<int>.of(_question.choices)..shuffle(math.Random());
+  }
+
+  void _pick(int value) {
+    if (_completed) return;
+
+    if (value != _question.answer) {
+      setState(() {
+        _selected = value;
+        _hintedChoice = null;
+      });
       FeedbackService.error();
+      return;
     }
+
+    if (_questionIndex == _questions.length - 1) {
+      setState(() {
+        _selected = value;
+        _completed = true;
+        _hintedChoice = null;
+      });
+      widget.onSolved();
+      return;
+    }
+
+    setState(() {
+      _questionIndex++;
+      _selected = null;
+      _hintedChoice = null;
+      _shuffleChoices();
+    });
+    FeedbackService.tap();
   }
 
   @override
   Widget build(BuildContext context) {
     return LayoutBuilder(
       builder: (context, constraints) {
-        final tileWidth = math.min(54.0, (constraints.maxWidth - 40) / 5);
-        final compact = tileWidth < 48;
-        final answerPadding =
-            ((constraints.maxWidth - 224) / 8).clamp(0.0, 20.0);
+        final compact = constraints.maxWidth < 350;
+        final cardWidth = math.min(constraints.maxWidth, 440.0);
+        final answerWidth = math.min(112.0, (cardWidth - 14) / 2);
 
-        return Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Row(
-              mainAxisAlignment: MainAxisAlignment.center,
+        return Center(
+          child: SizedBox(
+            width: cardWidth,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
               children: [
-                _SandstoneTile(
-                  text: '$_a',
-                  width: tileWidth,
-                  height: compact ? 50 : 58,
-                  fontSize: compact ? 19 : 24,
-                ),
-                _SandstoneTile(
-                  text: '+',
-                  width: tileWidth,
-                  height: compact ? 50 : 58,
-                  fontSize: compact ? 19 : 24,
-                ),
-                _SandstoneTile(
-                  text: '$_b',
-                  width: tileWidth,
-                  height: compact ? 50 : 58,
-                  fontSize: compact ? 19 : 24,
-                ),
-                _SandstoneTile(
-                  text: '=',
-                  width: tileWidth,
-                  height: compact ? 50 : 58,
-                  fontSize: compact ? 19 : 24,
-                ),
-                _SandstoneTile(
-                  text: _selected == _answer ? '$_answer' : '?',
-                  highlight: true,
-                  width: tileWidth,
-                  height: compact ? 50 : 58,
-                  fontSize: compact ? 19 : 24,
-                ),
-              ],
-            ),
-            SizedBox(height: compact ? 14 : 22),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: _choices.map((val) {
-                final isWrong = _selected == val && val != _answer;
-                return Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 3),
-                  child: Stack(
-                    clipBehavior: Clip.none,
+                Container(
+                  width: double.infinity,
+                  padding: EdgeInsets.symmetric(
+                    horizontal: compact ? 12 : 18,
+                    vertical: compact ? 12 : 16,
+                  ),
+                  decoration: BoxDecoration(
+                    gradient: const LinearGradient(
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                      colors: [Color(0xFFFEF08A), Color(0xFFD97706)],
+                    ),
+                    borderRadius: BorderRadius.circular(18),
+                    border: Border.all(
+                      color: const Color(0xFF78350F),
+                      width: 2,
+                    ),
+                    boxShadow: const [
+                      BoxShadow(
+                        color: Color(0x6678350F),
+                        blurRadius: 12,
+                        offset: Offset(0, 5),
+                      ),
+                    ],
+                  ),
+                  child: Column(
                     children: [
-                      ArcadeButton(
-                        gradient: isWrong
-                            ? const [Color(0xFFEF4444), Color(0xFF991B1B)]
-                            : const [Color(0xFFFDE047), Color(0xFFD97706)],
-                        shadowColor: _hintedChoice == val
-                            ? AppColors.royalGold
-                            : const Color(0xFF78350F),
-                        borderColor: _hintedChoice == val
-                            ? AppColors.royalGold
-                            : Colors.white,
-                        borderRadius: 14,
-                        padding: EdgeInsets.symmetric(
-                          horizontal: answerPadding,
-                          vertical: 12,
+                      Text(
+                        'QUESTION ${_questionIndex + 1} OF ${_questions.length}',
+                        style: TextStyle(
+                          color: const Color(0xFF78350F).withValues(alpha: .8),
+                          fontSize: compact ? 9 : 10,
+                          fontWeight: FontWeight.w900,
+                          letterSpacing: 1.2,
                         ),
-                        onTap: () => _pick(val),
+                      ),
+                      const SizedBox(height: 8),
+                      FittedBox(
+                        fit: BoxFit.scaleDown,
                         child: Text(
-                          '$val',
-                          style: const TextStyle(
-                            fontSize: 22,
+                          '${_question.expression} = ?',
+                          key: ValueKey('math-expression-$_questionIndex'),
+                          style: TextStyle(
+                            color: const Color(0xFF451A03),
+                            fontSize: compact ? 25 : 31,
                             fontWeight: FontWeight.w900,
-                            color: Color(0xFF451A03),
                           ),
                         ),
                       ),
-                      if (_hintedChoice == val)
-                        const Positioned(
-                          top: -8,
-                          right: -5,
-                          child: Icon(
-                            Icons.lightbulb_rounded,
-                            color: AppColors.royalGold,
-                            size: 19,
-                          ),
-                        ),
                     ],
                   ),
-                );
-              }).toList(),
+                ),
+                SizedBox(height: compact ? 12 : 18),
+                Wrap(
+                  alignment: WrapAlignment.center,
+                  spacing: 10,
+                  runSpacing: 10,
+                  children: _choices.map((value) {
+                    final isWrong =
+                        _selected == value && value != _question.answer;
+                    final isHinted = _hintedChoice == value;
+
+                    return SizedBox(
+                      width: answerWidth,
+                      child: Stack(
+                        clipBehavior: Clip.none,
+                        children: [
+                          ArcadeButton(
+                            gradient: isWrong
+                                ? const [Color(0xFFEF4444), Color(0xFF991B1B)]
+                                : const [Color(0xFFFDE047), Color(0xFFD97706)],
+                            shadowColor: isHinted
+                                ? AppColors.royalGold
+                                : const Color(0xFF78350F),
+                            borderColor:
+                                isHinted ? AppColors.royalGold : Colors.white,
+                            borderRadius: 14,
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 12,
+                              vertical: 12,
+                            ),
+                            onTap: () => _pick(value),
+                            child: Center(
+                              child: Text(
+                                '$value',
+                                key: ValueKey('math-choice-$value'),
+                                style: const TextStyle(
+                                  fontSize: 22,
+                                  fontWeight: FontWeight.w900,
+                                  color: Color(0xFF451A03),
+                                ),
+                              ),
+                            ),
+                          ),
+                          if (isHinted)
+                            const Positioned(
+                              top: -8,
+                              right: -5,
+                              child: Icon(
+                                Icons.lightbulb_rounded,
+                                color: AppColors.royalGold,
+                                size: 19,
+                              ),
+                            ),
+                        ],
+                      ),
+                    );
+                  }).toList(),
+                ),
+                SizedBox(height: compact ? 9 : 12),
+                Text(
+                  widget.stage == 1
+                      ? 'Choose the product to solve each warm-up.'
+                      : 'Use the order of operations to solve each challenge.',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    color: Colors.white.withValues(alpha: .82),
+                    fontSize: compact ? 10 : 12,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ],
             ),
-          ],
+          ),
         );
       },
-    );
-  }
-}
-
-class _SandstoneTile extends StatelessWidget {
-  final String text;
-  final bool highlight;
-  final double width;
-  final double height;
-  final double fontSize;
-
-  const _SandstoneTile({
-    required this.text,
-    this.highlight = false,
-    this.width = 54,
-    this.height = 58,
-    this.fontSize = 24,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: width,
-      height: height,
-      margin: const EdgeInsets.symmetric(horizontal: 4),
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: highlight
-              ? const [Color(0xFFFEF08A), Color(0xFFF59E0B)]
-              : const [Color(0xFFFDE68A), Color(0xFFD97706)],
-        ),
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(
-            color: highlight ? Colors.white : const Color(0xFF78350F),
-            width: 2.5),
-      ),
-      child: Center(
-        child: Text(
-          text,
-          style: TextStyle(
-            fontSize: fontSize,
-            fontWeight: FontWeight.w900,
-            color: const Color(0xFF451A03),
-          ),
-        ),
-      ),
     );
   }
 }

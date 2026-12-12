@@ -51,7 +51,7 @@ void main() {
       final target = tester.getCenter(
         find.byKey(ValueKey('earth-slot-$piece')),
       );
-      await tester.dragFrom(source, target - source);
+      await _longPressDragFrom(tester, source, target);
       if (index == pieceOrder.length - 1) {
         await tester.pump();
         await tester.idle();
@@ -82,4 +82,17 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('EARTH • LEVEL 2: Rabbit'), findsOneWidget);
   });
+}
+
+Future<void> _longPressDragFrom(
+  WidgetTester tester,
+  Offset source,
+  Offset target,
+) async {
+  final gesture = await tester.startGesture(source);
+  await tester.pump(const Duration(milliseconds: 300));
+  await gesture.moveTo(target);
+  await tester.pump();
+  await gesture.up();
+  await tester.pump();
 }

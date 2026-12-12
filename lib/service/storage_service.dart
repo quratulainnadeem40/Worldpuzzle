@@ -48,7 +48,8 @@ class GameState extends ChangeNotifier with WidgetsBindingObserver {
     lastDailyClaimDate = _prefs.getString('lastDailyClaimDate') ?? '';
     if (lastDailyClaimDate.isNotEmpty &&
         lastDailyClaimDate != _todayKey(DateTime.now()) &&
-        lastDailyClaimDate != _todayKey(DateTime.now().subtract(const Duration(days: 1)))) {
+        lastDailyClaimDate !=
+            _todayKey(DateTime.now().subtract(const Duration(days: 1)))) {
       dailyStreakDay = 1;
     }
     ratedApp = _prefs.getBool('ratedApp') ?? false;
@@ -69,8 +70,7 @@ class GameState extends ChangeNotifier with WidgetsBindingObserver {
         (_prefs.getStringList('claimedAchievements') ?? []).toSet();
     unlockedAchievements =
         (_prefs.getStringList('unlockedAchievements') ?? []).toSet();
-    claimedRewards =
-        (_prefs.getStringList('claimedRewards') ?? []).toSet();
+    claimedRewards = (_prefs.getStringList('claimedRewards') ?? []).toSet();
 
     ownedSuits =
         (_prefs.getStringList('ownedSuits') ?? ['0']).map(int.parse).toSet();
@@ -108,8 +108,7 @@ class GameState extends ChangeNotifier with WidgetsBindingObserver {
         'claimedAchievements', claimedAchievements.toList());
     await _prefs.setStringList(
         'unlockedAchievements', unlockedAchievements.toList());
-    await _prefs.setStringList(
-        'claimedRewards', claimedRewards.toList());
+    await _prefs.setStringList('claimedRewards', claimedRewards.toList());
     await _prefs.setStringList(
         'ownedSuits', ownedSuits.map((e) => e.toString()).toList());
 
@@ -161,8 +160,7 @@ class GameState extends ChangeNotifier with WidgetsBindingObserver {
     return '${date.year.toString().padLeft(4, '0')}-${date.month.toString().padLeft(2, '0')}-${date.day.toString().padLeft(2, '0')}';
   }
 
-  bool get dailyClaimedToday =>
-      lastDailyClaimDate == _todayKey(DateTime.now());
+  bool get dailyClaimedToday => lastDailyClaimDate == _todayKey(DateTime.now());
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
@@ -226,12 +224,20 @@ class GameState extends ChangeNotifier with WidgetsBindingObserver {
 
   int get dailyBonusNotificationCount => dailyClaimedToday ? 0 : 1;
 
+  int get rateUsNotificationCount => ratedApp ? 0 : 1;
+
   int get rewardsNotificationCount => kRewards.where((item) {
         return totalStars >= item.targetStars &&
             !claimedRewards.contains(item.id);
       }).length;
 
   int get unclaimedRewardsCount => rewardsNotificationCount;
+
+  int get totalNotificationCount =>
+      achievementsNotificationCount +
+      rewardsNotificationCount +
+      dailyBonusNotificationCount +
+      rateUsNotificationCount;
 
   void selectPlanet(int id) {
     if (!isPlanetUnlocked(id)) return;

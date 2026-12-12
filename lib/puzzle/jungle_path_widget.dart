@@ -130,7 +130,8 @@ class _JunglePathWidgetState extends State<JunglePathWidget> {
         (math.max(delta.dx.abs(), delta.dy.abs()) / (cellSize * 0.25)).ceil(),
       );
       for (var step = 1; step <= steps; step++) {
-        final sample = Offset.lerp(previousPosition, localPosition, step / steps)!;
+        final sample =
+            Offset.lerp(previousPosition, localPosition, step / steps)!;
         final cell = _cellAtPosition(sample, boardSize);
         if (cell != _lastDragCell) {
           if (cell != null) _handleCell(cell);
@@ -337,17 +338,21 @@ class _JunglePathWidgetState extends State<JunglePathWidget> {
                       ),
                     ],
                   ),
-                  child: Listener(
-                    key: _boardKey,
+                  child: GestureDetector(
                     behavior: HitTestBehavior.opaque,
-                    onPointerDown: (event) =>
-                        _handleDragStart(event.pointer, event.position),
-                    onPointerMove: (event) =>
-                        _handleDragUpdate(event.position),
-                    onPointerUp: (event) => _handleDragEnd(event.pointer),
-                    onPointerCancel: (event) =>
-                        _handleDragEnd(event.pointer),
-                    child: Semantics(
+                    onVerticalDragStart: (_) {},
+                    onVerticalDragUpdate: (_) {},
+                    onVerticalDragEnd: (_) {},
+                    child: Listener(
+                      key: _boardKey,
+                      behavior: HitTestBehavior.opaque,
+                      onPointerDown: (event) =>
+                          _handleDragStart(event.pointer, event.position),
+                      onPointerMove: (event) =>
+                          _handleDragUpdate(event.position),
+                      onPointerUp: (event) => _handleDragEnd(event.pointer),
+                      onPointerCancel: (event) => _handleDragEnd(event.pointer),
+                      child: Semantics(
                         label:
                             'Jungle path puzzle, level ${level.number}. ${level.instruction}',
                         child: SizedBox(
@@ -371,6 +376,7 @@ class _JunglePathWidgetState extends State<JunglePathWidget> {
                             ),
                           ),
                         ),
+                      ),
                     ),
                   ),
                 ),

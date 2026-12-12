@@ -13,10 +13,11 @@ void main() {
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
 
-    SharedPreferences.setMockInitialValues({'coins': 1000});
+    SharedPreferences.setMockInitialValues({});
     final state = GameState.instance;
     await state.init();
     await state.resetAllProgress();
+    state.coins = 0;
     await state.recordStageWin(1, 1, 1);
 
     expect(state.unclaimedAchievementsCount, 1);

@@ -202,8 +202,7 @@ void main() {
       final target = tester.getCenter(
         find.byKey(ValueKey('earth-slot-$piece')),
       );
-      await tester.dragFrom(source, target - source);
-      await tester.pump();
+      await _longPressDragFrom(tester, source, target);
     }
 
     await tester.idle();
@@ -217,4 +216,17 @@ void main() {
     expect(find.text('2. Mars'), findsOneWidget);
     expect(find.text('LEVEL 1'), findsOneWidget);
   });
+}
+
+Future<void> _longPressDragFrom(
+  WidgetTester tester,
+  Offset source,
+  Offset target,
+) async {
+  final gesture = await tester.startGesture(source);
+  await tester.pump(const Duration(milliseconds: 300));
+  await gesture.moveTo(target);
+  await tester.pump();
+  await gesture.up();
+  await tester.pump();
 }
