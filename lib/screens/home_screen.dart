@@ -217,12 +217,16 @@ class _ProfileChip extends StatelessWidget {
         ),
         child: Row(
           children: [
+            // Updated Profile Avatar
+
             Container(
               width: 36,
               height: 36,
               decoration: const BoxDecoration(
                 shape: BoxShape.circle,
                 gradient: LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
                   colors: [
                     Color(0xFF38BFFF),
                     Color(0xFF1746C9),
@@ -232,10 +236,12 @@ class _ProfileChip extends StatelessWidget {
               child: const Icon(
                 Icons.person_rounded,
                 color: Colors.white,
-                size: 25,
+                size: 27,
               ),
             ),
+
             const SizedBox(width: 6),
+
             Expanded(
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
@@ -254,7 +260,7 @@ class _ProfileChip extends StatelessWidget {
                   ),
                   const SizedBox(height: 2),
                   Text(
-                    'â˜… Lv. ${state.playerLevel}',
+                    '★ Lv. ${state.playerLevel}',
                     style: const TextStyle(
                       color: Color(0xFFFFD43B),
                       fontSize: 9,
@@ -277,6 +283,7 @@ class _ProfileChip extends StatelessWidget {
                 ],
               ),
             ),
+
             const SizedBox(width: 3),
           ],
         ),
@@ -393,45 +400,65 @@ class _WorldPuzzleLogo extends StatelessWidget {
   Widget build(BuildContext context) {
     return LayoutBuilder(
       builder: (context, constraints) {
-        final logoWidth = constraints.maxWidth < 260
-            ? constraints.maxWidth
-            : 260.0;
+        final double logoWidth =
+            constraints.maxWidth < 220 ? constraints.maxWidth : 220.0;
 
-        return Center(
-          child: SizedBox(
-            width: logoWidth,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Container(
-                  width: double.infinity,
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 8,
-                    vertical: 7,
-                  ),
-                  decoration: BoxDecoration(
-                    border: Border.all(
-                      color: const Color(0xFFFFA51F),
-                      width: 3,
-                    ),
-                    borderRadius: BorderRadius.circular(100),
-                    boxShadow: const [
-                      BoxShadow(
-                        color: Color(0xFFFF8A00),
-                        blurRadius: 13,
-                      ),
+        final double textWidth = logoWidth - 24;
+
+        return SizedBox(
+          width: logoWidth,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              // MAIN ORANGE WORLD PUZZLE BOX
+              Container(
+                width: logoWidth,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 7,
+                ),
+                decoration: BoxDecoration(
+                  gradient: const LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [
+                      Color(0xFFFFB51B),
+                      Color(0xFFFF8A00),
+                      Color(0xFFE95B00),
                     ],
                   ),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      FittedBox(
+                  borderRadius: BorderRadius.circular(40),
+                  border: Border.all(
+                    color: const Color(0xFFFFE17A),
+                    width: 2.5,
+                  ),
+                  boxShadow: const [
+                    BoxShadow(
+                      color: Color(0xFFFF8A00),
+                      blurRadius: 18,
+                      spreadRadius: 2,
+                    ),
+                    BoxShadow(
+                      color: Color(0xFFFFC02B),
+                      blurRadius: 8,
+                    ),
+                  ],
+                ),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    // WORLD
+                    SizedBox(
+                      width: textWidth,
+                      child: FittedBox(
                         fit: BoxFit.scaleDown,
                         child: Text(
                           'WORLD',
+                          maxLines: 1,
+                          softWrap: false,
                           style: TextStyle(
-                            fontSize: 34,
-                            height: 0.95,
+                            fontSize: 32,
+                            height: 1.05,
                             fontWeight: FontWeight.w900,
                             letterSpacing: 1,
                             foreground: Paint()
@@ -442,29 +469,41 @@ class _WorldPuzzleLogo extends StatelessWidget {
                                   Color(0xFFE95B00),
                                 ],
                               ).createShader(
-                                const Rect.fromLTWH(0, 0, 220, 48),
+                                const Rect.fromLTWH(
+                                  0,
+                                  0,
+                                  220,
+                                  45,
+                                ),
                               ),
                             shadows: const [
                               Shadow(
                                 color: Color(0xFFFF9D00),
-                                blurRadius: 15,
+                                blurRadius: 12,
                               ),
                               Shadow(
-                                color: Colors.black87,
-                                offset: Offset(2, 4),
+                                color: Color(0xFF8A3000),
+                                offset: Offset(2, 3),
                                 blurRadius: 2,
                               ),
                             ],
                           ),
                         ),
                       ),
-                      FittedBox(
+                    ),
+
+                    // PUZZLE
+                    SizedBox(
+                      width: textWidth,
+                      child: FittedBox(
                         fit: BoxFit.scaleDown,
                         child: Text(
                           'PUZZLE',
+                          maxLines: 1,
+                          softWrap: false,
                           style: TextStyle(
-                            fontSize: 32,
-                            height: 0.95,
+                            fontSize: 30,
+                            height: 1.05,
                             fontWeight: FontWeight.w900,
                             letterSpacing: 1,
                             foreground: Paint()
@@ -475,71 +514,84 @@ class _WorldPuzzleLogo extends StatelessWidget {
                                   Color(0xFF0753D7),
                                 ],
                               ).createShader(
-                                const Rect.fromLTWH(0, 0, 220, 42),
+                                const Rect.fromLTWH(
+                                  0,
+                                  0,
+                                  220,
+                                  45,
+                                ),
                               ),
                             shadows: const [
                               Shadow(
                                 color: Color(0xFF00AFFF),
-                                blurRadius: 14,
+                                blurRadius: 12,
                               ),
                               Shadow(
-                                color: Colors.black87,
-                                offset: Offset(2, 4),
+                                color: Color(0xFF003A9D),
+                                offset: Offset(2, 3),
                                 blurRadius: 2,
                               ),
                             ],
                           ),
                         ),
                       ),
-                    ],
-                  ),
+                    ),
+                  ],
                 ),
-                const SizedBox(height: 5),
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 16,
-                    vertical: 5,
-                  ),
-                  decoration: BoxDecoration(
-                    gradient: const LinearGradient(
-                      colors: [
-                        Color(0xFFFFB51B),
-                        Color(0xFFD94D00),
-                      ],
-                    ),
-                    borderRadius: BorderRadius.circular(30),
-                    border: Border.all(
-                      color: const Color(0xFFFFE34D),
-                      width: 2,
-                    ),
-                    boxShadow: const [
-                      BoxShadow(
-                        color: Color(0xFFFF8A00),
-                        blurRadius: 13,
-                      ),
+              ),
+
+              const SizedBox(height: 6),
+
+              // EXPLORE BAR
+              Container(
+                width: logoWidth,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 8,
+                  vertical: 6,
+                ),
+                decoration: BoxDecoration(
+                  gradient: const LinearGradient(
+                    colors: [
+                      Color(0xFFFFB51B),
+                      Color(0xFFD94D00),
                     ],
                   ),
-                  child: const FittedBox(
+                  borderRadius: BorderRadius.circular(30),
+                  border: Border.all(
+                    color: const Color(0xFFFFE34D),
+                    width: 2,
+                  ),
+                  boxShadow: const [
+                    BoxShadow(
+                      color: Color(0xFFFF8A00),
+                      blurRadius: 13,
+                    ),
+                  ],
+                ),
+                child: SizedBox(
+                  width: textWidth,
+                  child: FittedBox(
                     fit: BoxFit.scaleDown,
-                    child: Text(
+                    child: const Text(
                       '★  Explore · Solve · Win  ★',
                       maxLines: 1,
                       style: TextStyle(
                         color: Colors.white,
-                        fontSize: 13,
+                        fontSize: 14,
                         fontWeight: FontWeight.w900,
                       ),
                     ),
                   ),
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
         );
       },
     );
   }
 }
+
 // ============================================================
 // MAIN SPACE SCENE - UPDATED LETTER POSITIONS
 // ============================================================
@@ -1089,7 +1141,7 @@ class _PlanetProgressCard extends StatelessWidget {
                 ),
                 const SizedBox(height: 6),
                 Text(
-                  'â˜…  Progress: $completed / 8 Stages',
+                  '★  Progress: $completed / 8 Stages',
                   style: const TextStyle(
                     color: Color(0xFFFFD52F),
                     fontSize: 11,
@@ -1717,4 +1769,3 @@ BoxDecoration _neonDecoration({
     ],
   );
 }
-
