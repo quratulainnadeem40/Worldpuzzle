@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:world_puzzle/puzzle/jungle_path_model.dart';
@@ -9,12 +10,14 @@ class JunglePathWidget extends StatefulWidget {
   final int stage;
   final int hintTrigger;
   final VoidCallback onSolved;
+  final VoidCallback? onPathDisconnected;
 
   const JunglePathWidget({
     super.key,
     required this.stage,
     required this.hintTrigger,
     required this.onSolved,
+    this.onPathDisconnected,
   });
 
   @override
@@ -34,13 +37,17 @@ class _JunglePathWidgetState extends State<JunglePathWidget> {
 
   final GlobalKey _boardKey = GlobalKey();
   final Map<int, List<int>> _completedPaths = {};
-  List<int> _activePath = [];
+  final Map<int, List<int>> _unfinishedPaths = {};
   int? _activePair;
+  int? _selectedPair;
   int? _pointer;
   int? _lastDragCell;
   Offset? _lastDragPosition;
   Offset? _dragPosition;
   Set<int> _hintCells = {};
+  int? _hintPair;
+  int? _invalidCell;
+  Timer? _invalidFeedbackTimer;
   bool _completed = false;
 
   JunglePathLevel get _level => junglePathLevels[
@@ -56,22 +63,28 @@ class _JunglePathWidgetState extends State<JunglePathWidget> {
 
   void _showNextMoveHint() {
     if (_completed) return;
-    final pairIndex = _activePair ??
-        List.generate(_level.pairs.length, (index) => index).firstWhere(
-          (index) => !_completedPaths.containsKey(index),
-        );
+    final selectedPair = _activePair ?? _selectedPair;
+    final pairIndex =
+        selectedPair != null && !_completedPaths.containsKey(selectedPair)
+            ? selectedPair
+            : List.generate(_level.pairs.length, (index) => index)
+                .firstWhere((index) => !_completedPaths.containsKey(index));
     final pair = _level.pairs[pairIndex];
-    final route = _activePath.isNotEmpty
-        ? (_activePath.first == pair.start
+    final activePath = _unfinishedPaths[pairIndex] ?? const <int>[];
+    final route = activePath.isNotEmpty
+        ? (activePath.first == pair.start
             ? pair.solution
             : pair.solution.reversed.toList())
         : pair.solution;
-    final nextCell = PathHintRules.nextCell(route, _activePath);
+    final nextCell = PathHintRules.nextCell(route, activePath);
     final hint = <int>{
-      _activePath.isEmpty ? route.first : _activePath.last,
+      activePath.isEmpty ? route.first : activePath.last,
       if (nextCell != null) nextCell,
     };
-    setState(() => _hintCells = hint);
+    setState(() {
+      _hintCells = hint;
+      _hintPair = pairIndex;
+    });
   }
 
   int? _cellAtPosition(Offset position, double boardSize) {
@@ -104,7 +117,7 @@ class _JunglePathWidgetState extends State<JunglePathWidget> {
     _lastDragPosition = localPosition;
     _lastDragCell = _cellAtPosition(localPosition, boardSize);
     if (_lastDragCell != null) {
-      _handleCell(_lastDragCell!, allowStart: true);
+      _beginPath(_lastDragCell!);
     }
     if (mounted) {
       setState(() => _dragPosition = localPosition);
@@ -148,85 +161,145 @@ class _JunglePathWidgetState extends State<JunglePathWidget> {
     _pointer = null;
     _lastDragCell = null;
     _lastDragPosition = null;
-    if (_dragPosition != null && mounted) {
-      setState(() => _dragPosition = null);
+    if (mounted) {
+      setState(() {
+        _activePair = null;
+        _dragPosition = null;
+      });
     }
   }
 
-  void _handleCell(int cell, {bool allowStart = false}) {
-    if (_completed) return;
-    if (_activePair == null) {
-      if (!allowStart) return;
-      final pairIndex = _level.pairs.indexWhere(
-        (pair) => pair.start == cell || pair.goal == cell,
-      );
-      if (pairIndex < 0) return;
-      _completedPaths.remove(pairIndex);
-      setState(() {
-        _activePair = pairIndex;
-        _activePath = [cell];
-        _hintCells = {};
-      });
-      FeedbackService.tap();
-      return;
-    }
+  void _beginPath(int cell) {
+    final unfinishedRoutes = _unfinishedPaths.entries
+        .where((entry) => entry.value.last == cell)
+        .toList();
+    final unfinishedPair =
+        unfinishedRoutes.isEmpty ? null : unfinishedRoutes.first.key;
+    final endpointPair = _level.pairs.indexWhere(
+      (pair) => pair.start == cell || pair.goal == cell,
+    );
+    final pairIndex = unfinishedPair ?? endpointPair;
+    if (pairIndex < 0) return;
 
-    if (_activePath.length > 1 && cell == _activePath[_activePath.length - 2]) {
+    final existingPath = _unfinishedPaths[pairIndex];
+    final resumesPath = existingPath != null && existingPath.last == cell;
+    final disconnected = _completedPaths.remove(pairIndex) != null;
+    _invalidFeedbackTimer?.cancel();
+    setState(() {
+      _activePair = pairIndex;
+      _selectedPair = pairIndex;
+      if (!resumesPath) _unfinishedPaths[pairIndex] = [cell];
+      _hintCells = {};
+      _hintPair = null;
+      _invalidCell = null;
+      _completed = _completedPaths.length == _level.pairs.length;
+    });
+    if (disconnected) widget.onPathDisconnected?.call();
+    FeedbackService.tap();
+  }
+
+  void _handleCell(int cell) {
+    final pairIndex = _activePair;
+    if (pairIndex == null) return;
+    final activePath = _unfinishedPaths[pairIndex];
+    if (activePath == null || activePath.isEmpty) return;
+
+    if (activePath.length > 1 && cell == activePath[activePath.length - 2]) {
       setState(() {
-        _activePath.removeLast();
+        activePath.removeLast();
         _hintCells = {};
+        _hintPair = null;
+        _invalidCell = null;
       });
       return;
     }
-    if (_activePath.last == cell) return;
+    if (activePath.last == cell) return;
     if (!JunglePathRules.isAdjacent(
-      _activePath.last,
+      activePath.last,
       cell,
       _level.columns,
     )) {
-      _rejectMove();
+      _rejectMove(cell);
       return;
     }
 
-    final pairIndex = _activePair!;
     final pair = _level.pairs[pairIndex];
     final occupied = <int>{
       for (final entry in _completedPaths.entries)
         if (entry.key != pairIndex) ...entry.value,
+      for (final entry in _unfinishedPaths.entries)
+        if (entry.key != pairIndex) ...entry.value,
     };
-    final otherEndpoint = _level.pairs.any(
-      (other) => other != pair && (other.start == cell || other.goal == cell),
+    final otherEndpoint = _level.pairs.indexed.any(
+      (entry) =>
+          entry.$1 != pairIndex &&
+          (entry.$2.start == cell || entry.$2.goal == cell),
     );
     if (_level.obstacles.contains(cell) ||
         occupied.contains(cell) ||
-        _activePath.contains(cell) ||
+        activePath.contains(cell) ||
         otherEndpoint) {
-      _rejectMove();
+      _rejectMove(cell);
       return;
     }
 
     setState(() {
-      _activePath.add(cell);
+      activePath.add(cell);
       _hintCells = {};
+      _hintPair = null;
+      _invalidCell = null;
     });
+    _invalidFeedbackTimer?.cancel();
     FeedbackService.tap();
 
-    final goal = _activePath.first == pair.start ? pair.goal : pair.start;
+    final goal = activePath.first == pair.start ? pair.goal : pair.start;
     if (cell == goal) {
-      final route = List<int>.unmodifiable(_activePath);
+      final route = List<int>.unmodifiable(activePath);
+      if (!JunglePathRules.isValidRoute(
+        _level,
+        pair,
+        route,
+        occupiedCells: occupied,
+      )) {
+        setState(() {
+          _unfinishedPaths[pairIndex]!.removeLast();
+          _invalidCell = cell;
+        });
+        _showInvalidFeedback(cell);
+        return;
+      }
+
       setState(() {
         _completedPaths[pairIndex] = route;
+        _unfinishedPaths.remove(pairIndex);
         _activePair = null;
-        _activePath = [];
         _hintCells = {};
+        _hintPair = null;
         _completed = _completedPaths.length == _level.pairs.length;
       });
       if (_completed) widget.onSolved();
     }
   }
 
-  void _rejectMove() {
+  void _rejectMove(int cell) {
+    _showInvalidFeedback(cell);
     FeedbackService.error();
+  }
+
+  void _showInvalidFeedback(int cell) {
+    _invalidFeedbackTimer?.cancel();
+    setState(() => _invalidCell = cell);
+    _invalidFeedbackTimer = Timer(const Duration(milliseconds: 500), () {
+      if (mounted && _invalidCell == cell) {
+        setState(() => _invalidCell = null);
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    _invalidFeedbackTimer?.cancel();
+    super.dispose();
   }
 
   @override
@@ -363,16 +436,14 @@ class _JunglePathWidgetState extends State<JunglePathWidget> {
                             painter: _JungleBoardPainter(
                               level: level,
                               paths: {
+                                ..._unfinishedPaths,
                                 ..._completedPaths,
-                                if (_activePair != null)
-                                  _activePair!: List<int>.unmodifiable(
-                                    _activePath,
-                                  ),
                               },
                               colors: _colors,
                               hintCells: _hintCells,
                               activePair: _activePair,
                               dragPosition: _dragPosition,
+                              invalidCell: _invalidCell,
                             ),
                           ),
                         ),
@@ -392,16 +463,46 @@ class _JunglePathWidgetState extends State<JunglePathWidget> {
                   ),
                   const SizedBox(width: 5),
                   Flexible(
-                    child: Text(
-                      'Touch an endpoint, then drag to its twin',
-                      maxLines: 2,
-                      textAlign: TextAlign.center,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        color: Colors.white70,
-                        fontSize: compact ? 9 : 10,
-                        fontWeight: FontWeight.w700,
-                      ),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          'CONNECTED ${_completedPaths.length}/${level.pairs.length}  •  TOUCH A CONNECTED ENDPOINT TO REMOVE',
+                          key: const ValueKey('jungle-connection-progress'),
+                          maxLines: 2,
+                          textAlign: TextAlign.center,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            color: Colors.white70,
+                            fontSize: compact ? 9 : 10,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        if (_invalidCell != null)
+                          Text(
+                            'MATCH THE SAME COLOR DOTS',
+                            key: const ValueKey('jungle-invalid-feedback'),
+                            maxLines: 1,
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              color: const Color(0xFFFF7B83),
+                              fontSize: compact ? 8 : 9,
+                              fontWeight: FontWeight.w900,
+                            ),
+                          ),
+                        if (_hintPair != null)
+                          Text(
+                            'HINT: ${level.pairs[_hintPair!].name.toUpperCase()} PATH',
+                            key: const ValueKey('jungle-hint-status'),
+                            maxLines: 1,
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              color: const Color(0xFFFFE08A),
+                              fontSize: compact ? 8 : 9,
+                              fontWeight: FontWeight.w900,
+                            ),
+                          ),
+                      ],
                     ),
                   ),
                 ],
@@ -421,6 +522,7 @@ class _JungleBoardPainter extends CustomPainter {
   final Set<int> hintCells;
   final int? activePair;
   final Offset? dragPosition;
+  final int? invalidCell;
 
   const _JungleBoardPainter({
     required this.level,
@@ -429,6 +531,7 @@ class _JungleBoardPainter extends CustomPainter {
     required this.hintCells,
     required this.activePair,
     required this.dragPosition,
+    required this.invalidCell,
   });
 
   @override
@@ -460,6 +563,15 @@ class _JungleBoardPainter extends CustomPainter {
         canvas.drawRect(
           rect.deflate(cellSize * 0.09),
           Paint()..color = const Color(0x668BF36B),
+        );
+      }
+      if (invalidCell == cell) {
+        canvas.drawRRect(
+          RRect.fromRectAndRadius(
+            rect.deflate(cellSize * 0.08),
+            Radius.circular(cellSize * 0.12),
+          ),
+          Paint()..color = const Color(0x99FF4F5B),
         );
       }
       if (level.obstacles.contains(cell)) {
@@ -615,5 +727,6 @@ class _JungleBoardPainter extends CustomPainter {
       oldDelegate.paths != paths ||
       oldDelegate.hintCells != hintCells ||
       oldDelegate.activePair != activePair ||
-      oldDelegate.dragPosition != dragPosition;
+      oldDelegate.dragPosition != dragPosition ||
+      oldDelegate.invalidCell != invalidCell;
 }

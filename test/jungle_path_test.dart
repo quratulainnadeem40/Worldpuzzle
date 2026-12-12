@@ -309,6 +309,143 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('A: unfinished Yellow stays independent while Blue completes',
+      (tester) async {
+    var solveCount = 0;
+    await _pumpJungle(tester, onSolved: () => solveCount++);
+    final board = tester.getRect(find.byKey(const ValueKey('jungle-board')));
+
+    await _dragCells(tester, board, 4, [0, 1]);
+    expect(_connectionProgress(tester), startsWith('CONNECTED 0/3'));
+
+    await _dragCells(tester, board, 4, [3, 7, 11]);
+    expect(_connectionProgress(tester), startsWith('CONNECTED 1/3'));
+    expect(solveCount, 0);
+
+    await _dragCells(tester, board, 4, [1, 2, 6]);
+    expect(_connectionProgress(tester), startsWith('CONNECTED 2/3'));
+    await _dragCells(tester, board, 4, [12, 13, 14, 15]);
+    expect(solveCount, 1);
+  });
+
+  testWidgets('C: disconnecting Blue preserves Yellow and Green',
+      (tester) async {
+    var solveCount = 0;
+    await _pumpJungle(tester, onSolved: () => solveCount++);
+    final board = tester.getRect(find.byKey(const ValueKey('jungle-board')));
+
+    for (final route in const [
+      [0, 1, 2, 6],
+      [3, 7, 11],
+      [12, 13, 14, 15],
+    ]) {
+      await _dragCells(tester, board, 4, route);
+    }
+    expect(_connectionProgress(tester), startsWith('CONNECTED 3/3'));
+    expect(solveCount, 1);
+
+    await _dragCells(tester, board, 4, [3]);
+    expect(_connectionProgress(tester), startsWith('CONNECTED 2/3'));
+    expect(solveCount, 1);
+  });
+
+  testWidgets('D: a disconnected color can reconnect without duplicates',
+      (tester) async {
+    var solveCount = 0;
+    await _pumpJungle(tester, onSolved: () => solveCount++);
+    final board = tester.getRect(find.byKey(const ValueKey('jungle-board')));
+
+    for (final route in const [
+      [0, 1, 2, 6],
+      [3, 7, 11],
+      [12, 13, 14, 15],
+    ]) {
+      await _dragCells(tester, board, 4, route);
+    }
+
+    for (var cycle = 0; cycle < 2; cycle++) {
+      await _dragCells(tester, board, 4, [11]);
+      expect(_connectionProgress(tester), startsWith('CONNECTED 2/3'));
+      await _dragCells(tester, board, 4, [11, 7, 3]);
+      expect(_connectionProgress(tester), startsWith('CONNECTED 3/3'));
+      expect(solveCount, cycle + 2);
+    }
+  });
+
+  testWidgets('E: cross-color endpoints show feedback without damaging paths',
+      (tester) async {
+    var solveCount = 0;
+    await _pumpJungle(tester, onSolved: () => solveCount++);
+    final board = tester.getRect(find.byKey(const ValueKey('jungle-board')));
+
+    await _dragCells(tester, board, 4, [12, 13, 14, 15]);
+    expect(_connectionProgress(tester), startsWith('CONNECTED 1/3'));
+    await _dragCells(tester, board, 4, [0, 1, 2, 3]);
+    expect(find.text('MATCH THE SAME COLOR DOTS'), findsOneWidget);
+    expect(_connectionProgress(tester), startsWith('CONNECTED 1/3'));
+    await tester.pump(const Duration(milliseconds: 510));
+
+    await _dragCells(tester, board, 4, [11, 15]);
+    expect(find.text('MATCH THE SAME COLOR DOTS'), findsOneWidget);
+    expect(_connectionProgress(tester), startsWith('CONNECTED 1/3'));
+    expect(solveCount, 0);
+    await tester.pump(const Duration(milliseconds: 510));
+
+    await _dragCells(tester, board, 4, [0, 1, 2, 6]);
+    await _dragCells(tester, board, 4, [3, 7, 11]);
+    expect(solveCount, 1);
+  });
+
+  testWidgets('F: releasing an unfinished path does not count as connected',
+      (tester) async {
+    var solveCount = 0;
+    await _pumpJungle(tester, onSolved: () => solveCount++);
+    final board = tester.getRect(find.byKey(const ValueKey('jungle-board')));
+
+    await _dragCells(tester, board, 4, [12, 13]);
+    expect(_connectionProgress(tester), startsWith('CONNECTED 0/3'));
+
+    await _dragCells(tester, board, 4, [3, 7, 11]);
+    expect(_connectionProgress(tester), startsWith('CONNECTED 1/3'));
+    expect(solveCount, 0);
+  });
+
+  testWidgets('Jungle hints follow the remaining pair without auto-connecting',
+      (tester) async {
+    var solveCount = 0;
+    await _pumpJungle(tester, onSolved: () => solveCount++);
+    final board = tester.getRect(find.byKey(const ValueKey('jungle-board')));
+
+    await _dragCells(tester, board, 4, [0, 1]);
+    await _dragCells(tester, board, 4, [3, 7, 11]);
+
+    await _pumpJungle(
+      tester,
+      hintTrigger: 1,
+      onSolved: () => solveCount++,
+    );
+    expect(find.text('HINT: EMERALD PATH'), findsOneWidget);
+    expect(_connectionProgress(tester), startsWith('CONNECTED 1/3'));
+    expect(solveCount, 0);
+  });
+
+  testWidgets('G: repeated disconnects keep each color state independent',
+      (tester) async {
+    var solveCount = 0;
+    await _pumpJungle(tester, onSolved: () => solveCount++);
+    final board = tester.getRect(find.byKey(const ValueKey('jungle-board')));
+
+    await _dragCells(tester, board, 4, [0, 1, 2, 6]);
+    await _dragCells(tester, board, 4, [3, 7, 11]);
+    for (var cycle = 0; cycle < 3; cycle++) {
+      await _dragCells(tester, board, 4, [3]);
+      expect(_connectionProgress(tester), startsWith('CONNECTED 1/3'));
+      await _dragCells(tester, board, 4, [3, 7, 11]);
+      expect(_connectionProgress(tester), startsWith('CONNECTED 2/3'));
+    }
+    expect(solveCount, 0);
+  });
+
   testWidgets('Jungle gameplay awards once and unlocks the following level',
       (tester) async {
     tester.view.physicalSize = const Size(393, 852);
@@ -369,6 +506,67 @@ void main() {
     expect(find.text('River Crossing'), findsOneWidget);
   });
 
+  testWidgets('H: edit mode updates completion when a path is removed',
+      (tester) async {
+    tester.view.physicalSize = const Size(393, 852);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    SharedPreferences.setMockInitialValues({});
+    final state = GameState.instance;
+    await state.init();
+    for (var planetId = 1; planetId < 6; planetId++) {
+      for (var stage = 1; stage <= 8; stage++) {
+        state.stageStars['${planetId}_$stage'] = 3;
+      }
+    }
+    final oldSoundEnabled = FeedbackService.soundEnabled;
+    final oldVibrationEnabled = FeedbackService.vibrationEnabled;
+    addTearDown(() {
+      FeedbackService.soundEnabled = oldSoundEnabled;
+      FeedbackService.vibrationEnabled = oldVibrationEnabled;
+    });
+    FeedbackService.soundEnabled = false;
+    FeedbackService.vibrationEnabled = false;
+
+    final initialCoins = state.coins;
+    final junglePlanet = kPlanets.firstWhere((planet) => planet.id == 6);
+    await tester.pumpWidget(
+      MaterialApp(home: GameplayScreen(planet: junglePlanet, stage: 1)),
+    );
+    final board = tester.getRect(find.byKey(const ValueKey('jungle-board')));
+    for (final route in const [
+      [0, 1, 2, 6],
+      [3, 7, 11],
+      [12, 13, 14, 15],
+    ]) {
+      await _dragCells(tester, board, 4, route);
+    }
+    await tester.pump(const Duration(milliseconds: 350));
+    await tester.idle();
+    await tester.pump();
+
+    expect(find.text('PUZZLE COMPLETE!'), findsOneWidget);
+    expect(state.coins, initialCoins + 120);
+    expect(_connectionProgress(tester), startsWith('CONNECTED 3/3'));
+
+    await tester.tap(find.text('EDIT CONNECTIONS'));
+    await tester.pump();
+    await _dragCells(tester, board, 4, [3]);
+    expect(find.text('PUZZLE COMPLETE!'), findsNothing);
+    expect(_connectionProgress(tester), startsWith('CONNECTED 2/3'));
+    expect(state.stageStars['6_1'], 3);
+
+    await _dragCells(tester, board, 4, [3, 7, 11]);
+    await tester.pump(const Duration(milliseconds: 350));
+    await tester.idle();
+    await tester.pump();
+    expect(find.text('PUZZLE COMPLETE!'), findsOneWidget);
+    expect(state.coins, initialCoins + 120);
+    expect(state.stageStars['6_1'], 3);
+  });
+
   testWidgets('vertical path drawing does not scroll the surrounding screen',
       (tester) async {
     tester.view.physicalSize = const Size(320, 400);
@@ -411,6 +609,47 @@ void main() {
 
     expect(controller.offset, initialOffset);
   });
+}
+
+Future<void> _pumpJungle(
+  WidgetTester tester, {
+  int hintTrigger = 0,
+  required VoidCallback onSolved,
+}) async {
+  await tester.pumpWidget(
+    MaterialApp(
+      home: Scaffold(
+        body: JunglePathWidget(
+          stage: 1,
+          hintTrigger: hintTrigger,
+          onSolved: onSolved,
+        ),
+      ),
+    ),
+  );
+}
+
+Future<void> _dragCells(
+  WidgetTester tester,
+  Rect board,
+  int columns,
+  List<int> cells,
+) async {
+  final gesture =
+      await tester.startGesture(_cellCenter(board, columns, cells.first));
+  for (final cell in cells.skip(1)) {
+    await gesture.moveTo(_cellCenter(board, columns, cell));
+  }
+  await gesture.up();
+  await tester.pump();
+}
+
+String _connectionProgress(WidgetTester tester) {
+  return tester
+      .widget<Text>(
+        find.byKey(const ValueKey('jungle-connection-progress')),
+      )
+      .data!;
 }
 
 Offset _cellCenter(Rect board, int columns, int cell) {
