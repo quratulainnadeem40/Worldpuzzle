@@ -338,31 +338,10 @@ class GameState extends ChangeNotifier with WidgetsBindingObserver {
   bool isPlanetUnlocked(int planetId) {
     final planetIndex = kPlanets.indexWhere((planet) => planet.id == planetId);
     if (planetIndex < 0) return false;
-    if (planetId > kLastProgressionPlanetId) {
-      final hasLegacyProgress = stageStars.keys.any(
-        (key) =>
-            key.startsWith('${planetId}_') ||
-            (planetId == kLastProgressionPlanetId + 2 &&
-                key.startsWith('${kLastProgressionPlanetId + 1}_')),
-      );
-      if (!hasLegacyProgress) return false;
-      return _isLegacyPlanetUnlocked(planetId);
-    }
     if (planetIndex == 0) return true;
 
     final previousPlanetId = kPlanets[planetIndex - 1].id;
     return _hasCompletedPlanetUnlockStages(previousPlanetId);
-  }
-
-  bool _isLegacyPlanetUnlocked(int planetId) {
-    if (planetId == kLastProgressionPlanetId + 1) {
-      return stageStars.keys.any((key) => key.startsWith('${planetId}_'));
-    }
-    return planetId == kLastProgressionPlanetId + 2 &&
-        List<bool>.generate(
-          kDefaultPlanetLevelCount,
-          (index) => (stageStars['${planetId - 1}_${index + 1}'] ?? 0) > 0,
-        ).every((completed) => completed);
   }
 
   bool _hasCompletedPlanetUnlockStages(int planetId) {
@@ -388,7 +367,6 @@ class GameState extends ChangeNotifier with WidgetsBindingObserver {
   PlanetConfig? nextPlanetAfter(int planetId) {
     final planetIndex = kPlanets.indexWhere((planet) => planet.id == planetId);
     if (planetIndex < 0 ||
-        planetId == kLastProgressionPlanetId ||
         planetIndex == kPlanets.length - 1 ||
         !isPlanetUnlocked(planetId) ||
         !_hasCompletedPlanetUnlockStages(planetId)) {

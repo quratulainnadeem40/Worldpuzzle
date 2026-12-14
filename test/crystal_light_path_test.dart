@@ -51,6 +51,38 @@ void main() {
       }
     });
 
+    test('generated levels remain unique and solvable beyond the original set',
+        () {
+      final stages = [9, 10, 15, 21, 33, 60, 100, 250];
+      final levels = stages.map(crystalLevelForStage).toList();
+      final signatures = levels
+          .map((level) => [
+                level.name,
+                '${level.rows}x${level.columns}',
+                for (final emitter in level.emitters)
+                  '${emitter.point.key}:${emitter.direction}:${emitter.color}',
+                for (final element in level.elements)
+                  '${element.type}:${element.point.key}:${element.initialRotation}',
+              ].join('|'))
+          .toSet();
+
+      expect(signatures, hasLength(stages.length));
+      for (final level in levels) {
+        expect(level.number, greaterThan(8));
+        expect(
+          CrystalLightEngine.isSolvedConfiguration(level),
+          isTrue,
+          reason: '${level.name} must be solvable.',
+        );
+        final positions = <String>{};
+        for (final element in level.elements) {
+          expect(element.point.row, inInclusiveRange(0, level.rows - 1));
+          expect(element.point.column, inInclusiveRange(0, level.columns - 1));
+          expect(positions.add(element.point.key), isTrue);
+        }
+      }
+    });
+
     test('every level has unique name and at least one target', () {
       final names = crystalLevels.map((level) => level.name).toSet();
       expect(names, hasLength(8));

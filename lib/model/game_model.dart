@@ -15,7 +15,7 @@ const int kEarthPlanetId = 1;
 const int kMarsPlanetId = 2;
 const int kEarthPlanetUnlockRequirement = 15;
 const int kMarsPlanetUnlockRequirement = 15;
-const int kLastProgressionPlanetId = 6;
+const int kLastProgressionPlanetId = 8;
 const int kPlanetUnlockStageRequirement = 15;
 const int kDefaultPlanetLevelCount = 8;
 

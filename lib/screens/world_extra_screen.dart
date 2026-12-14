@@ -125,7 +125,7 @@ class _WorldsAndExtrasScreenState extends State<WorldsAndExtrasScreen> {
                                 setState(() => _selectedTab = ExtrasTab.worlds),
                             child: const Center(
                               child: Text(
-                                'Six Planets',
+                                'Eight Planets',
                                 style: TextStyle(
                                   fontSize: 13,
                                   fontWeight: FontWeight.w900,

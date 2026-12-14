@@ -12,7 +12,7 @@ import 'package:world_puzzle/service/storage_service.dart';
 import 'package:world_puzzle/widgets/arcade_button.dart';
 
 void main() {
-  test('the six-planet route unlocks each next planet after 15 clears',
+  test('the eight-planet route unlocks each next planet after 15 clears',
       () async {
     SharedPreferences.setMockInitialValues({});
     final state = GameState.instance;
@@ -53,7 +53,7 @@ void main() {
     expect(state.getPlanetCompletedStages(1), 15);
     expect(state.getPlanetLevelCount(1), 16);
 
-    for (var planetId = 2; planetId <= 5; planetId++) {
+    for (var planetId = 2; planetId <= 7; planetId++) {
       final requiredClears = planetUnlockRequirement(planetId);
       for (var stage = 1; stage < requiredClears; stage++) {
         await state.recordStageWin(planetId, stage, 3);
@@ -63,14 +63,15 @@ void main() {
       expect(state.isPlanetUnlocked(planetId + 1), isTrue);
       expect(state.nextPlanetAfter(planetId)?.id, planetId + 1);
     }
-    expect(state.isPlanetUnlocked(6), isTrue);
+    expect(state.isPlanetUnlocked(8), isTrue);
+    expect(state.nextPlanetAfter(7)?.id, 8);
+    expect(state.getPlanetCompletedStages(7), 15);
+    expect(state.isStageUnlocked(7, 16), isTrue);
     for (var stage = 1; stage <= 15; stage++) {
-      await state.recordStageWin(6, stage, 3);
+      await state.recordStageWin(8, stage, 3);
     }
-    expect(state.getPlanetCompletedStages(6), 15);
-    expect(state.isStageUnlocked(6, 16), isTrue);
-    expect(state.isPlanetUnlocked(7), isFalse);
-    expect(state.nextPlanetAfter(6), isNull);
+    expect(state.isStageUnlocked(8, 16), isTrue);
+    expect(state.nextPlanetAfter(8), isNull);
   });
 
   test('Mars remains playable and saves independent clears beyond Level 15',
@@ -204,7 +205,8 @@ void main() {
     expect(summary['averageCompletionMilliseconds'], 42000);
     expect(summary['hintsUsed'], 1);
     expect(planetSupportsUnlimitedLevels(6), isTrue);
-    expect(planetSupportsUnlimitedLevels(7), isFalse);
+    expect(planetSupportsUnlimitedLevels(7), isTrue);
+    expect(planetSupportsUnlimitedLevels(8), isTrue);
     expect(state.getPlanetLevelCount(6), 15);
   });
 

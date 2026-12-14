@@ -51,7 +51,7 @@ class _CrystalSlideWidgetState extends State<CrystalSlideWidget>
     super.initState();
     _level = widget.stage == 8
         ? crystalCorePhases.first
-        : crystalLevels[widget.stage.clamp(1, 8).toInt() - 1];
+        : crystalLevelForStage(widget.stage);
     _rotations = {
       for (final element in _level.elements)
         if (element.isRotatable) element.point.key: element.initialRotation,
@@ -71,7 +71,7 @@ class _CrystalSlideWidgetState extends State<CrystalSlideWidget>
   void didUpdateWidget(covariant CrystalSlideWidget oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (widget.hintTrigger != oldWidget.hintTrigger) {
-      if (widget.stage == 8) _showNextHint();
+      if (widget.stage >= 8) _showNextHint();
     }
   }
 
@@ -135,7 +135,7 @@ class _CrystalSlideWidgetState extends State<CrystalSlideWidget>
     unawaited(_restoreController.forward());
     await Future<void>.delayed(const Duration(milliseconds: 1350));
     if (!mounted || _completionSent) return;
-    if (_corePhase < crystalCorePhases.length - 1) {
+    if (widget.stage == 8 && _corePhase < crystalCorePhases.length - 1) {
       setState(() {
         _corePhase++;
         _level = crystalCorePhases[_corePhase];
@@ -440,7 +440,9 @@ class _CrystalSlideWidgetState extends State<CrystalSlideWidget>
                   border: Border.all(color: _cyan.withValues(alpha: .5)),
                 ),
                 child: Text(
-                  'CORE ${_corePhase + 1}/3 · $litCount/${_targets.length}',
+                  widget.stage == 8
+                      ? 'CORE ${_corePhase + 1}/3 · $litCount/${_targets.length}'
+                      : '$litCount/${_targets.length} LIT',
                   style: const TextStyle(
                     color: _cyan,
                     fontSize: 11,

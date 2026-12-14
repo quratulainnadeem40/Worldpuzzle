@@ -1,4 +1,5 @@
 import 'dart:collection';
+import 'dart:math' as math;
 
 enum CrystalElementType {
   mirror,
@@ -334,6 +335,108 @@ class CrystalLightEngine {
     return result.activatedTargets.containsAll(targets) &&
         result.wrongTargets.isEmpty;
   }
+}
+
+CrystalLevel crystalLevelForStage(int stage) {
+  if (stage < 1) {
+    throw ArgumentError.value(stage, 'stage', 'Must be a positive level.');
+  }
+  if (stage <= crystalLevels.length) return crystalLevels[stage - 1];
+
+  final tier = (stage - crystalLevels.length - 1) ~/ 12;
+  final size = math.min(12, 7 + tier);
+  final sourceRow = size - 2;
+  final targetRow = 1 + stage % (sourceRow - 1);
+  final mirrorColumn = 1 + (stage * 7) % (size - 2);
+  final pathCells = <String>{};
+
+  for (var column = 1; column <= mirrorColumn; column++) {
+    pathCells.add(CrystalPoint(sourceRow, column).key);
+  }
+  for (var row = targetRow; row < sourceRow; row++) {
+    pathCells.add(CrystalPoint(row, mirrorColumn).key);
+  }
+  for (var column = mirrorColumn + 1; column < size; column++) {
+    pathCells.add(CrystalPoint(targetRow, column).key);
+  }
+
+  final availableCells = <CrystalPoint>[
+    for (var row = 0; row < size; row++)
+      for (var column = 0; column < size; column++)
+        if (!pathCells.contains(CrystalPoint(row, column).key) &&
+            !(row == sourceRow && column == 0))
+          CrystalPoint(row, column),
+  ]..shuffle(math.Random(stage * 104729 + 31));
+  final obstacleCount = math.min(7, 2 + (stage - 9) ~/ 18);
+  final decoyCount = math.min(4, 1 + (stage - 9) ~/ 30);
+  final color = CrystalColor.values[stage % CrystalColor.values.length];
+  final firstInitialRotation = stage.isEven ? 0 : 1;
+  final secondInitialRotation = stage.isEven ? 1 : 0;
+  final elements = <CrystalElement>[
+    CrystalElement(
+      type: CrystalElementType.mirror,
+      point: CrystalPoint(sourceRow, mirrorColumn),
+      initialRotation: firstInitialRotation,
+      solutionRotation: 0,
+    ),
+    CrystalElement(
+      type: CrystalElementType.mirror,
+      point: CrystalPoint(targetRow, mirrorColumn),
+      initialRotation: secondInitialRotation,
+      solutionRotation: 0,
+    ),
+    CrystalElement(
+      type: CrystalElementType.target,
+      point: CrystalPoint(targetRow, size - 1),
+      color: color,
+    ),
+  ];
+
+  for (var index = 0; index < obstacleCount + decoyCount; index++) {
+    final point = availableCells[index];
+    if (index < obstacleCount) {
+      elements.add(CrystalElement(
+        type: CrystalElementType.obstacle,
+        point: point,
+        color: color,
+      ));
+    } else {
+      final rotation = (stage + index) % 2;
+      elements.add(CrystalElement(
+        type:
+            index.isEven ? CrystalElementType.mirror : CrystalElementType.prism,
+        point: point,
+        initialRotation: rotation,
+        solutionRotation: rotation,
+        color: color,
+        secondaryColor: CrystalColor
+            .values[(stage + index + 1) % CrystalColor.values.length],
+      ));
+    }
+  }
+
+  return CrystalLevel(
+    number: stage,
+    name: 'Crystal Resonance $stage',
+    difficulty: stage <= 15
+        ? 'VERY HARD'
+        : stage <= 30
+            ? 'EXPERT'
+            : stage <= 50
+                ? 'HIGHLY CHALLENGING'
+                : 'CONTINUOUSLY ADVANCED',
+    instruction: 'Align both mirrors to channel the beam into the receiver.',
+    rows: size,
+    columns: size,
+    emitters: [
+      CrystalEmitter(
+        point: CrystalPoint(sourceRow, 0),
+        direction: BeamDirection.right,
+        color: color,
+      ),
+    ],
+    elements: List.unmodifiable(elements),
+  );
 }
 
 class _Ray {

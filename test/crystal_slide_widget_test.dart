@@ -9,7 +9,7 @@ import 'package:world_puzzle/service/storage_service.dart';
 
 void _unlockPlanetForTest(GameState state, int planetId) {
   for (var completedPlanet = 1; completedPlanet < planetId; completedPlanet++) {
-    for (var stage = 1; stage <= 8; stage++) {
+    for (var stage = 1; stage <= 15; stage++) {
       state.stageStars['${completedPlanet}_$stage'] = 3;
     }
   }
@@ -76,7 +76,7 @@ void main() {
       'Crystal Logic',
     ];
 
-    for (var stage = 1; stage <= 8; stage++) {
+    for (final stage in [1, 2, 3, 4, 5, 6, 7, 8, 9, 100]) {
       await tester.pumpWidget(
         MaterialApp(
           home: Scaffold(
