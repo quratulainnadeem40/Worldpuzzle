@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 import 'package:world_puzzle/core/theme.dart';
 import 'package:world_puzzle/model/game_model.dart';
@@ -58,8 +57,8 @@ class LevelMapScreen extends StatelessWidget {
                   final horizontalPadding = compact ? 10.0 : 16.0;
                   final cardSpacing = compact ? 10.0 : 14.0;
                   const verticalGridPadding = 12.0;
-                  const stageCount = 8;
-                  const rowCount = stageCount ~/ 2;
+                  final stageCount = state.getPlanetLevelCount(planet.id);
+                  const rowCount = 4;
 
                   return Padding(
                     padding: EdgeInsets.fromLTRB(
@@ -78,6 +77,7 @@ class LevelMapScreen extends StatelessWidget {
                         ),
                         SizedBox(height: compact ? 8 : 12),
                         _PlanetProgress(
+                          planetId: planet.id,
                           completedStages: completedStages,
                           primaryColor: primaryColor,
                           compact: compact,
@@ -138,7 +138,7 @@ class LevelMapScreen extends StatelessWidget {
                                                   state.isPlanetUnlocked(
                                                           planet.id)
                                                       ? 'Complete Stage ${stage - 1} first to unlock Stage $stage!'
-                                                      : 'Complete all 8 levels on the previous planet to unlock ${planet.name}.',
+                                                      : 'Complete all ${planetUnlockRequirement(planet.id - 1)} levels on the previous planet to unlock ${planet.name}.',
                                                 ),
                                                 duration:
                                                     const Duration(seconds: 1),
@@ -306,7 +306,7 @@ class _PlanetLevelHeader extends StatelessWidget {
                 ),
                 const SizedBox(height: 2),
                 Text(
-                  '$completedStages/8',
+                  '$completedStages/${planetUnlockRequirement(planet.id)}',
                   style: TextStyle(
                     fontSize: compact ? 10 : 12,
                     fontWeight: FontWeight.w900,
@@ -323,11 +323,13 @@ class _PlanetLevelHeader extends StatelessWidget {
 }
 
 class _PlanetProgress extends StatelessWidget {
+  final int planetId;
   final int completedStages;
   final Color primaryColor;
   final bool compact;
 
   const _PlanetProgress({
+    required this.planetId,
     required this.completedStages,
     required this.primaryColor,
     required this.compact,
@@ -367,7 +369,7 @@ class _PlanetProgress extends StatelessWidget {
                 ),
               ),
               Text(
-                '$completedStages / 8 LEVELS',
+                '$completedStages / ${planetUnlockRequirement(planetId)} LEVELS',
                 style: TextStyle(
                   fontSize: compact ? 9 : 10,
                   fontWeight: FontWeight.w900,
@@ -380,7 +382,8 @@ class _PlanetProgress extends StatelessWidget {
           ClipRRect(
             borderRadius: BorderRadius.circular(8),
             child: LinearProgressIndicator(
-              value: (completedStages / 8).clamp(0.0, 1.0),
+              value: (completedStages / planetUnlockRequirement(planetId))
+                  .clamp(0.0, 1.0),
               minHeight: compact ? 5 : 6,
               backgroundColor: Colors.white.withValues(alpha: 0.1),
               valueColor: AlwaysStoppedAnimation<Color>(primaryColor),

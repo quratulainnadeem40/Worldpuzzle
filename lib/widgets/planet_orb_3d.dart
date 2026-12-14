@@ -189,7 +189,7 @@ class _PlanetOrb3DState extends State<PlanetOrb3D>
                               color: Color(0xFFFACC15), size: 12),
                           const SizedBox(width: 2),
                           Text(
-                            '${widget.completedStages}/8',
+                            '${widget.completedStages}/${planetUnlockRequirement(widget.planet.id)}',
                             style: const TextStyle(
                               fontSize: 10,
                               fontWeight: FontWeight.w700,

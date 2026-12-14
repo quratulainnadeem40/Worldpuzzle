@@ -2,7 +2,15 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:world_puzzle/model/game_model.dart'
-    show kAchievements, kPlanets, kRewards, PlanetConfig;
+    show
+        kAchievements,
+        kDefaultPlanetLevelCount,
+        kEarthPlanetId,
+        kEarthPlanetUnlockRequirement,
+        kPlanets,
+        kRewards,
+        PlanetConfig,
+        planetUnlockRequirement;
 import 'feedback_service.dart';
 
 class GameState extends ChangeNotifier with WidgetsBindingObserver {
@@ -118,13 +126,32 @@ class GameState extends ChangeNotifier with WidgetsBindingObserver {
   void notifyStateChanged() => notifyListeners();
 
   int getPlanetCompletedStages(int planetId) {
-    int count = 0;
-    for (int s = 1; s <= 8; s++) {
-      if ((stageStars['${planetId}_$s'] ?? 0) > 0) {
-        count++;
+    return stageStars.entries.where((entry) {
+      if (!entry.key.startsWith('${planetId}_') || entry.value <= 0) {
+        return false;
+      }
+      final stage =
+          int.tryParse(entry.key.substring(planetId.toString().length + 1));
+      return stage != null &&
+          stage >= 1 &&
+          (planetId == kEarthPlanetId || stage <= kDefaultPlanetLevelCount);
+    }).length;
+  }
+
+  int getPlanetLevelCount(int planetId) {
+    if (planetId != kEarthPlanetId) return kDefaultPlanetLevelCount;
+
+    var highestCompletedStage = 0;
+    for (final key in stageStars.keys) {
+      if (!key.startsWith('${kEarthPlanetId}_')) continue;
+      final stage = int.tryParse(key.substring(2));
+      if (stage != null && stage > highestCompletedStage) {
+        highestCompletedStage = stage;
       }
     }
-    return count;
+    return highestCompletedStage + 1 < kEarthPlanetUnlockRequirement
+        ? kEarthPlanetUnlockRequirement
+        : highestCompletedStage + 1;
   }
 
   bool isPlanetUnlocked(int planetId) {
@@ -132,11 +159,17 @@ class GameState extends ChangeNotifier with WidgetsBindingObserver {
     if (planetIndex < 0) return false;
     if (planetIndex == 0) return true;
 
-    return getPlanetCompletedStages(kPlanets[planetIndex - 1].id) == 8;
+    final previousPlanetId = kPlanets[planetIndex - 1].id;
+    return getPlanetCompletedStages(previousPlanetId) >=
+        planetUnlockRequirement(previousPlanetId);
   }
 
   bool isStageUnlocked(int planetId, int stage) {
-    if (stage < 1 || stage > 8 || !isPlanetUnlocked(planetId)) return false;
+    if (stage < 1 ||
+        (planetId != kEarthPlanetId && stage > kDefaultPlanetLevelCount) ||
+        !isPlanetUnlocked(planetId)) {
+      return false;
+    }
     if (stage == 1) return true;
 
     return (stageStars['${planetId}_${stage - 1}'] ?? 0) > 0;
@@ -147,7 +180,8 @@ class GameState extends ChangeNotifier with WidgetsBindingObserver {
     if (planetIndex < 0 ||
         planetIndex == kPlanets.length - 1 ||
         !isPlanetUnlocked(planetId) ||
-        getPlanetCompletedStages(planetId) != 8) {
+        getPlanetCompletedStages(planetId) <
+            planetUnlockRequirement(planetId)) {
       return null;
     }
 

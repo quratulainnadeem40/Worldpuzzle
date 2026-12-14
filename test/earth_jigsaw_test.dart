@@ -2,9 +2,20 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:world_puzzle/puzzle/earth_image_catalog.dart';
 import 'package:world_puzzle/puzzle/jigsaw_puzzle_widget.dart';
 
 void main() {
+  test('Earth image catalog keeps stable per-level fallback identities', () {
+    final levelNine = EarthImageCatalog.forLevel(9);
+    final levelTen = EarthImageCatalog.forLevel(10);
+
+    expect(levelNine.levelId, 9);
+    expect(levelTen.levelId, 10);
+    expect(levelNine.id, isNot(levelTen.id));
+    expect(levelNine.assetPath, isNull);
+  });
+
   test('piece order is a shuffled permutation for every Earth level size', () {
     const pieceCounts = [4, 6, 9, 12, 16, 20, 25, 30];
 
@@ -59,6 +70,36 @@ void main() {
         find.text('EARTH • LEVEL ${index + 1}: ${levelTitles[index]}'),
         findsOneWidget,
       );
+      expect(tester.takeException(), isNull);
+    }
+  });
+
+  testWidgets('generates Earth jigsaw levels beyond the original eight',
+      (tester) async {
+    tester.view.physicalSize = const Size(420, 820);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    for (final stage in [9, 15, 20]) {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: SizedBox(
+              width: 400,
+              height: 780,
+              child: JigsawPuzzleWidget(
+                stage: stage,
+                hintTrigger: 0,
+                onSolved: () {},
+              ),
+            ),
+          ),
+        ),
+      );
+      expect(find.text('EARTH • LEVEL $stage: Nature Discovery $stage'),
+          findsOneWidget);
+      expect(find.text('0/30'), findsOneWidget);
       expect(tester.takeException(), isNull);
     }
   });

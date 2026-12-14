@@ -1141,7 +1141,7 @@ class _PlanetProgressCard extends StatelessWidget {
                 ),
                 const SizedBox(height: 6),
                 Text(
-                  '★  Progress: $completed / 8 Stages',
+                  '★  Progress: $completed / ${planetUnlockRequirement(planet.id)} Stages',
                   style: const TextStyle(
                     color: Color(0xFFFFD52F),
                     fontSize: 11,

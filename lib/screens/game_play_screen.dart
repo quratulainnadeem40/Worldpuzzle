@@ -138,7 +138,12 @@ class _GameplayScreenState extends State<GameplayScreen> {
     }
     _isNavigating = true;
     FeedbackService.tap();
-    if (widget.stage < 8) {
+    final earthFinalStage = widget.planet.id == kEarthPlanetId &&
+        widget.stage == kEarthPlanetUnlockRequirement;
+    final finalStage = widget.planet.id == kEarthPlanetId
+        ? earthFinalStage
+        : widget.stage == kDefaultPlanetLevelCount;
+    if (!finalStage) {
       Navigator.of(context).pushReplacement(
         MaterialPageRoute(
           builder: (_) => GameplayScreen(
@@ -426,7 +431,9 @@ class _GameplayScreenState extends State<GameplayScreen> {
             child: ClipRRect(
               borderRadius: BorderRadius.circular(10),
               child: LinearProgressIndicator(
-                value: widget.stage / 8,
+                value:
+                    (widget.stage / planetUnlockRequirement(widget.planet.id))
+                        .clamp(0.0, 1.0),
                 minHeight: compact ? 6 : 8,
                 backgroundColor: Colors.white.withValues(alpha: .12),
                 valueColor: const AlwaysStoppedAnimation(Color(0xFFFFA45B)),
@@ -434,7 +441,7 @@ class _GameplayScreenState extends State<GameplayScreen> {
             ),
           ),
           const SizedBox(width: 9),
-          Text('${widget.stage}/8',
+          Text('${widget.stage}/${planetUnlockRequirement(widget.planet.id)}',
               style: const TextStyle(
                   color: Color(0xFFFFD27A),
                   fontWeight: FontWeight.w900,
@@ -449,7 +456,9 @@ class _GameplayScreenState extends State<GameplayScreen> {
     final secondary = widget.planet.gradientColors.length > 1
         ? widget.planet.gradientColors[1]
         : primary;
-    final isFinalLevel = widget.stage == 8;
+    final isFinalLevel = widget.planet.id == kEarthPlanetId
+        ? widget.stage == kEarthPlanetUnlockRequirement
+        : widget.stage == kDefaultPlanetLevelCount;
     final nextPlanet = isFinalLevel
         ? GameState.instance.nextPlanetAfter(widget.planet.id)
         : null;
@@ -540,7 +549,7 @@ class _GameplayScreenState extends State<GameplayScreen> {
                         canAdvancePlanet
                             ? 'Amazing work! ${nextPlanet.name} is now unlocked.'
                             : isFinalLevel
-                                ? 'Amazing work, explorer! You finished all 8 levels.'
+                                ? 'Amazing work, explorer! You finished all ${planetUnlockRequirement(widget.planet.id)} levels.'
                                 : 'Amazing work! Your next challenge is ready.',
                         textAlign: TextAlign.center,
                         style: const TextStyle(
@@ -1080,8 +1089,10 @@ class _GameplayScreenState extends State<GameplayScreen> {
         ? '${widget.planet.name} is locked'
         : 'Level ${widget.stage} is locked';
     final message = !planetUnlocked
-        ? 'Complete all 8 levels on $requiredPlanet to unlock this planet.'
-        : widget.stage > 1 && widget.stage <= 8
+        ? 'Complete all ${planetUnlockRequirement(planetIndex > 0 ? kPlanets[planetIndex - 1].id : widget.planet.id)} levels on $requiredPlanet to unlock this planet.'
+        : widget.stage > 1 &&
+                (widget.planet.id == kEarthPlanetId ||
+                    widget.stage <= kDefaultPlanetLevelCount)
             ? 'Complete Level ${widget.stage - 1} first to unlock Level ${widget.stage}.'
             : 'This level is not available.';
 

@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:world_puzzle/puzzle/earth_image_catalog.dart';
 
 class EarthPicturePreview extends StatelessWidget {
   final int stage;
@@ -9,6 +10,10 @@ class EarthPicturePreview extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final image = EarthImageCatalog.forLevel(stage);
+    if (image.assetPath != null) {
+      return Image.asset(image.assetPath!, fit: BoxFit.cover);
+    }
     return CustomPaint(painter: EarthPicturePainter(stage));
   }
 }
@@ -35,6 +40,7 @@ class EarthPictureSegmentPainter extends CustomPainter {
   final int pieceIndex;
   final double opacity;
   final Color outlineColor;
+  final bool paintFallback;
 
   const EarthPictureSegmentPainter({
     required this.stage,
@@ -43,6 +49,7 @@ class EarthPictureSegmentPainter extends CustomPainter {
     required this.pieceIndex,
     this.opacity = 1,
     this.outlineColor = Colors.white,
+    this.paintFallback = true,
   });
 
   @override
@@ -51,22 +58,24 @@ class EarthPictureSegmentPainter extends CustomPainter {
 
     final row = pieceIndex ~/ columns;
     final column = pieceIndex % columns;
-    final path = _piecePath(size, row, column);
+    final path = earthJigsawPiecePath(size, row, column, stage, rows, columns);
 
-    canvas.save();
-    canvas.clipPath(path);
-    _paintScene(
-      canvas,
-      Rect.fromLTWH(
-        -column * size.width,
-        -row * size.height,
-        size.width * columns,
-        size.height * rows,
-      ),
-      stage,
-      opacity: opacity,
-    );
-    canvas.restore();
+    if (paintFallback) {
+      canvas.save();
+      canvas.clipPath(path);
+      _paintScene(
+        canvas,
+        Rect.fromLTWH(
+          -column * size.width,
+          -row * size.height,
+          size.width * columns,
+          size.height * rows,
+        ),
+        stage,
+        opacity: opacity,
+      );
+      canvas.restore();
+    }
 
     canvas.drawPath(
       path,
@@ -78,63 +87,6 @@ class EarthPictureSegmentPainter extends CustomPainter {
     );
   }
 
-  Path _piecePath(Size size, int row, int column) {
-    final width = size.width;
-    final height = size.height;
-    final depth = math.min(width, height) * 0.14;
-    final path = Path()..moveTo(0, 0);
-
-    final topEdge = row == 0 ? 0 : _verticalEdge(row - 1, column);
-    path.lineTo(width * 0.34, 0);
-    if (topEdge != 0) {
-      final tab = depth * (topEdge > 0 ? 1 : 0.72);
-      path
-        ..cubicTo(width * 0.39, 0, width * 0.39, tab, width * 0.5, tab)
-        ..cubicTo(width * 0.61, tab, width * 0.61, 0, width * 0.66, 0);
-    }
-    path.lineTo(width, 0);
-
-    final rightEdge = column == columns - 1 ? 0 : _horizontalEdge(row, column);
-    path.lineTo(width, height * 0.34);
-    if (rightEdge != 0) {
-      final tab = depth * (rightEdge > 0 ? 1 : 0.72);
-      path
-        ..cubicTo(width, height * 0.39, width - tab, height * 0.39, width - tab,
-            height * 0.5)
-        ..cubicTo(width - tab, height * 0.61, width, height * 0.61, width,
-            height * 0.66);
-    }
-    path.lineTo(width, height);
-
-    final bottomEdge = row == rows - 1 ? 0 : -_verticalEdge(row, column);
-    path.lineTo(width * 0.66, height);
-    if (bottomEdge != 0) {
-      final tab = depth * (bottomEdge > 0 ? 1 : 0.72);
-      path
-        ..cubicTo(width * 0.61, height, width * 0.61, height - tab, width * 0.5,
-            height - tab)
-        ..cubicTo(width * 0.39, height - tab, width * 0.39, height,
-            width * 0.34, height);
-    }
-    path.lineTo(0, height);
-
-    final leftEdge = column == 0 ? 0 : -_horizontalEdge(row, column - 1);
-    path.lineTo(0, height * 0.66);
-    if (leftEdge != 0) {
-      final tab = depth * (leftEdge > 0 ? 1 : 0.72);
-      path
-        ..cubicTo(0, height * 0.61, tab, height * 0.61, tab, height * 0.5)
-        ..cubicTo(tab, height * 0.39, 0, height * 0.39, 0, height * 0.34);
-    }
-    return path..close();
-  }
-
-  int _horizontalEdge(int row, int column) =>
-      (row + column + stage).isEven ? 1 : -1;
-
-  int _verticalEdge(int row, int column) =>
-      (row * 2 + column + stage).isEven ? -1 : 1;
-
   @override
   bool shouldRepaint(covariant EarthPictureSegmentPainter oldDelegate) =>
       oldDelegate.stage != stage ||
@@ -142,7 +94,182 @@ class EarthPictureSegmentPainter extends CustomPainter {
       oldDelegate.columns != columns ||
       oldDelegate.pieceIndex != pieceIndex ||
       oldDelegate.opacity != opacity ||
-      oldDelegate.outlineColor != outlineColor;
+      oldDelegate.outlineColor != outlineColor ||
+      oldDelegate.paintFallback != paintFallback;
+}
+
+Path earthJigsawPiecePath(
+  Size size,
+  int row,
+  int column,
+  int stage,
+  int rows,
+  int columns,
+) {
+  final width = size.width;
+  final height = size.height;
+  final depth = math.min(width, height) * 0.14;
+  final path = Path()..moveTo(0, 0);
+  int horizontalEdge(int edgeRow, int edgeColumn) =>
+      (edgeRow + edgeColumn + stage).isEven ? 1 : -1;
+  int verticalEdge(int edgeRow, int edgeColumn) =>
+      (edgeRow * 2 + edgeColumn + stage).isEven ? -1 : 1;
+
+  final topEdge = row == 0 ? 0 : verticalEdge(row - 1, column);
+  path.lineTo(width * 0.34, 0);
+  if (topEdge != 0) {
+    final tab = depth * (topEdge > 0 ? 1 : 0.72);
+    path
+      ..cubicTo(width * 0.39, 0, width * 0.39, tab, width * 0.5, tab)
+      ..cubicTo(width * 0.61, tab, width * 0.61, 0, width * 0.66, 0);
+  }
+  path.lineTo(width, 0);
+
+  final rightEdge = column == columns - 1 ? 0 : horizontalEdge(row, column);
+  path.lineTo(width, height * 0.34);
+  if (rightEdge != 0) {
+    final tab = depth * (rightEdge > 0 ? 1 : 0.72);
+    path
+      ..cubicTo(width, height * 0.39, width - tab, height * 0.39, width - tab,
+          height * 0.5)
+      ..cubicTo(width - tab, height * 0.61, width, height * 0.61, width,
+          height * 0.66);
+  }
+  path.lineTo(width, height);
+
+  final bottomEdge = row == rows - 1 ? 0 : -verticalEdge(row, column);
+  path.lineTo(width * 0.66, height);
+  if (bottomEdge != 0) {
+    final tab = depth * (bottomEdge > 0 ? 1 : 0.72);
+    path
+      ..cubicTo(width * 0.61, height, width * 0.61, height - tab, width * 0.5,
+          height - tab)
+      ..cubicTo(width * 0.39, height - tab, width * 0.39, height, width * 0.34,
+          height);
+  }
+  path.lineTo(0, height);
+
+  final leftEdge = column == 0 ? 0 : -horizontalEdge(row, column - 1);
+  path.lineTo(0, height * 0.66);
+  if (leftEdge != 0) {
+    final tab = depth * (leftEdge > 0 ? 1 : 0.72);
+    path
+      ..cubicTo(0, height * 0.61, tab, height * 0.61, tab, height * 0.5)
+      ..cubicTo(tab, height * 0.39, 0, height * 0.39, 0, height * 0.34);
+  }
+  return path..close();
+}
+
+class EarthImageSegment extends StatelessWidget {
+  final EarthPuzzleImageSource source;
+  final int stage;
+  final int rows;
+  final int columns;
+  final int pieceIndex;
+  final double opacity;
+  final Color outlineColor;
+
+  const EarthImageSegment({
+    super.key,
+    required this.source,
+    required this.stage,
+    required this.rows,
+    required this.columns,
+    required this.pieceIndex,
+    this.opacity = 1,
+    this.outlineColor = Colors.white,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    if (source.assetPath == null) {
+      return CustomPaint(
+        painter: EarthPictureSegmentPainter(
+          stage: stage,
+          rows: rows,
+          columns: columns,
+          pieceIndex: pieceIndex,
+          opacity: opacity,
+          outlineColor: outlineColor,
+        ),
+      );
+    }
+
+    final row = pieceIndex ~/ columns;
+    final column = pieceIndex % columns;
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final size = Size(constraints.maxWidth, constraints.maxHeight);
+        final frame = EarthPictureSegmentPainter(
+          stage: stage,
+          rows: rows,
+          columns: columns,
+          pieceIndex: pieceIndex,
+          opacity: opacity,
+          outlineColor: outlineColor,
+          paintFallback: false,
+        );
+        return CustomPaint(
+          foregroundPainter: frame,
+          child: ClipPath(
+            clipper: _EarthPicturePieceClipper(
+              row: row,
+              column: column,
+              stage: stage,
+              rows: rows,
+              columns: columns,
+            ),
+            child: Stack(
+              clipBehavior: Clip.hardEdge,
+              children: [
+                Positioned(
+                  left: -column * size.width,
+                  top: -row * size.height,
+                  width: size.width * columns,
+                  height: size.height * rows,
+                  child: Opacity(
+                    opacity: opacity,
+                    child: Image.asset(
+                      source.assetPath!,
+                      fit: BoxFit.cover,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+}
+
+class _EarthPicturePieceClipper extends CustomClipper<Path> {
+  final int row;
+  final int column;
+  final int stage;
+  final int rows;
+  final int columns;
+
+  const _EarthPicturePieceClipper({
+    required this.row,
+    required this.column,
+    required this.stage,
+    required this.rows,
+    required this.columns,
+  });
+
+  @override
+  Path getClip(Size size) =>
+      earthJigsawPiecePath(size, row, column, stage, rows, columns);
+
+  @override
+  bool shouldReclip(covariant _EarthPicturePieceClipper oldClipper) =>
+      row != oldClipper.row ||
+      column != oldClipper.column ||
+      stage != oldClipper.stage ||
+      rows != oldClipper.rows ||
+      columns != oldClipper.columns;
 }
 
 void _paintScene(

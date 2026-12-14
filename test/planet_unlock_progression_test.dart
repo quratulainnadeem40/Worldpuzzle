@@ -12,7 +12,7 @@ import 'package:world_puzzle/service/storage_service.dart';
 import 'package:world_puzzle/widgets/arcade_button.dart';
 
 void main() {
-  test('planets unlock sequentially from persisted eight-level completion',
+  test('Earth unlocks the next planet after 15 clears; other planets need 8',
       () async {
     SharedPreferences.setMockInitialValues({});
     final state = GameState.instance;
@@ -23,14 +23,21 @@ void main() {
       expect(state.isPlanetUnlocked(planet.id), isFalse);
     }
 
-    for (var stage = 1; stage <= 7; stage++) {
+    expect(state.getPlanetLevelCount(1), 15);
+    expect(state.isStageUnlocked(1, 9), isFalse);
+    for (var stage = 1; stage < 15; stage++) {
       await state.recordStageWin(1, stage, 3);
       expect(state.isPlanetUnlocked(2), isFalse);
     }
-    await state.recordStageWin(1, 8, 3);
+    expect(state.getPlanetCompletedStages(1), 14);
+    expect(state.isStageUnlocked(1, 15), isTrue);
+    expect(state.isStageUnlocked(1, 16), isFalse);
+    await state.recordStageWin(1, 15, 3);
     expect(state.isPlanetUnlocked(2), isTrue);
     expect(state.isPlanetUnlocked(3), isFalse);
     expect(state.nextPlanetAfter(1)?.id, 2);
+    expect(state.isStageUnlocked(1, 16), isTrue);
+    expect(state.getPlanetLevelCount(1), 16);
 
     final coinsAfterFirstClear = state.coins;
     final gemsAfterFirstClear = state.gems;
@@ -43,6 +50,8 @@ void main() {
     await state.init();
     expect(state.isPlanetUnlocked(2), isTrue);
     expect(state.isPlanetUnlocked(3), isFalse);
+    expect(state.getPlanetCompletedStages(1), 15);
+    expect(state.getPlanetLevelCount(1), 16);
 
     for (var planetId = 2; planetId < 8; planetId++) {
       for (var stage = 1; stage <= 7; stage++) {
@@ -81,7 +90,7 @@ void main() {
     await tester.pump();
     expect(find.byType(GameplayScreen), findsNothing);
     expect(
-      find.textContaining('Complete all 8 levels on the previous planet'),
+      find.textContaining('Complete all 15 levels on the previous planet'),
       findsOneWidget,
     );
 
@@ -92,7 +101,7 @@ void main() {
     expect(find.text('Mars is locked'), findsOneWidget);
     expect(find.byType(LevelMapScreen), findsNothing);
 
-    for (var stage = 1; stage <= 8; stage++) {
+    for (var stage = 1; stage <= 15; stage++) {
       await GameState.instance.recordStageWin(1, stage, 3);
     }
 
@@ -138,12 +147,48 @@ void main() {
     await tester.pump();
     expect(find.byType(LevelMapScreen), findsNothing);
     expect(
-      find.textContaining('Complete all 8 levels on the previous planet'),
+      find.textContaining('Complete all 15 levels on the previous planet'),
       findsOneWidget,
     );
   });
 
-  testWidgets('finishing Earth level 8 opens the newly unlocked planet',
+  testWidgets('opening Earth levels does not record a clear', (tester) async {
+    tester.view.physicalSize = const Size(900, 1200);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    SharedPreferences.setMockInitialValues({
+      'stageStars': jsonEncode({
+        for (var stage = 1; stage <= 8; stage++) '1_$stage': 3,
+      }),
+    });
+    await GameState.instance.init();
+    await tester.pumpWidget(
+      MaterialApp(home: LevelMapScreen(planet: kPlanets.first)),
+    );
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.text('LEVEL 9'),
+      120,
+      scrollable: find.byType(Scrollable).first,
+    );
+    final levelNineButton = find.ancestor(
+      of: find.text('LEVEL 9'),
+      matching: find.byType(ArcadeButton),
+    );
+    await tester.ensureVisible(levelNineButton);
+    await tester.pumpAndSettle();
+    await tester.tap(levelNineButton);
+    await tester.pumpAndSettle();
+
+    expect(find.text('EARTH • LEVEL 9: Nature Discovery 9'), findsOneWidget);
+    expect(GameState.instance.getPlanetCompletedStages(1), 8);
+    expect(GameState.instance.isPlanetUnlocked(2), isFalse);
+  });
+
+  testWidgets(
+      'finishing Earth level 8 advances to level 9 without unlocking Mars',
       (tester) async {
     tester.view.physicalSize = const Size(420, 820);
     tester.view.devicePixelRatio = 1;
@@ -206,13 +251,12 @@ void main() {
     await tester.idle();
     await tester.pump(const Duration(milliseconds: 1700));
     expect(GameState.instance.stageStars['1_8'], 3);
-    expect(GameState.instance.isPlanetUnlocked(2), isTrue);
-    expect(find.text('NEXT PLANET  ▶'), findsOneWidget);
+    expect(GameState.instance.isPlanetUnlocked(2), isFalse);
+    expect(find.text('NEXT LEVEL  ▶'), findsOneWidget);
 
-    await tester.tap(find.text('NEXT PLANET  ▶'));
+    await tester.tap(find.text('NEXT LEVEL  ▶'));
     await tester.pumpAndSettle();
-    expect(find.text('2. Mars'), findsOneWidget);
-    expect(find.text('LEVEL 1'), findsOneWidget);
+    expect(find.text('EARTH • LEVEL 9: Nature Discovery 9'), findsOneWidget);
   });
 }
 

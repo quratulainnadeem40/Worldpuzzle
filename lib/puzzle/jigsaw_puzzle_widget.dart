@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:world_puzzle/core/theme.dart';
+import 'package:world_puzzle/puzzle/earth_image_catalog.dart';
 import 'package:world_puzzle/puzzle/earth_picture_artwork.dart';
 import 'package:world_puzzle/service/feedback_service.dart';
 
@@ -45,8 +46,19 @@ class _JigsawPuzzleWidgetState extends State<JigsawPuzzleWidget> {
   int? _wrongSlot;
   bool _completionReported = false;
 
-  _EarthLevel get _level =>
-      _earthLevels[(widget.stage - 1).clamp(0, _earthLevels.length - 1)];
+  _EarthLevel get _level {
+    final generated = _earthLevelForStage(widget.stage);
+    final title = _image.title;
+    if (title == null) return generated;
+    return _EarthLevel(
+      title,
+      generated.difficulty,
+      generated.rows,
+      generated.columns,
+    );
+  }
+
+  EarthPuzzleImageSource get _image => EarthImageCatalog.forLevel(widget.stage);
 
   int get _placedCount => _placedPieces.whereType<int>().length;
 
@@ -222,8 +234,12 @@ class _JigsawPuzzleWidgetState extends State<JigsawPuzzleWidget> {
           borderRadius: BorderRadius.circular(14),
           child: CustomPaint(
             key: const ValueKey('earth-complete-picture'),
-            painter: EarthPicturePainter(widget.stage),
-            child: const SizedBox.expand(),
+            painter: _image.assetPath == null
+                ? EarthPicturePainter(widget.stage)
+                : null,
+            child: _image.assetPath == null
+                ? const SizedBox.expand()
+                : Image.asset(_image.assetPath!, fit: BoxFit.cover),
           ),
         ),
       ),
@@ -446,18 +462,7 @@ class _JigsawPuzzleWidgetState extends State<JigsawPuzzleWidget> {
           child: Stack(
             fit: StackFit.expand,
             children: [
-              CustomPaint(
-                painter: EarthPictureSegmentPainter(
-                  stage: widget.stage,
-                  rows: _level.rows,
-                  columns: _level.columns,
-                  pieceIndex: slot,
-                  opacity: isPlaced ? 1 : 0.32,
-                  outlineColor: isHinted
-                      ? AppColors.royalGold
-                      : Colors.white.withValues(alpha: .6),
-                ),
-              ),
+              _slotArtwork(slot, isPlaced, isHinted),
               if (isHinted)
                 const Align(
                   alignment: Alignment.topRight,
@@ -638,13 +643,25 @@ class _JigsawPuzzleWidgetState extends State<JigsawPuzzleWidget> {
   }
 
   Widget _pieceArtwork(int piece) {
-    return CustomPaint(
-      painter: EarthPictureSegmentPainter(
-        stage: widget.stage,
-        rows: _level.rows,
-        columns: _level.columns,
-        pieceIndex: piece,
-      ),
+    return EarthImageSegment(
+      source: _image,
+      stage: widget.stage,
+      rows: _level.rows,
+      columns: _level.columns,
+      pieceIndex: piece,
+    );
+  }
+
+  Widget _slotArtwork(int slot, bool isPlaced, bool isHinted) {
+    return EarthImageSegment(
+      source: _image,
+      stage: widget.stage,
+      rows: _level.rows,
+      columns: _level.columns,
+      pieceIndex: slot,
+      opacity: isPlaced ? 1 : 0.32,
+      outlineColor:
+          isHinted ? AppColors.royalGold : Colors.white.withValues(alpha: .6),
     );
   }
 }
@@ -670,3 +687,10 @@ const _earthLevels = <_EarthLevel>[
   _EarthLevel('Forest Friends', 'HARD', 5, 5),
   _EarthLevel('Nature Adventure', 'VERY HARD', 5, 6),
 ];
+
+_EarthLevel _earthLevelForStage(int stage) {
+  if (stage <= _earthLevels.length) {
+    return _earthLevels[(stage - 1).clamp(0, _earthLevels.length - 1)];
+  }
+  return _EarthLevel('Nature Discovery $stage', 'VERY HARD', 5, 6);
+}

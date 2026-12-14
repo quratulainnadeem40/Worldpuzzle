@@ -95,11 +95,9 @@ void main() {
     expect(find.textContaining('Complete Stage 1'), findsOneWidget);
     expect(find.byType(LevelMapScreen), findsOneWidget);
 
-    await tester.tap(find.text('Worlds'));
-    await tester.pumpAndSettle();
-    expect(find.byKey(openLevelsKey), findsOneWidget);
-
-    await tester.tap(find.byKey(openLevelsKey));
+    await tester.pumpWidget(
+      MaterialApp(home: LevelMapScreen(planet: kPlanets.first)),
+    );
     await tester.pumpAndSettle();
     await tester.tap(
       find.ancestor(

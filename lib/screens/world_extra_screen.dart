@@ -216,7 +216,7 @@ class _WorldsAndExtrasScreenState extends State<WorldsAndExtrasScreen> {
                     ScaffoldMessenger.of(context).showSnackBar(
                       SnackBar(
                         content: Text(
-                          'Complete all 8 levels on the previous planet to unlock ${planet.name}.',
+                          'Complete all ${planetUnlockRequirement(planet.id - 1)} levels on the previous planet to unlock ${planet.name}.',
                         ),
                         duration: const Duration(seconds: 2),
                       ),

@@ -11,6 +11,14 @@ enum PuzzleMechanic {
   crystalSlide, // 8. Crystal Planet
 }
 
+const int kEarthPlanetId = 1;
+const int kEarthPlanetUnlockRequirement = 15;
+const int kDefaultPlanetLevelCount = 8;
+
+int planetUnlockRequirement(int planetId) => planetId == kEarthPlanetId
+    ? kEarthPlanetUnlockRequirement
+    : kDefaultPlanetLevelCount;
+
 class PlanetConfig {
   final int id;
   final String name;
@@ -164,7 +172,7 @@ const List<AchievementItem> kAchievements = [
   AchievementItem(
     id: 'earth_master',
     title: 'Earth Guardian',
-    description: 'Complete all 8 stages on Earth',
+    description: 'Complete 8 stages on Earth',
     target: 8,
     rewardCoins: 500,
     icon: Icons.public,
