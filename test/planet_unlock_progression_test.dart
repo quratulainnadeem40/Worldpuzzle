@@ -166,6 +166,18 @@ void main() {
     const configuration = '{"levelId":"4-100","seed":10497000}';
     await state.saveLevelConfiguration(4, 100, configuration);
     await state.recordAnalyticsEvent(
+      event: 'level_started',
+      planetId: 4,
+      stage: 100,
+      difficulty: 'HIGHLY CHALLENGING',
+    );
+    await state.recordAnalyticsEvent(
+      event: 'hint_used',
+      planetId: 4,
+      stage: 100,
+      difficulty: 'HIGHLY CHALLENGING',
+    );
+    await state.recordAnalyticsEvent(
       event: 'level_completed',
       planetId: 4,
       stage: 100,
@@ -177,11 +189,21 @@ void main() {
     await state.init();
     expect(state.levelConfiguration(4, 100), configuration);
     expect(state.analyticsEventCounts['level_completed'], 1);
-    expect(state.analyticsEvents.single['stage'], 100);
+    final completionEvent = state.analyticsEvents.singleWhere(
+      (event) => event['event'] == 'level_completed',
+    );
+    expect(completionEvent['stage'], 100);
     expect(
-      (state.analyticsEvents.single['details'] as Map)['hintsUsed'],
+      (completionEvent['details'] as Map)['hintsUsed'],
       1,
     );
+    final summary =
+        state.gameplayAnalyticsSummary(planetId: 4, stage: 100);
+    expect(summary['levelsStarted'], 1);
+    expect(summary['levelsCompleted'], 1);
+    expect(summary['completionRate'], 1.0);
+    expect(summary['averageCompletionMilliseconds'], 42000);
+    expect(summary['hintsUsed'], 1);
     expect(planetSupportsUnlimitedLevels(6), isTrue);
     expect(planetSupportsUnlimitedLevels(7), isFalse);
     expect(state.getPlanetLevelCount(6), 15);

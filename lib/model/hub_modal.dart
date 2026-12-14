@@ -31,8 +31,12 @@ class _ArcadeModalFrame extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final screenHeight = MediaQuery.sizeOf(context).height;
     return Container(
-      constraints: const BoxConstraints(maxWidth: 480, maxHeight: 340),
+      constraints: BoxConstraints(
+        maxWidth: 480,
+        maxHeight: screenHeight * 0.86,
+      ),
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         gradient: const LinearGradient(
@@ -49,12 +53,18 @@ class _ArcadeModalFrame extends StatelessWidget {
             children: [
               Icon(icon, color: AppColors.royalGold, size: 24),
               const SizedBox(width: 8),
-              Text(
-                title,
-                style:
-                    const TextStyle(fontSize: 18, fontWeight: FontWeight.w900),
+              Expanded(
+                child: Text(
+                  title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontSize: 18,
+                    fontWeight: FontWeight.w900,
+                  ),
+                ),
               ),
-              const Spacer(),
+              const SizedBox(width: 8),
               ArcadeButton(
                 padding: const EdgeInsets.all(6),
                 borderRadius: 12,
@@ -67,6 +77,99 @@ class _ArcadeModalFrame extends StatelessWidget {
           ),
           const Divider(color: Colors.white24),
           Expanded(child: child),
+        ],
+      ),
+    );
+  }
+}
+
+class _RewardDetailCard extends StatelessWidget {
+  final IconData icon;
+  final bool available;
+  final String title;
+  final String description;
+  final String progress;
+  final Widget reward;
+  final Widget status;
+
+  const _RewardDetailCard({
+    required this.icon,
+    required this.available,
+    required this.title,
+    required this.description,
+    required this.progress,
+    required this.reward,
+    required this.status,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: const Color(0xFF0B1833),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(
+          color: const Color(0xFF38BDF8).withValues(alpha: 0.28),
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              CircleAvatar(
+                radius: 21,
+                backgroundColor:
+                    available ? AppColors.royalGold : Colors.white12,
+                child: Icon(
+                  icon,
+                  color: available ? Colors.black : Colors.white54,
+                  size: 22,
+                ),
+              ),
+              const SizedBox(width: 11),
+              Expanded(
+                child: Text(
+                  title,
+                  softWrap: true,
+                  style: const TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w800,
+                    height: 1.2,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Text(
+            description,
+            softWrap: true,
+            style: const TextStyle(
+              color: Color(0xFFD4E5F5),
+              fontSize: 12,
+              height: 1.35,
+            ),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            progress,
+            style: const TextStyle(
+              color: Color(0xFFA5B1D2),
+              fontSize: 11,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+          const SizedBox(height: 10),
+          Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: 10,
+            runSpacing: 8,
+            children: [reward, status],
+          ),
         ],
       ),
     );
@@ -86,31 +189,30 @@ class AchievementsModal extends StatelessWidget {
         return _ArcadeModalFrame(
           title: 'Achievements',
           icon: Icons.emoji_events_rounded,
-          child: ListView.builder(
+          child: ListView.separated(
+            padding: const EdgeInsets.only(bottom: 6),
             itemCount: kAchievements.length,
+            separatorBuilder: (_, __) => const SizedBox(height: 10),
             itemBuilder: (_, idx) {
               final item = kAchievements[idx];
               final current = state.achievementProgress(item.id);
               final unlocked = state.isAchievementUnlocked(item.id);
               final claimed = state.claimedAchievements.contains(item.id);
 
-              return ListTile(
-                leading: CircleAvatar(
-                  backgroundColor:
-                      unlocked ? AppColors.royalGold : Colors.white12,
-                  child: Icon(item.icon,
-                      color: unlocked ? Colors.black : Colors.white54),
+              return _RewardDetailCard(
+                icon: item.icon,
+                available: unlocked,
+                title: item.title,
+                description: item.description,
+                progress: 'Progress: $current / ${item.target}',
+                reward: _RewardAmount(
+                  coins: item.rewardCoins,
+                  gems: 0,
                 ),
-                title: Text(item.title,
-                    style: const TextStyle(fontWeight: FontWeight.w800)),
-                subtitle: Text('${item.description} ($current/${item.target})'),
-                trailing: claimed
-                    ? const Text(
-                        'Claimed ✓',
-                        style: TextStyle(
-                          color: AppColors.success,
-                          fontWeight: FontWeight.w800,
-                        ),
+                status: claimed
+                    ? const _RewardStatus(
+                        label: 'Claimed ✓',
+                        color: AppColors.success,
                       )
                     : unlocked
                         ? ArcadeButton(
@@ -121,20 +223,17 @@ class AchievementsModal extends StatelessWidget {
                             onTap: () async {
                               await state.claimAchievement(item.id);
                             },
-                            child: Text(
-                              'Claim +${item.rewardCoins} 🪙',
-                              style: const TextStyle(
+                            child: const Text(
+                              'Claim',
+                              style: TextStyle(
                                 fontSize: 12,
                                 fontWeight: FontWeight.w900,
                               ),
                             ),
                           )
-                        : const Text(
-                            'Locked 🔒',
-                            style: TextStyle(
-                              color: Colors.white54,
-                              fontWeight: FontWeight.w800,
-                            ),
+                        : const _RewardStatus(
+                            label: 'Locked 🔒',
+                            color: Colors.white54,
                           ),
               );
             },
@@ -177,37 +276,22 @@ class RewardsModal extends StatelessWidget {
                   itemBuilder: (_, index) {
                     final item = kRewards[index];
                     final unlocked = state.totalStars >= item.targetStars;
-                    final claimed =
-                        state.claimedRewards.contains(item.id);
-                    return ListTile(
-                      contentPadding: const EdgeInsets.symmetric(
-                        horizontal: 4,
-                        vertical: 3,
+                    final claimed = state.claimedRewards.contains(item.id);
+                    return _RewardDetailCard(
+                      icon: item.icon,
+                      available: unlocked,
+                      title: item.title,
+                      description: item.description,
+                      progress:
+                          'Star progress: ${state.totalStars} / ${item.targetStars}',
+                      reward: _RewardAmount(
+                        coins: item.rewardCoins,
+                        gems: item.rewardGems,
                       ),
-                      leading: CircleAvatar(
-                        backgroundColor:
-                            unlocked ? AppColors.royalGold : Colors.white12,
-                        child: Icon(
-                          item.icon,
-                          color: unlocked ? Colors.black : Colors.white54,
-                        ),
-                      ),
-                      title: Text(
-                        item.title,
-                        style: const TextStyle(
-                          fontWeight: FontWeight.w800,
-                        ),
-                      ),
-                      subtitle: Text(
-                        '${item.description} (${state.totalStars}/${item.targetStars})',
-                      ),
-                      trailing: claimed
-                          ? const Text(
-                              'Claimed ✓',
-                              style: TextStyle(
-                                color: AppColors.success,
-                                fontWeight: FontWeight.w800,
-                              ),
+                      status: claimed
+                          ? const _RewardStatus(
+                              label: 'Claimed ✓',
+                              color: AppColors.success,
                             )
                           : unlocked
                               ? ArcadeButton(
@@ -218,20 +302,17 @@ class RewardsModal extends StatelessWidget {
                                   onTap: () async {
                                     await state.claimReward(item.id);
                                   },
-                                  child: Text(
-                                    'Claim +${item.rewardCoins} 🪙 +${item.rewardGems} 💎',
-                                    style: const TextStyle(
-                                      fontSize: 11,
+                                  child: const Text(
+                                    'Claim',
+                                    style: TextStyle(
+                                      fontSize: 12,
                                       fontWeight: FontWeight.w900,
                                     ),
                                   ),
                                 )
-                              : const Text(
-                                  'Locked 🔒',
-                                  style: TextStyle(
-                                    color: Colors.white54,
-                                    fontWeight: FontWeight.w800,
-                                  ),
+                              : const _RewardStatus(
+                                  label: 'Locked 🔒',
+                                  color: Colors.white54,
                                 ),
                     );
                   },
@@ -241,6 +322,85 @@ class RewardsModal extends StatelessWidget {
           ),
         );
       },
+    );
+  }
+}
+
+class _RewardAmount extends StatelessWidget {
+  final int coins;
+  final int gems;
+
+  const _RewardAmount({required this.coins, required this.gems});
+
+  @override
+  Widget build(BuildContext context) {
+    return Wrap(
+      spacing: 10,
+      runSpacing: 4,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      children: [
+        _RewardCurrencyAmount(
+          amount: coins,
+          icon: Icons.monetization_on_rounded,
+          color: AppColors.royalGold,
+        ),
+        if (gems > 0)
+          _RewardCurrencyAmount(
+            amount: gems,
+            icon: Icons.diamond_rounded,
+            color: const Color(0xFF27DFFF),
+          ),
+      ],
+    );
+  }
+}
+
+class _RewardCurrencyAmount extends StatelessWidget {
+  final int amount;
+  final IconData icon;
+  final Color color;
+
+  const _RewardCurrencyAmount({
+    required this.amount,
+    required this.icon,
+    required this.color,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(icon, color: color, size: 17),
+        const SizedBox(width: 4),
+        Text(
+          '+$amount',
+          style: TextStyle(
+            color: color,
+            fontSize: 12,
+            fontWeight: FontWeight.w900,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _RewardStatus extends StatelessWidget {
+  final String label;
+  final Color color;
+
+  const _RewardStatus({required this.label, required this.color});
+
+  @override
+  Widget build(BuildContext context) {
+    return Text(
+      label,
+      style: TextStyle(
+        color: color,
+        fontWeight: FontWeight.w800,
+        fontSize: 12,
+      ),
     );
   }
 }
@@ -267,8 +427,8 @@ class ShopModal extends StatelessWidget {
                     style: TextStyle(fontWeight: FontWeight.w800)),
                 subtitle: Text('Currently owned: ${state.hints} Hints'),
                 trailing: ArcadeButton(
-                  onTap: () => state.buyShopItem(
-                      coinCost: 250, gemCost: 0, addHints: 3),
+                  onTap: () =>
+                      state.buyShopItem(coinCost: 250, gemCost: 0, addHints: 3),
                   child: const Text('250 🪙',
                       style: TextStyle(fontWeight: FontWeight.w900)),
                 ),

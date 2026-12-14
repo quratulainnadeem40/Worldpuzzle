@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 import 'package:world_puzzle/core/theme.dart';
 import 'package:world_puzzle/model/hub_modal.dart';
@@ -76,9 +75,7 @@ class RewardsAndMoreScreen extends StatelessWidget {
           ),
           _FeatureCardItem(
             title: 'Rate Us',
-            subtitle: state.ratedApp
-                ? 'Rated ✓'
-                : 'Earn +100 Coins',
+            subtitle: state.ratedApp ? 'Rated ✓' : 'Earn +100 Coins',
             icon: Icons.star_rounded,
             color: const Color(0xFFFFB51B),
             onTap: () => showHubModal(
@@ -110,7 +107,10 @@ class RewardsAndMoreScreen extends StatelessWidget {
                   // HEADER
                   Padding(
                     padding: const EdgeInsets.fromLTRB(
-                      16, 14, 16, 12,
+                      16,
+                      14,
+                      16,
+                      12,
                     ),
                     child: Row(
                       children: [
@@ -187,13 +187,11 @@ class RewardsAndMoreScreen extends StatelessWidget {
                         const bottomPadding = 10.0;
                         const spacing = 14.0;
 
-                        final availableWidth =
-                            constraints.maxWidth -
+                        final availableWidth = constraints.maxWidth -
                             horizontalPadding * 2 -
                             spacing;
 
-                        final availableHeight =
-                            constraints.maxHeight -
+                        final availableHeight = constraints.maxHeight -
                             topPadding -
                             bottomPadding -
                             spacing * 2;
@@ -240,8 +238,7 @@ class RewardsAndMoreScreen extends StatelessWidget {
                                           Color(0xFF0A2455),
                                         ],
                                       ),
-                                      borderRadius:
-                                          BorderRadius.circular(21),
+                                      borderRadius: BorderRadius.circular(21),
                                       border: Border.all(
                                         color: const Color(0xFF52CFFF),
                                         width: 1.6,
@@ -263,8 +260,7 @@ class RewardsAndMoreScreen extends StatelessWidget {
                                     child: Material(
                                       color: Colors.transparent,
                                       child: InkWell(
-                                        borderRadius:
-                                            BorderRadius.circular(20),
+                                        borderRadius: BorderRadius.circular(20),
                                         onTap: item.onTap,
                                         child: Padding(
                                           padding: const EdgeInsets.symmetric(
@@ -274,8 +270,8 @@ class RewardsAndMoreScreen extends StatelessWidget {
                                           child: LayoutBuilder(
                                             builder: (context, cardSize) {
                                               final iconSize =
-                                                  (cardSize.maxHeight * 0.29)
-                                                      .clamp(42.0, 60.0);
+                                                  (cardSize.maxHeight * 0.27)
+                                                      .clamp(32.0, 56.0);
 
                                               return Column(
                                                 mainAxisAlignment:
@@ -338,17 +334,15 @@ class RewardsAndMoreScreen extends StatelessWidget {
                                                     ),
                                                   ),
 
-                                                  const SizedBox(height: 11),
+                                                  const SizedBox(height: 8),
 
                                                   // CARD TITLE
                                                   Text(
                                                     item.title,
-                                                    maxLines: 1,
-                                                    overflow:
-                                                        TextOverflow.ellipsis,
+                                                    maxLines: 2,
                                                     textAlign: TextAlign.center,
                                                     style: const TextStyle(
-                                                      fontSize: 14,
+                                                      fontSize: 13,
                                                       fontWeight:
                                                           FontWeight.w900,
                                                       color: Colors.white,
@@ -356,17 +350,15 @@ class RewardsAndMoreScreen extends StatelessWidget {
                                                     ),
                                                   ),
 
-                                                  const SizedBox(height: 5),
+                                                  const SizedBox(height: 3),
 
                                                   // CARD SUBTITLE
                                                   Text(
                                                     item.subtitle,
                                                     maxLines: 2,
-                                                    overflow:
-                                                        TextOverflow.ellipsis,
                                                     textAlign: TextAlign.center,
                                                     style: const TextStyle(
-                                                      fontSize: 10.5,
+                                                      fontSize: 10,
                                                       fontWeight:
                                                           FontWeight.w500,
                                                       color: Color(0xFFD5F2FF),
@@ -433,7 +425,10 @@ class RewardsAndMoreScreen extends StatelessWidget {
                   // HOME BUTTON
                   Padding(
                     padding: const EdgeInsets.fromLTRB(
-                      14, 4, 14, 12,
+                      14,
+                      4,
+                      14,
+                      12,
                     ),
                     child: Container(
                       width: double.infinity,
@@ -518,7 +513,6 @@ class _FeatureCardItem {
   });
 }
 
-
 /// 1. Daily Bonus Modal (Smooth Horizontal Card Flow, Zero Overflow)
 class DailyBonusModal extends StatefulWidget {
   const DailyBonusModal({super.key});
@@ -563,6 +557,10 @@ class _DailyBonusModalState extends State<DailyBonusModal> {
           insetPadding:
               const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
           child: Container(
+            constraints: BoxConstraints(
+              maxWidth: 480,
+              maxHeight: MediaQuery.sizeOf(context).height * 0.86,
+            ),
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
               gradient: const LinearGradient(
@@ -587,7 +585,7 @@ class _DailyBonusModalState extends State<DailyBonusModal> {
               ],
             ),
             child: Column(
-              mainAxisSize: MainAxisSize.min,
+              mainAxisSize: MainAxisSize.max,
               children: [
                 Row(
                   children: [
@@ -630,194 +628,206 @@ class _DailyBonusModalState extends State<DailyBonusModal> {
                 ),
                 const SizedBox(height: 10),
                 const Divider(color: Color(0xFF27DFFF), height: 1),
-                const SizedBox(height: 14),
-                Container(
-                  height: 134,
-                  width: double.infinity,
-                  clipBehavior: Clip.antiAlias,
-                  decoration: BoxDecoration(
-                    color: const Color(0xFF020622).withValues(alpha: 0.85),
-                    borderRadius: BorderRadius.circular(18),
-                    border: Border.all(
-                      color: const Color(0xFF00CFFF).withValues(alpha: 0.65),
-                    ),
-                  ),
-                  child: Stack(
-                    alignment: Alignment.center,
+                const SizedBox(height: 8),
+                Expanded(
+                  child: ListView(
+                    padding: const EdgeInsets.only(top: 6, bottom: 4),
                     children: [
-                      Positioned(
-                        left: 0,
-                        right: 0,
-                        child: Container(
-                          height: 4,
+                      Container(
+                        height: 134,
+                        width: double.infinity,
+                        clipBehavior: Clip.antiAlias,
+                        decoration: BoxDecoration(
                           color:
-                              const Color(0xFF00CFFF).withValues(alpha: 0.25),
+                              const Color(0xFF020622).withValues(alpha: 0.85),
+                          borderRadius: BorderRadius.circular(18),
+                          border: Border.all(
+                            color:
+                                const Color(0xFF00CFFF).withValues(alpha: 0.65),
+                          ),
                         ),
-                      ),
-                      ListView.separated(
-                        controller: _scrollController,
-                        scrollDirection: Axis.horizontal,
-                        physics: const BouncingScrollPhysics(),
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 12,
-                          vertical: 10,
-                        ),
-                        itemCount: 7,
-                        separatorBuilder: (_, __) =>
-                            const SizedBox(width: _cardSpacing),
-                        itemBuilder: (context, index) {
-                          final day = index + 1;
-                          final coins = day * 200;
-                          final isClaimed = day < currentDay ||
-                              (day == currentDay && claimedToday);
-                          final isCurrent =
-                              day == currentDay && !claimedToday;
-                          final isMegaDay = day == 7;
-
-                          return GestureDetector(
-                            onTap: isCurrent
-                                ? () async {
-                                    await state.claimDailyBonus();
-                                  }
-                                : null,
-                            child: Container(
-                              width: _cardWidth,
+                        child: Stack(
+                          alignment: Alignment.center,
+                          children: [
+                            Positioned(
+                              left: 0,
+                              right: 0,
+                              child: Container(
+                                height: 4,
+                                color: const Color(0xFF00CFFF)
+                                    .withValues(alpha: 0.25),
+                              ),
+                            ),
+                            ListView.separated(
+                              controller: _scrollController,
+                              scrollDirection: Axis.horizontal,
+                              physics: const BouncingScrollPhysics(),
                               padding: const EdgeInsets.symmetric(
-                                horizontal: 6,
-                                vertical: 8,
+                                horizontal: 12,
+                                vertical: 10,
                               ),
-                              decoration: BoxDecoration(
-                                gradient: isCurrent
-                                    ? const LinearGradient(
-                                        begin: Alignment.topCenter,
-                                        end: Alignment.bottomCenter,
-                                        colors: [
-                                          Color(0xFF00CFFF),
-                                          Color(0xFF0753D7),
-                                        ],
-                                      )
-                                    : isClaimed
-                                        ? const LinearGradient(
-                                            begin: Alignment.topCenter,
-                                            end: Alignment.bottomCenter,
-                                            colors: [
-                                              Color(0xFF0B3B2B),
-                                              Color(0xFF062219),
-                                            ],
-                                          )
-                                        : const LinearGradient(
-                                            begin: Alignment.topCenter,
-                                            end: Alignment.bottomCenter,
-                                            colors: [
-                                              Color(0xFF091A4A),
-                                              Color(0xFF040C2B),
-                                            ],
-                                          ),
-                                borderRadius: BorderRadius.circular(14),
-                                border: Border.all(
-                                  color: isCurrent
-                                      ? const Color(0xFFFFD52F)
-                                      : isClaimed
-                                          ? const Color(0xFF37EFA0)
-                                              .withValues(alpha: 0.75)
-                                          : isMegaDay
-                                              ? const Color(0xFF27DFFF)
-                                                  .withValues(alpha: 0.7)
-                                              : const Color(0xFF00CFFF)
-                                                  .withValues(alpha: 0.25),
-                                  width: isCurrent ? 2 : 1.2,
-                                ),
-                              ),
-                              child: Column(
-                                mainAxisAlignment:
-                                    MainAxisAlignment.spaceBetween,
-                                children: [
-                                  Text(
-                                    isMegaDay ? 'Day $day ★' : 'Day $day',
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: TextStyle(
-                                      fontSize: 11,
-                                      fontWeight: FontWeight.w800,
-                                      color: isCurrent
-                                          ? Colors.white
-                                          : isClaimed
-                                              ? const Color(0xFF37EFA0)
-                                              : const Color(0xFFBDEFFF),
+                              itemCount: 7,
+                              separatorBuilder: (_, __) =>
+                                  const SizedBox(width: _cardSpacing),
+                              itemBuilder: (context, index) {
+                                final day = index + 1;
+                                final coins = day * 200;
+                                final isClaimed = day < currentDay ||
+                                    (day == currentDay && claimedToday);
+                                final isCurrent =
+                                    day == currentDay && !claimedToday;
+                                final isMegaDay = day == 7;
+
+                                return GestureDetector(
+                                  onTap: isCurrent
+                                      ? () async {
+                                          await state.claimDailyBonus();
+                                        }
+                                      : null,
+                                  child: Container(
+                                    width: _cardWidth,
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 6,
+                                      vertical: 8,
                                     ),
-                                  ),
-                                  Stack(
-                                    alignment: Alignment.center,
-                                    children: [
-                                      Icon(
-                                        isMegaDay
-                                            ? Icons.workspace_premium_rounded
-                                            : Icons.monetization_on_rounded,
-                                        size: 30,
-                                        color: isClaimed
-                                            ? const Color(0xFF37EFA0)
-                                                .withValues(alpha: 0.85)
-                                            : const Color(0xFFFFD52F),
+                                    decoration: BoxDecoration(
+                                      gradient: isCurrent
+                                          ? const LinearGradient(
+                                              begin: Alignment.topCenter,
+                                              end: Alignment.bottomCenter,
+                                              colors: [
+                                                Color(0xFF00CFFF),
+                                                Color(0xFF0753D7),
+                                              ],
+                                            )
+                                          : isClaimed
+                                              ? const LinearGradient(
+                                                  begin: Alignment.topCenter,
+                                                  end: Alignment.bottomCenter,
+                                                  colors: [
+                                                    Color(0xFF0B3B2B),
+                                                    Color(0xFF062219),
+                                                  ],
+                                                )
+                                              : const LinearGradient(
+                                                  begin: Alignment.topCenter,
+                                                  end: Alignment.bottomCenter,
+                                                  colors: [
+                                                    Color(0xFF091A4A),
+                                                    Color(0xFF040C2B),
+                                                  ],
+                                                ),
+                                      borderRadius: BorderRadius.circular(14),
+                                      border: Border.all(
+                                        color: isCurrent
+                                            ? const Color(0xFFFFD52F)
+                                            : isClaimed
+                                                ? const Color(0xFF37EFA0)
+                                                    .withValues(alpha: 0.75)
+                                                : isMegaDay
+                                                    ? const Color(0xFF27DFFF)
+                                                        .withValues(alpha: 0.7)
+                                                    : const Color(0xFF00CFFF)
+                                                        .withValues(
+                                                            alpha: 0.25),
+                                        width: isCurrent ? 2 : 1.2,
                                       ),
-                                      if (isClaimed)
-                                        Container(
-                                          padding: const EdgeInsets.all(2),
-                                          decoration: const BoxDecoration(
-                                            color: Color(0xFF08C94E),
-                                            shape: BoxShape.circle,
+                                    ),
+                                    child: Column(
+                                      mainAxisAlignment:
+                                          MainAxisAlignment.spaceBetween,
+                                      children: [
+                                        Text(
+                                          isMegaDay ? 'Day $day ★' : 'Day $day',
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: TextStyle(
+                                            fontSize: 11,
+                                            fontWeight: FontWeight.w800,
+                                            color: isCurrent
+                                                ? Colors.white
+                                                : isClaimed
+                                                    ? const Color(0xFF37EFA0)
+                                                    : const Color(0xFFBDEFFF),
                                           ),
-                                          child: const Icon(
-                                            Icons.check_rounded,
-                                            size: 14,
+                                        ),
+                                        Stack(
+                                          alignment: Alignment.center,
+                                          children: [
+                                            Icon(
+                                              isMegaDay
+                                                  ? Icons
+                                                      .workspace_premium_rounded
+                                                  : Icons
+                                                      .monetization_on_rounded,
+                                              size: 30,
+                                              color: isClaimed
+                                                  ? const Color(0xFF37EFA0)
+                                                      .withValues(alpha: 0.85)
+                                                  : const Color(0xFFFFD52F),
+                                            ),
+                                            if (isClaimed)
+                                              Container(
+                                                padding:
+                                                    const EdgeInsets.all(2),
+                                                decoration: const BoxDecoration(
+                                                  color: Color(0xFF08C94E),
+                                                  shape: BoxShape.circle,
+                                                ),
+                                                child: const Icon(
+                                                  Icons.check_rounded,
+                                                  size: 14,
+                                                  color: Colors.white,
+                                                ),
+                                              ),
+                                          ],
+                                        ),
+                                        Text(
+                                          '$coins',
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: const TextStyle(
+                                            fontSize: 12,
+                                            fontWeight: FontWeight.w900,
                                             color: Colors.white,
                                           ),
                                         ),
-                                    ],
-                                  ),
-                                  Text(
-                                    '$coins',
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: const TextStyle(
-                                      fontSize: 12,
-                                      fontWeight: FontWeight.w900,
-                                      color: Colors.white,
+                                      ],
                                     ),
                                   ),
-                                ],
-                              ),
+                                );
+                              },
                             ),
-                          );
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 16),
+                      ArcadeButton(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 22,
+                          vertical: 12,
+                        ),
+                        borderRadius: 16,
+                        onTap: () async {
+                          if (!state.dailyClaimedToday) {
+                            await state.claimDailyBonus();
+                          } else {
+                            Navigator.of(context).pop();
+                          }
                         },
+                        child: Text(
+                          claimedToday
+                              ? 'Come Back Tomorrow ✓'
+                              : 'Claim Day $currentDay (+$todayCoins)',
+                          textAlign: TextAlign.center,
+                          style: const TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w800,
+                            color: Colors.white,
+                          ),
+                        ),
                       ),
                     ],
-                  ),
-                ),
-                const SizedBox(height: 16),
-                ArcadeButton(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 22,
-                    vertical: 12,
-                  ),
-                  borderRadius: 16,
-                  onTap: () async {
-                    if (!state.dailyClaimedToday) {
-                      await state.claimDailyBonus();
-                    } else {
-                      Navigator.of(context).pop();
-                    }
-                  },
-                  child: Text(
-                    claimedToday
-                        ? 'Come Back Tomorrow ✓'
-                        : 'Claim Day $currentDay (+$todayCoins)',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w800,
-                      color: Colors.white,
-                    ),
                   ),
                 ),
               ],
@@ -872,6 +882,7 @@ class ShopModal extends StatelessWidget {
               const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
           child: Container(
             constraints: BoxConstraints(
+              maxWidth: 480,
               maxHeight: MediaQuery.of(context).size.height * 0.78,
             ),
             padding: const EdgeInsets.all(16),
@@ -905,8 +916,7 @@ class ShopModal extends StatelessWidget {
                     Container(
                       padding: const EdgeInsets.all(7),
                       decoration: BoxDecoration(
-                        color:
-                            const Color(0xFF27DFFF).withValues(alpha: 0.16),
+                        color: const Color(0xFF27DFFF).withValues(alpha: 0.16),
                         borderRadius: BorderRadius.circular(11),
                       ),
                       child: const Icon(
@@ -996,15 +1006,14 @@ class ShopModal extends StatelessWidget {
                     shrinkWrap: true,
                     physics: const BouncingScrollPhysics(),
                     itemCount: items.length,
-                    separatorBuilder: (_, __) =>
-                        const SizedBox(height: 10),
+                    separatorBuilder: (_, __) => const SizedBox(height: 10),
                     itemBuilder: (context, index) {
                       final entry = items[index];
                       return Container(
                         padding: const EdgeInsets.all(12),
                         decoration: BoxDecoration(
-                          color: const Color(0xFF06134A)
-                              .withValues(alpha: 0.92),
+                          color:
+                              const Color(0xFF06134A).withValues(alpha: 0.92),
                           borderRadius: BorderRadius.circular(16),
                           border: Border.all(
                             color: entry.isEquippedOrDone
@@ -1015,88 +1024,94 @@ class ShopModal extends StatelessWidget {
                             width: 1.2,
                           ),
                         ),
-                        child: Row(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Container(
-                              width: 46,
-                              height: 46,
-                              decoration: BoxDecoration(
-                                color: entry.iconColor
-                                    .withValues(alpha: 0.14),
-                                borderRadius: BorderRadius.circular(13),
-                                border: Border.all(
-                                  color: entry.iconColor
-                                      .withValues(alpha: 0.35),
+                            Row(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Container(
+                                  width: 46,
+                                  height: 46,
+                                  decoration: BoxDecoration(
+                                    color:
+                                        entry.iconColor.withValues(alpha: 0.14),
+                                    borderRadius: BorderRadius.circular(13),
+                                    border: Border.all(
+                                      color: entry.iconColor
+                                          .withValues(alpha: 0.35),
+                                    ),
+                                  ),
+                                  child: Icon(
+                                    entry.icon,
+                                    color: entry.iconColor,
+                                    size: 24,
+                                  ),
                                 ),
-                              ),
-                              child: Icon(
-                                entry.icon,
-                                color: entry.iconColor,
-                                size: 24,
-                              ),
-                            ),
-                            const SizedBox(width: 12),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    entry.title,
-                                    maxLines: 2,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: const TextStyle(
-                                      fontSize: 13.5,
-                                      fontWeight: FontWeight.w800,
-                                      color: Colors.white,
-                                      height: 1.2,
-                                    ),
+                                const SizedBox(width: 12),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        entry.title,
+                                        softWrap: true,
+                                        style: const TextStyle(
+                                          fontSize: 13.5,
+                                          fontWeight: FontWeight.w800,
+                                          color: Colors.white,
+                                          height: 1.2,
+                                        ),
+                                      ),
+                                      const SizedBox(height: 4),
+                                      Text(
+                                        entry.subtitle,
+                                        softWrap: true,
+                                        style: const TextStyle(
+                                          fontSize: 11,
+                                          color: Color(0xFFBDEFFF),
+                                          height: 1.25,
+                                        ),
+                                      ),
+                                    ],
                                   ),
-                                  const SizedBox(height: 4),
-                                  Text(
-                                    entry.subtitle,
-                                    maxLines: 2,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: const TextStyle(
-                                      fontSize: 11,
-                                      color: Color(0xFFBDEFFF),
-                                      height: 1.25,
-                                    ),
-                                  ),
-                                ],
-                              ),
+                                ),
+                              ],
                             ),
-                            const SizedBox(width: 10),
-                            ArcadeButton(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 12,
-                                vertical: 8,
-                              ),
-                              borderRadius: 14,
-                              onTap: entry.onAction,
-                              child: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  if (entry.isCoinBadge) ...[
-                                    const Icon(
-                                      Icons.monetization_on_rounded,
-                                      size: 15,
-                                      color: Color(0xFFFFD52F),
+                            const SizedBox(height: 10),
+                            Align(
+                              alignment: Alignment.centerRight,
+                              child: ArcadeButton(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 12,
+                                  vertical: 8,
+                                ),
+                                borderRadius: 14,
+                                onTap: entry.onAction,
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    if (entry.isCoinBadge) ...[
+                                      const Icon(
+                                        Icons.monetization_on_rounded,
+                                        size: 15,
+                                        color: Color(0xFFFFD52F),
+                                      ),
+                                      const SizedBox(width: 4),
+                                    ],
+                                    Text(
+                                      entry.badgeText,
+                                      style: TextStyle(
+                                        fontSize: 12,
+                                        fontWeight: FontWeight.w800,
+                                        color: entry.isEquippedOrDone
+                                            ? const Color(0xFF37EFA0)
+                                            : Colors.white,
+                                      ),
                                     ),
-                                    const SizedBox(width: 4),
                                   ],
-                                  Text(
-                                    entry.badgeText,
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: TextStyle(
-                                      fontSize: 12,
-                                      fontWeight: FontWeight.w800,
-                                      color: entry.isEquippedOrDone
-                                          ? const Color(0xFF37EFA0)
-                                          : Colors.white,
-                                    ),
-                                  ),
-                                ],
+                                ),
                               ),
                             ),
                           ],
@@ -1218,17 +1233,16 @@ class _ExplorerSuitsModalState extends State<ExplorerSuitsModal> {
     ),
   ];
 
-
   @override
   Widget build(BuildContext context) {
     final state = GameState.instance;
 
     return Dialog(
       backgroundColor: Colors.transparent,
-      insetPadding:
-          const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
+      insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
       child: Container(
         constraints: BoxConstraints(
+          maxWidth: 480,
           maxHeight: MediaQuery.of(context).size.height * 0.82,
         ),
         padding: const EdgeInsets.all(16),
@@ -1363,105 +1377,106 @@ class _ExplorerSuitsModalState extends State<ExplorerSuitsModal> {
                   ),
                   ..._suits.map((suit) {
                     final suitIndex = _suits.indexOf(suit);
-                    final isEquipped =
-                        state.equippedSuitIndex == suitIndex;
+                    final isEquipped = state.equippedSuitIndex == suitIndex;
                     final isOwned =
-                        suitIndex == 0 ||
-                        state.ownedSuits.contains(suitIndex);
+                        suitIndex == 0 || state.ownedSuits.contains(suitIndex);
 
                     return Container(
                       margin: const EdgeInsets.only(bottom: 10),
                       padding: const EdgeInsets.all(12),
                       decoration: BoxDecoration(
-                        color: const Color(0xFF06134A)
-                            .withValues(alpha: 0.92),
+                        color: const Color(0xFF06134A).withValues(alpha: 0.92),
                         borderRadius: BorderRadius.circular(16),
                         border: Border.all(
                           color: isEquipped
                               ? suit.accent
-                              : const Color(0xFF27DFFF)
-                                  .withValues(alpha: 0.3),
+                              : const Color(0xFF27DFFF).withValues(alpha: 0.3),
                           width: isEquipped ? 1.8 : 1.2,
                         ),
                       ),
-                      child: Row(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Container(
-                            width: 46,
-                            height: 46,
-                            decoration: BoxDecoration(
-                              color: suit.accent.withValues(alpha: 0.16),
-                              borderRadius: BorderRadius.circular(14),
-                              border: Border.all(
-                                color: suit.accent.withValues(alpha: 0.45),
+                          Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Container(
+                                width: 46,
+                                height: 46,
+                                decoration: BoxDecoration(
+                                  color: suit.accent.withValues(alpha: 0.16),
+                                  borderRadius: BorderRadius.circular(14),
+                                  border: Border.all(
+                                    color: suit.accent.withValues(alpha: 0.45),
+                                  ),
+                                ),
+                                child: Icon(
+                                  Icons.shield_moon_rounded,
+                                  color: suit.accent,
+                                  size: 24,
+                                ),
                               ),
-                            ),
-                            child: Icon(
-                              Icons.shield_moon_rounded,
-                              color: suit.accent,
-                              size: 24,
-                            ),
-                          ),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  suit.name,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: const TextStyle(
-                                    fontSize: 13.5,
-                                    fontWeight: FontWeight.w800,
-                                    color: Colors.white,
-                                  ),
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      suit.name,
+                                      softWrap: true,
+                                      style: const TextStyle(
+                                        fontSize: 13.5,
+                                        fontWeight: FontWeight.w800,
+                                        color: Colors.white,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 3),
+                                    Text(
+                                      suit.tagline,
+                                      softWrap: true,
+                                      style: const TextStyle(
+                                        fontSize: 11,
+                                        color: Color(0xFFBDEFFF),
+                                      ),
+                                    ),
+                                  ],
                                 ),
-                                const SizedBox(height: 3),
-                                Text(
-                                  suit.tagline,
-                                  maxLines: 2,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: const TextStyle(
-                                    fontSize: 11,
-                                    color: Color(0xFFBDEFFF),
-                                  ),
-                                ),
-                              ],
-                            ),
+                              ),
+                            ],
                           ),
-                          const SizedBox(width: 10),
-                          ArcadeButton(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 12,
-                              vertical: 8,
-                            ),
-                            borderRadius: 14,
-                            onTap: () {
-                              if (isOwned) {
-                                state.equipSuit(suitIndex);
-                              } else if (state.coins >= suit.price) {
-                                state.buyShopItem(
-                                  coinCost: suit.price,
-                                  gemCost: 0,
-                                  unlockSuit: suitIndex,
-                                );
-                              }
-                            },
-                            child: Text(
-                              isEquipped
-                                  ? 'Equipped ✓'
-                                  : isOwned
-                                      ? 'Equip'
-                                      : '${suit.price} 🪙',
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(
-                                fontSize: 12,
-                                fontWeight: FontWeight.w800,
-                                color: isEquipped
-                                    ? const Color(0xFF37EFA0)
-                                    : Colors.white,
+                          const SizedBox(height: 10),
+                          Align(
+                            alignment: Alignment.centerRight,
+                            child: ArcadeButton(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 12,
+                                vertical: 8,
+                              ),
+                              borderRadius: 14,
+                              onTap: () {
+                                if (isOwned) {
+                                  state.equipSuit(suitIndex);
+                                } else if (state.coins >= suit.price) {
+                                  state.buyShopItem(
+                                    coinCost: suit.price,
+                                    gemCost: 0,
+                                    unlockSuit: suitIndex,
+                                  );
+                                }
+                              },
+                              child: Text(
+                                isEquipped
+                                    ? 'Equipped ✓'
+                                    : isOwned
+                                        ? 'Equip'
+                                        : '${suit.price} 🪙',
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w800,
+                                  color: isEquipped
+                                      ? const Color(0xFF37EFA0)
+                                      : Colors.white,
+                                ),
                               ),
                             ),
                           ),

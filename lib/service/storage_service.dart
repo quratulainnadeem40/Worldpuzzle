@@ -259,6 +259,53 @@ class GameState extends ChangeNotifier with WidgetsBindingObserver {
     return Map.unmodifiable(counts);
   }
 
+  Map<String, Object?> gameplayAnalyticsSummary({
+    int? planetId,
+    int? stage,
+  }) {
+    final events = analyticsEvents.where((event) {
+      return (planetId == null || event['planetId'] == planetId) &&
+          (stage == null || event['stage'] == stage);
+    }).toList();
+    final completed = events
+        .where((event) => event['event'] == 'level_completed')
+        .toList();
+    final durations = completed
+        .map((event) => event['durationMilliseconds'])
+        .whereType<int>()
+        .toList();
+    final hintsUsed =
+        events.where((event) => event['event'] == 'hint_used').length;
+
+    final difficultyCompletions = <String, int>{};
+    for (final event in completed) {
+      final difficulty = event['difficulty'];
+      if (difficulty is String) {
+        difficultyCompletions.update(
+          difficulty,
+          (count) => count + 1,
+          ifAbsent: () => 1,
+        );
+      }
+    }
+    final startedCount =
+        events.where((event) => event['event'] == 'level_started').length;
+    final completedCount = completed.length;
+    return Map.unmodifiable({
+      'levelsStarted': startedCount,
+      'attempts': startedCount,
+      'levelsCompleted': completedCount,
+      'completionRate':
+          startedCount == 0 ? 0.0 : completedCount / startedCount,
+      'averageCompletionMilliseconds': durations.isEmpty
+          ? 0
+          : durations.reduce((first, second) => first + second) /
+              durations.length,
+      'hintsUsed': hintsUsed,
+      'difficultyCompletions': Map.unmodifiable(difficultyCompletions),
+    });
+  }
+
   int getPlanetCompletedStages(int planetId) {
     return stageStars.entries.where((entry) {
       if (!entry.key.startsWith('${planetId}_') || entry.value <= 0) {
