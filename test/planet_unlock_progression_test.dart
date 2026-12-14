@@ -182,7 +182,7 @@ void main() {
     await tester.tap(levelNineButton);
     await tester.pumpAndSettle();
 
-    expect(find.text('EARTH • LEVEL 9: Nature Discovery 9'), findsOneWidget);
+    expect(find.text('EARTH • LEVEL 9: Jungle Deer'), findsOneWidget);
     expect(GameState.instance.getPlanetCompletedStages(1), 8);
     expect(GameState.instance.isPlanetUnlocked(2), isFalse);
   });
@@ -256,7 +256,7 @@ void main() {
 
     await tester.tap(find.text('NEXT LEVEL  ▶'));
     await tester.pumpAndSettle();
-    expect(find.text('EARTH • LEVEL 9: Nature Discovery 9'), findsOneWidget);
+    expect(find.text('EARTH • LEVEL 9: Jungle Deer'), findsOneWidget);
   });
 }
 

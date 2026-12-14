@@ -1,19 +1,67 @@
 import 'dart:math' as math;
+import 'dart:convert';
+import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:world_puzzle/puzzle/earth_image_catalog.dart';
+import 'package:world_puzzle/puzzle/earth_picture_artwork.dart';
 import 'package:world_puzzle/puzzle/jigsaw_puzzle_widget.dart';
 
 void main() {
-  test('Earth image catalog keeps stable per-level fallback identities', () {
-    final levelNine = EarthImageCatalog.forLevel(9);
-    final levelTen = EarthImageCatalog.forLevel(10);
+  test('Earth image assignments remain unique and stable through Level 25', () {
+    final assignments = List.generate(
+      EarthImageCatalog.images.length,
+      (index) => EarthImageCatalog.forLevel(index + 1),
+    );
+    final ids = assignments.map((image) => image.id).toSet();
+    final artworkIds = assignments.map((image) => image.artworkId).toSet();
 
-    expect(levelNine.levelId, 9);
-    expect(levelTen.levelId, 10);
-    expect(levelNine.id, isNot(levelTen.id));
-    expect(levelNine.assetPath, isNull);
+    expect(assignments, hasLength(25));
+    expect(ids, hasLength(assignments.length));
+    expect(artworkIds, hasLength(assignments.length));
+    expect(EarthImageCatalog.forLevel(9).title, 'Jungle Deer');
+    expect(EarthImageCatalog.forLevel(10).title, 'Hidden Waterfall');
+    expect(EarthImageCatalog.forLevel(9).id,
+        isNot(EarthImageCatalog.forLevel(8).id));
+    expect(EarthImageCatalog.forLevel(9), same(EarthImageCatalog.forLevel(9)));
+    expect(() => EarthImageCatalog.forLevel(26), throwsStateError);
+  });
+
+  test('Levels 1–8 keep their original image subjects and level ordering', () {
+    expect(
+      EarthImageCatalog.images.take(8).map((image) => image.title).toList(),
+      [
+        'Panda',
+        'Rabbit',
+        'Butterfly',
+        'Lion',
+        'Elephant',
+        'Parrot',
+        'Forest Friends',
+        'Nature Adventure',
+      ],
+    );
+  });
+
+  test('cataloged Earth levels render distinct complete reference images',
+      () async {
+    final renderedImages = <String>{};
+
+    for (final source in EarthImageCatalog.images) {
+      final recorder = ui.PictureRecorder();
+      EarthPicturePainter(source).paint(
+        ui.Canvas(recorder),
+        const Size(200, 150),
+      );
+      final image = await recorder.endRecording().toImage(200, 150);
+      final bytes = await image.toByteData(format: ui.ImageByteFormat.rawRgba);
+      image.dispose();
+      expect(bytes, isNotNull);
+      renderedImages.add(base64Encode(bytes!.buffer.asUint8List()));
+    }
+
+    expect(renderedImages, hasLength(EarthImageCatalog.images.length));
   });
 
   test('piece order is a shuffled permutation for every Earth level size', () {
@@ -81,8 +129,11 @@ void main() {
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
 
-    const pieceCounts = {9: 36, 15: 81, 20: 81};
-    for (final stage in [9, 15, 20]) {
+    for (var stage = 9; stage <= 25; stage++) {
+      final image = EarthImageCatalog.forLevel(stage);
+      final difficultyStep = (stage - 9).clamp(0, 8);
+      final expectedPieceCount = (6 + difficultyStep ~/ 2) *
+          (6 + difficultyStep ~/ 2 + difficultyStep % 2);
       await tester.pumpWidget(
         MaterialApp(
           home: Scaffold(
@@ -98,10 +149,44 @@ void main() {
           ),
         ),
       );
-      expect(find.text('EARTH • LEVEL $stage: Nature Discovery $stage'),
-          findsOneWidget);
-      expect(find.text('0/${pieceCounts[stage]}'), findsOneWidget);
+      expect(
+        find.text('EARTH • LEVEL $stage: ${image.title}'),
+        findsOneWidget,
+      );
+      expect(find.text('0/$expectedPieceCount'), findsOneWidget);
       expect(tester.takeException(), isNull);
+    }
+  });
+
+  testWidgets('new Earth levels fit portrait and landscape mobile layouts',
+      (tester) async {
+    const sizes = [Size(320, 568), Size(393, 852), Size(640, 360)];
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    for (final size in sizes) {
+      tester.view.physicalSize = size;
+      tester.view.devicePixelRatio = 1;
+      for (final stage in [9, 17, 25]) {
+        await tester.pumpWidget(
+          MaterialApp(
+            home: Scaffold(
+              body: JigsawPuzzleWidget(
+                key: ValueKey('${size.width}-$stage'),
+                stage: stage,
+                hintTrigger: 0,
+                onSolved: () {},
+              ),
+            ),
+          ),
+        );
+        expect(
+          tester.takeException(),
+          isNull,
+          reason: 'Earth Level $stage at ${size.width}x${size.height}',
+        );
+        await tester.pump(const Duration(milliseconds: 40));
+      }
     }
   });
 

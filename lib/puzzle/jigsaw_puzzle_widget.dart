@@ -48,13 +48,19 @@ class _JigsawPuzzleWidgetState extends State<JigsawPuzzleWidget> {
 
   _EarthLevel get _level {
     final generated = _earthLevelForStage(widget.stage);
-    final title = _image.title;
-    if (title == null) return generated;
+    final image = _image;
+    if (generated.imageId != image.id) {
+      throw StateError(
+        'Earth level ${widget.stage} image assignment does not match its '
+        'level configuration.',
+      );
+    }
     return _EarthLevel(
-      title,
-      generated.difficulty,
-      generated.rows,
-      generated.columns,
+      imageId: generated.imageId,
+      title: image.title,
+      difficulty: generated.difficulty,
+      rows: generated.rows,
+      columns: generated.columns,
     );
   }
 
@@ -99,7 +105,11 @@ class _JigsawPuzzleWidgetState extends State<JigsawPuzzleWidget> {
     setState(() => _hintedPiece = null);
     FeedbackService.tap();
 
-    if (_placement.isComplete) _reportSolved();
+    if (_placement.isComplete) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _reportSolved();
+      });
+    }
   }
 
   void _handleDrop(int slot, PuzzlePieceDrag drag) {
@@ -226,9 +236,8 @@ class _JigsawPuzzleWidgetState extends State<JigsawPuzzleWidget> {
           borderRadius: BorderRadius.circular(14),
           child: CustomPaint(
             key: const ValueKey('earth-complete-picture'),
-            painter: _image.assetPath == null
-                ? EarthPicturePainter(widget.stage)
-                : null,
+            painter:
+                _image.assetPath == null ? EarthPicturePainter(_image) : null,
             child: _image.assetPath == null
                 ? const SizedBox.expand()
                 : Image.asset(_image.assetPath!, fit: BoxFit.cover),
@@ -708,29 +717,95 @@ class _EarthLevel {
   final String difficulty;
   final int rows;
   final int columns;
+  final String imageId;
 
-  const _EarthLevel(this.title, this.difficulty, this.rows, this.columns);
+  const _EarthLevel({
+    required this.imageId,
+    required this.title,
+    required this.difficulty,
+    required this.rows,
+    required this.columns,
+  });
 
   int get pieceCount => rows * columns;
 }
 
 const _earthLevels = <_EarthLevel>[
-  _EarthLevel('Panda', 'VERY EASY', 2, 2),
-  _EarthLevel('Rabbit', 'EASY', 2, 3),
-  _EarthLevel('Butterfly', 'EASY', 3, 3),
-  _EarthLevel('Lion', 'MEDIUM', 3, 4),
-  _EarthLevel('Elephant', 'MEDIUM', 4, 4),
-  _EarthLevel('Parrot', 'MEDIUM-HARD', 4, 5),
-  _EarthLevel('Forest Friends', 'HARD', 5, 5),
-  _EarthLevel('Nature Adventure', 'VERY HARD', 5, 6),
+  _EarthLevel(
+    imageId: 'earth-panda',
+    title: 'Panda',
+    difficulty: 'VERY EASY',
+    rows: 2,
+    columns: 2,
+  ),
+  _EarthLevel(
+    imageId: 'earth-rabbit',
+    title: 'Rabbit',
+    difficulty: 'EASY',
+    rows: 2,
+    columns: 3,
+  ),
+  _EarthLevel(
+    imageId: 'earth-butterfly',
+    title: 'Butterfly',
+    difficulty: 'EASY',
+    rows: 3,
+    columns: 3,
+  ),
+  _EarthLevel(
+    imageId: 'earth-lion',
+    title: 'Lion',
+    difficulty: 'MEDIUM',
+    rows: 3,
+    columns: 4,
+  ),
+  _EarthLevel(
+    imageId: 'earth-elephant',
+    title: 'Elephant',
+    difficulty: 'MEDIUM',
+    rows: 4,
+    columns: 4,
+  ),
+  _EarthLevel(
+    imageId: 'earth-parrot',
+    title: 'Parrot',
+    difficulty: 'MEDIUM-HARD',
+    rows: 4,
+    columns: 5,
+  ),
+  _EarthLevel(
+    imageId: 'earth-forest-friends',
+    title: 'Forest Friends',
+    difficulty: 'HARD',
+    rows: 5,
+    columns: 5,
+  ),
+  _EarthLevel(
+    imageId: 'earth-nature-adventure',
+    title: 'Nature Adventure',
+    difficulty: 'VERY HARD',
+    rows: 5,
+    columns: 6,
+  ),
 ];
 
 _EarthLevel _earthLevelForStage(int stage) {
-  if (stage <= _earthLevels.length) {
-    return _earthLevels[(stage - 1).clamp(0, _earthLevels.length - 1)];
+  if (stage < 1) {
+    throw ArgumentError.value(stage, 'stage', 'Must be a positive level.');
   }
-  final difficultyStep = (stage - _earthLevels.length - 1).clamp(0, 6);
+  if (stage <= _earthLevels.length) {
+    return _earthLevels[stage - 1];
+  }
+
+  final image = EarthImageCatalog.forLevel(stage);
+  final difficultyStep = (stage - _earthLevels.length - 1).clamp(0, 8);
   final rows = 6 + difficultyStep ~/ 2;
   final columns = rows + difficultyStep % 2;
-  return _EarthLevel('Nature Discovery $stage', 'VERY HARD', rows, columns);
+  return _EarthLevel(
+    imageId: image.id,
+    title: image.title,
+    difficulty: stage <= 15 ? 'VERY HARD' : 'EXPERT',
+    rows: rows,
+    columns: columns,
+  );
 }
