@@ -102,7 +102,7 @@ class _WorldsAndExtrasScreenState extends State<WorldsAndExtrasScreen> {
                     ),
                   ),
 
-                  // Segmented Switcher: 8 Planets | Features & Extras
+                  // Segmented Switcher: six progression planets | Extras
                   Padding(
                     padding: const EdgeInsets.symmetric(
                       horizontal: 14,
@@ -125,7 +125,7 @@ class _WorldsAndExtrasScreenState extends State<WorldsAndExtrasScreen> {
                                 setState(() => _selectedTab = ExtrasTab.worlds),
                             child: const Center(
                               child: Text(
-                                '8 Planets',
+                                'Six Planets',
                                 style: TextStyle(
                                   fontSize: 13,
                                   fontWeight: FontWeight.w900,
@@ -188,7 +188,7 @@ class _WorldsAndExtrasScreenState extends State<WorldsAndExtrasScreen> {
         mainAxisSpacing: 12,
         childAspectRatio: 1.05,
       ),
-      itemCount: kPlanets.length,
+      itemCount: kLastProgressionPlanetId,
       itemBuilder: (context, idx) {
         final planet = kPlanets[idx];
         final isUnlocked = state.isPlanetUnlocked(planet.id);

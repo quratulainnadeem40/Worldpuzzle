@@ -87,7 +87,10 @@ class _JigsawPuzzleWidgetState extends State<JigsawPuzzleWidget> {
 
   void _resetPuzzle() {
     _placement = PuzzlePlacementState(pieceCount: _level.pieceCount);
-    _trayOrder = createEarthPieceOrder(_level.pieceCount);
+    _trayOrder = createEarthPieceOrder(
+      _level.pieceCount,
+      random: math.Random(widget.stage * 7919 + 17),
+    );
     _hintedPiece = null;
     _completionReported = false;
   }

@@ -10,6 +10,22 @@ import 'package:world_puzzle/service/storage_service.dart';
 
 void main() {
   group('Jungle Planet handcrafted path levels', () {
+    test('generated levels beyond 100 have unique playable routes', () {
+      final levels =
+          [9, 15, 30, 50, 100, 101].map(junglePathLevelForStage).toList();
+      expect(
+          levels.map((level) => level.name).toSet(), hasLength(levels.length));
+      expect(
+        levels.map((level) => level.pairs.single.solution.join(',')).toSet(),
+        hasLength(levels.length),
+      );
+      for (final level in levels) {
+        expect(JunglePathRules.isSolvedConfiguration(level), isTrue);
+      }
+      expect(levels.last.pairs.single.solution.length,
+          greaterThan(levels.first.pairs.single.solution.length));
+    });
+
     test('all eight puzzles have distinct layouts and pair progression', () {
       expect(junglePathLevels, hasLength(8));
       expect(
@@ -460,7 +476,7 @@ void main() {
     final state = GameState.instance;
     await state.init();
     for (var planetId = 1; planetId < 6; planetId++) {
-      for (var stage = 1; stage <= 8; stage++) {
+      for (var stage = 1; stage <= 15; stage++) {
         state.stageStars['${planetId}_$stage'] = 3;
       }
     }
@@ -520,7 +536,7 @@ void main() {
     final state = GameState.instance;
     await state.init();
     for (var planetId = 1; planetId < 6; planetId++) {
-      for (var stage = 1; stage <= 8; stage++) {
+      for (var stage = 1; stage <= 15; stage++) {
         state.stageStars['${planetId}_$stage'] = 3;
       }
     }

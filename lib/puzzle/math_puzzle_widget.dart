@@ -142,8 +142,7 @@ class _MathPuzzleWidgetState extends State<MathPuzzleWidget> {
   @override
   void initState() {
     super.initState();
-    _questions = kMathChallengeLevels[
-        (widget.stage - 1).clamp(0, kMathChallengeLevels.length - 1)];
+    _questions = mathQuestionsForStage(widget.stage);
     _shuffleChoices();
   }
 
@@ -156,7 +155,8 @@ class _MathPuzzleWidgetState extends State<MathPuzzleWidget> {
   }
 
   void _shuffleChoices() {
-    _choices = List<int>.of(_question.choices)..shuffle(math.Random());
+    _choices = List<int>.of(_question.choices)
+      ..shuffle(math.Random(widget.stage * 9281 + _questionIndex));
   }
 
   void _pick(int value) {
@@ -332,4 +332,40 @@ class _MathPuzzleWidgetState extends State<MathPuzzleWidget> {
       },
     );
   }
+}
+
+List<MathChallengeQuestion> mathQuestionsForStage(int stage) {
+  if (stage < 1) {
+    throw ArgumentError.value(stage, 'stage', 'Must be a positive level.');
+  }
+  if (stage <= kMathChallengeLevels.length) {
+    return kMathChallengeLevels[stage - 1];
+  }
+
+  final questionCount = (3 + (stage - 9) ~/ 15).clamp(3, 8).toInt();
+  return List<MathChallengeQuestion>.generate(questionCount, (index) {
+    final first = stage * 11 + index * 7 + 4;
+    final second = stage * 5 + index * 3 + 2;
+    final operation = (stage + index) % 3;
+    late final String expression;
+    late final int answer;
+    switch (operation) {
+      case 0:
+        expression = '$first + $second × 2';
+        answer = first + second * 2;
+        break;
+      case 1:
+        expression = '($first - $second) × 2';
+        answer = (first - second) * 2;
+        break;
+      default:
+        expression = '$first × $second + ${stage + index}';
+        answer = first * second + stage + index;
+    }
+    return MathChallengeQuestion(
+      expression: expression,
+      answer: answer,
+      distractors: [answer + 1, answer + 3, answer + 7],
+    );
+  });
 }

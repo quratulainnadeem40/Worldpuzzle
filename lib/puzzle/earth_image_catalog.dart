@@ -196,14 +196,17 @@ class EarthImageCatalog {
 
   static EarthPuzzleImageSource forLevel(int levelId) {
     if (levelId < 1) {
-      throw ArgumentError.value(levelId, 'levelId', 'Must be a positive level.');
+      throw ArgumentError.value(
+          levelId, 'levelId', 'Must be a positive level.');
     }
 
     final image = _byLevel[levelId];
     if (image == null) {
-      throw StateError(
-        'Earth level $levelId has no image assignment. Add a unique source '
-        'to EarthImageCatalog before making this level available.',
+      return EarthPuzzleImageSource(
+        levelId: levelId,
+        id: 'earth-generated-$levelId',
+        title: 'Wildlife Wonder $levelId',
+        artworkId: 'generated-earth-$levelId',
       );
     }
     return image;

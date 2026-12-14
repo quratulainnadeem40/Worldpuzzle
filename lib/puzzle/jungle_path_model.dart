@@ -1,3 +1,5 @@
+import 'dart:math';
+
 class JunglePathPair {
   final String name;
   final int color;
@@ -35,6 +37,80 @@ class JunglePathLevel {
   });
 
   int get cellCount => rows * columns;
+}
+
+JunglePathLevel junglePathLevelForStage(int stage) {
+  if (stage < 1) {
+    throw ArgumentError.value(stage, 'stage', 'Must be a positive level.');
+  }
+  if (stage <= junglePathLevels.length) return junglePathLevels[stage - 1];
+
+  const rows = 8;
+  const columns = 8;
+  final targetLength = min(32, 10 + (stage - 9) ~/ 2);
+  final random = Random(stage * 104729 + 31);
+  List<int> solution = const [];
+
+  for (var attempt = 0;
+      attempt < 256 && solution.length < targetLength;
+      attempt++) {
+    final path = <int>[random.nextInt(rows * columns)];
+    final visited = <int>{path.first};
+    while (path.length < targetLength) {
+      final current = path.last;
+      final row = current ~/ columns;
+      final column = current % columns;
+      final candidates = <int>[
+        if (row > 0) current - columns,
+        if (row < rows - 1) current + columns,
+        if (column > 0) current - 1,
+        if (column < columns - 1) current + 1,
+      ]..shuffle(random);
+      final nextCandidates =
+          candidates.where((cell) => !visited.contains(cell));
+      final next = nextCandidates.isEmpty ? null : nextCandidates.first;
+      if (next == null) break;
+      path.add(next);
+      visited.add(next);
+    }
+    if (path.length > solution.length) solution = path;
+  }
+
+  if (solution.length < targetLength) {
+    solution = List<int>.generate(targetLength, (index) {
+      final row = index ~/ columns;
+      final column = index % columns;
+      return row * columns + (row.isEven ? column : columns - column - 1);
+    });
+  }
+
+  final pathCells = solution.toSet();
+  return JunglePathLevel(
+    number: stage,
+    name: 'Wildwood Route $stage',
+    difficulty: stage <= 15
+        ? 'MEDIUM'
+        : stage <= 30
+            ? 'HARD'
+            : stage <= 50
+                ? 'EXPERT'
+                : 'MASTER',
+    instruction:
+        'Trace the only open vine from its start to the matching fruit.',
+    rows: rows,
+    columns: columns,
+    obstacles: {
+      for (var cell = 0; cell < rows * columns; cell++)
+        if (!pathCells.contains(cell)) cell,
+    },
+    pairs: [
+      JunglePathPair(
+        name: 'Wildwood',
+        color: stage % 7,
+        solution: solution,
+      ),
+    ],
+  );
 }
 
 class JunglePathRules {

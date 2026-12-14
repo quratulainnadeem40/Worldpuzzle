@@ -462,6 +462,13 @@ void _paintCatalogScene(Canvas canvas, String artworkId, double opacity) {
   };
   final palette = palettes[artworkId];
   if (palette == null) {
+    final generatedStage = int.tryParse(
+      artworkId.replaceFirst('generated-earth-', ''),
+    );
+    if (generatedStage != null) {
+      _paintGeneratedEarthScene(canvas, generatedStage, opacity);
+      return;
+    }
     throw StateError('No Earth artwork renderer is registered for $artworkId.');
   }
 
@@ -584,6 +591,48 @@ void _paintCatalogScene(Canvas canvas, String artworkId, double opacity) {
   }
 }
 
+void _paintGeneratedEarthScene(Canvas canvas, int stage, double opacity) {
+  final hue = (stage * 47) % 360;
+  final sky = HSVColor.fromAHSV(1, hue.toDouble(), .34, .98).toColor();
+  final horizon = HSVColor.fromAHSV(1, (hue + 115) % 360, .48, .72).toColor();
+  final ground = HSVColor.fromAHSV(1, (hue + 205) % 360, .56, .48).toColor();
+  canvas.drawRect(
+    const Rect.fromLTWH(0, 0, 200, 150),
+    Paint()
+      ..shader = LinearGradient(
+        colors: [
+          sky.withValues(alpha: opacity),
+          horizon.withValues(alpha: opacity),
+        ],
+      ).createShader(const Rect.fromLTWH(0, 0, 200, 150)),
+  );
+  final sunX = 25.0 + (stage * 37 % 150);
+  _paintCircle(canvas, Offset(sunX, 26), 10 + stage % 7,
+      const Color(0xFFFFE18A), opacity);
+  final hill = Path()
+    ..moveTo(0, 116)
+    ..quadraticBezierTo(56, 76 + stage % 19, 103, 116)
+    ..quadraticBezierTo(155, 83 + stage % 23, 200, 110)
+    ..lineTo(200, 150)
+    ..lineTo(0, 150)
+    ..close();
+  canvas.drawPath(hill, Paint()..color = ground.withValues(alpha: opacity));
+  final landmarkX = 30.0 + (stage * 29 % 140);
+  switch (stage % 3) {
+    case 0:
+      _paintTree(
+          canvas, Offset(landmarkX, 104), .55 + (stage % 5) * .08, opacity);
+      break;
+    case 1:
+      _paintFlower(
+          canvas, Offset(landmarkX, 122), .8 + (stage % 4) * .12, opacity);
+      break;
+    default:
+      _paintButterfly(
+          canvas, Offset(landmarkX, 91), .5 + (stage % 5) * .1, opacity);
+  }
+}
+
 void _paintJungleFrame(Canvas canvas, double opacity) {
   for (final (x, height) in const [(12.0, 94.0), (188.0, 102.0)]) {
     _paintRect(
@@ -622,8 +671,8 @@ void _paintDeer(Canvas canvas, Offset center, double scale, double opacity) {
       const Color(0xFFB77C4E), opacity);
   _paintOval(canvas, const Rect.fromLTWH(51, -29, 21, 12),
       const Color(0xFFE9C59C), opacity);
-  _paintCircle(canvas, const Offset(48, -28), 2.5,
-      const Color(0xFF172821), opacity);
+  _paintCircle(
+      canvas, const Offset(48, -28), 2.5, const Color(0xFF172821), opacity);
   for (final x in const [-27.0, -4.0, 18.0, 34.0]) {
     _paintLine(canvas, Offset(x, 32), Offset(x - 4, 69),
         const Color(0xFF70452F), 7, opacity);
@@ -666,26 +715,38 @@ void _paintGrass(Canvas canvas, Offset center, double scale, double opacity) {
   canvas.scale(scale);
   for (var blade = 0; blade < 7; blade++) {
     final x = (blade - 3) * 5.0;
-    _paintLine(canvas, Offset(x, 12), Offset(x + (blade.isEven ? -5 : 6), -10),
-        blade.isEven ? const Color(0xFF658B43) : const Color(0xFF819D4C), 3,
+    _paintLine(
+        canvas,
+        Offset(x, 12),
+        Offset(x + (blade.isEven ? -5 : 6), -10),
+        blade.isEven ? const Color(0xFF658B43) : const Color(0xFF819D4C),
+        3,
         opacity);
   }
   canvas.restore();
 }
 
 void _paintWaterfall(Canvas canvas, double opacity) {
-  _paintPath(canvas, [
-    const Offset(0, 26),
-    const Offset(53, 48),
-    const Offset(47, 124),
-    const Offset(0, 136),
-  ], const Color(0xFF647D63), opacity);
-  _paintPath(canvas, [
-    const Offset(200, 21),
-    const Offset(145, 44),
-    const Offset(151, 124),
-    const Offset(200, 137),
-  ], const Color(0xFF4F6F5E), opacity);
+  _paintPath(
+      canvas,
+      [
+        const Offset(0, 26),
+        const Offset(53, 48),
+        const Offset(47, 124),
+        const Offset(0, 136),
+      ],
+      const Color(0xFF647D63),
+      opacity);
+  _paintPath(
+      canvas,
+      [
+        const Offset(200, 21),
+        const Offset(145, 44),
+        const Offset(151, 124),
+        const Offset(200, 137),
+      ],
+      const Color(0xFF4F6F5E),
+      opacity);
   _paintRect(canvas, const Rect.fromLTWH(76, 35, 48, 82),
       const Color(0xFFB7EEF7), opacity);
   _paintLine(canvas, const Offset(87, 40), const Offset(84, 105),
@@ -701,7 +762,8 @@ void _paintWaterfall(Canvas canvas, double opacity) {
   }
 }
 
-void _paintAppleTree(Canvas canvas, Offset center, double scale, double opacity) {
+void _paintAppleTree(
+    Canvas canvas, Offset center, double scale, double opacity) {
   canvas.save();
   canvas.translate(center.dx, center.dy);
   canvas.scale(scale);
@@ -730,16 +792,22 @@ void _paintApple(Canvas canvas, Offset center, double scale, double opacity) {
   canvas.save();
   canvas.translate(center.dx, center.dy);
   canvas.scale(scale);
-  _paintCircle(canvas, const Offset(-8, 0), 11, const Color(0xFFD8433E), opacity);
-  _paintCircle(canvas, const Offset(8, 0), 11, const Color(0xFFED5B46), opacity);
-  _paintPath(canvas, const [
-    Offset(-18, -2),
-    Offset(0, 8),
-    Offset(18, -2),
-    Offset(12, 16),
-    Offset(0, 22),
-    Offset(-12, 16),
-  ], const Color(0xFFD8433E), opacity);
+  _paintCircle(
+      canvas, const Offset(-8, 0), 11, const Color(0xFFD8433E), opacity);
+  _paintCircle(
+      canvas, const Offset(8, 0), 11, const Color(0xFFED5B46), opacity);
+  _paintPath(
+      canvas,
+      const [
+        Offset(-18, -2),
+        Offset(0, 8),
+        Offset(18, -2),
+        Offset(12, 16),
+        Offset(0, 22),
+        Offset(-12, 16),
+      ],
+      const Color(0xFFD8433E),
+      opacity);
   _paintLine(canvas, const Offset(0, -10), const Offset(2, -19),
       const Color(0xFF69452E), 3, opacity);
   _paintOval(canvas, const Rect.fromLTWH(1, -22, 12, 6),
@@ -753,29 +821,41 @@ void _paintTiger(Canvas canvas, Offset center, double scale, double opacity) {
   canvas.scale(scale);
   _paintOval(canvas, const Rect.fromLTWH(-48, -6, 96, 48),
       const Color(0xFFE98B35), opacity);
-  _paintCircle(canvas, const Offset(39, -11), 24,
-      const Color(0xFFF09A3B), opacity);
+  _paintCircle(
+      canvas, const Offset(39, -11), 24, const Color(0xFFF09A3B), opacity);
   for (final x in const [-32.0, -12.0, 10.0, 30.0]) {
-    _paintPath(canvas, [
-      Offset(x - 7, -4),
-      Offset(x, 15),
-      Offset(x + 5, -4),
-    ], const Color(0xFF352C29), opacity);
+    _paintPath(
+        canvas,
+        [
+          Offset(x - 7, -4),
+          Offset(x, 15),
+          Offset(x + 5, -4),
+        ],
+        const Color(0xFF352C29),
+        opacity);
   }
-  _paintPath(canvas, const [
-    Offset(31, -27),
-    Offset(33, -47),
-    Offset(46, -34),
-  ], const Color(0xFFE98B35), opacity);
-  _paintPath(canvas, const [
-    Offset(45, -31),
-    Offset(62, -45),
-    Offset(61, -22),
-  ], const Color(0xFFE98B35), opacity);
-  _paintCircle(canvas, const Offset(33, -13), 3,
-      const Color(0xFF252323), opacity);
-  _paintCircle(canvas, const Offset(47, -13), 3,
-      const Color(0xFF252323), opacity);
+  _paintPath(
+      canvas,
+      const [
+        Offset(31, -27),
+        Offset(33, -47),
+        Offset(46, -34),
+      ],
+      const Color(0xFFE98B35),
+      opacity);
+  _paintPath(
+      canvas,
+      const [
+        Offset(45, -31),
+        Offset(62, -45),
+        Offset(61, -22),
+      ],
+      const Color(0xFFE98B35),
+      opacity);
+  _paintCircle(
+      canvas, const Offset(33, -13), 3, const Color(0xFF252323), opacity);
+  _paintCircle(
+      canvas, const Offset(47, -13), 3, const Color(0xFF252323), opacity);
   _paintOval(canvas, const Rect.fromLTWH(31, -4, 20, 12),
       const Color(0xFFFFE5B8), opacity);
   for (final x in const [-29.0, -2.0, 19.0, 37.0]) {
@@ -831,23 +911,31 @@ void _paintStrawberry(
   canvas.save();
   canvas.translate(center.dx, center.dy);
   canvas.scale(scale);
-  _paintPath(canvas, const [
-    Offset(-23, -15),
-    Offset(-10, -20),
-    Offset(0, -16),
-    Offset(10, -20),
-    Offset(23, -15),
-    Offset(20, 5),
-    Offset(0, 34),
-    Offset(-20, 5),
-  ], const Color(0xFFE4444A), opacity);
-  _paintPath(canvas, const [
-    Offset(-17, -17),
-    Offset(-4, -27),
-    Offset(0, -17),
-    Offset(8, -29),
-    Offset(18, -16),
-  ], const Color(0xFF48A953), opacity);
+  _paintPath(
+      canvas,
+      const [
+        Offset(-23, -15),
+        Offset(-10, -20),
+        Offset(0, -16),
+        Offset(10, -20),
+        Offset(23, -15),
+        Offset(20, 5),
+        Offset(0, 34),
+        Offset(-20, 5),
+      ],
+      const Color(0xFFE4444A),
+      opacity);
+  _paintPath(
+      canvas,
+      const [
+        Offset(-17, -17),
+        Offset(-4, -27),
+        Offset(0, -17),
+        Offset(8, -29),
+        Offset(18, -16),
+      ],
+      const Color(0xFF48A953),
+      opacity);
   for (final point in const [
     Offset(-10, -4),
     Offset(3, -6),
@@ -868,25 +956,33 @@ void _paintToucan(Canvas canvas, Offset center, double scale, double opacity) {
       const Color(0xFF744D35), 8, opacity);
   _paintOval(canvas, const Rect.fromLTWH(-28, -4, 58, 68),
       const Color(0xFF202B32), opacity);
-  _paintCircle(canvas, const Offset(8, -31), 27,
-      const Color(0xFF17242B), opacity);
+  _paintCircle(
+      canvas, const Offset(8, -31), 27, const Color(0xFF17242B), opacity);
   _paintOval(canvas, const Rect.fromLTWH(-2, 5, 28, 38),
       const Color(0xFFF5E7C8), opacity);
-  _paintPath(canvas, const [
-    Offset(24, -31),
-    Offset(72, -23),
-    Offset(33, -8),
-    Offset(18, -13),
-  ], const Color(0xFFFFB23E), opacity);
-  _paintPath(canvas, const [
-    Offset(26, -25),
-    Offset(62, -23),
-    Offset(34, -18),
-  ], const Color(0xFFE75C47), opacity);
-  _paintCircle(canvas, const Offset(17, -36), 3,
-      const Color(0xFFFFFFFF), opacity);
-  _paintCircle(canvas, const Offset(18, -36), 1.5,
-      const Color(0xFF111111), opacity);
+  _paintPath(
+      canvas,
+      const [
+        Offset(24, -31),
+        Offset(72, -23),
+        Offset(33, -8),
+        Offset(18, -13),
+      ],
+      const Color(0xFFFFB23E),
+      opacity);
+  _paintPath(
+      canvas,
+      const [
+        Offset(26, -25),
+        Offset(62, -23),
+        Offset(34, -18),
+      ],
+      const Color(0xFFE75C47),
+      opacity);
+  _paintCircle(
+      canvas, const Offset(17, -36), 3, const Color(0xFFFFFFFF), opacity);
+  _paintCircle(
+      canvas, const Offset(18, -36), 1.5, const Color(0xFF111111), opacity);
   canvas.restore();
 }
 
@@ -921,8 +1017,8 @@ void _paintOrange(Canvas canvas, Offset center, double scale, double opacity) {
   canvas.translate(center.dx, center.dy);
   canvas.scale(scale);
   _paintCircle(canvas, Offset.zero, 20, const Color(0xFFFF9E27), opacity);
-  _paintCircle(canvas, const Offset(-5, -6), 4,
-      const Color(0xFFFFC45B), opacity * .8);
+  _paintCircle(
+      canvas, const Offset(-5, -6), 4, const Color(0xFFFFC45B), opacity * .8);
   _paintLine(canvas, const Offset(0, -18), const Offset(2, -26),
       const Color(0xFF76513A), 3, opacity);
   _paintOval(canvas, const Rect.fromLTWH(2, -28, 13, 6),
@@ -937,11 +1033,14 @@ void _paintPine(Canvas canvas, Offset center, double scale, double opacity) {
   _paintRect(canvas, const Rect.fromLTWH(-5, 16, 10, 70),
       const Color(0xFF76533B), opacity);
   for (var layer = 0; layer < 3; layer++) {
-    _paintPath(canvas, [
-      Offset(0, -53 + layer * 30.0),
-      Offset(-27 + layer * 3.0, 21 + layer * 23.0),
-      Offset(27 - layer * 3.0, 21 + layer * 23.0),
-    ], layer.isEven ? const Color(0xFF28664E) : const Color(0xFF34785A),
+    _paintPath(
+        canvas,
+        [
+          Offset(0, -53 + layer * 30.0),
+          Offset(-27 + layer * 3.0, 21 + layer * 23.0),
+          Offset(27 - layer * 3.0, 21 + layer * 23.0),
+        ],
+        layer.isEven ? const Color(0xFF28664E) : const Color(0xFF34785A),
         opacity);
   }
   canvas.restore();
@@ -953,29 +1052,39 @@ void _paintOwl(Canvas canvas, Offset center, double scale, double opacity) {
   canvas.scale(scale);
   _paintOval(canvas, const Rect.fromLTWH(-39, -38, 78, 91),
       const Color(0xFF80533B), opacity);
-  _paintPath(canvas, const [
-    Offset(-32, -28),
-    Offset(-39, -55),
-    Offset(-12, -38),
-  ], const Color(0xFF80533B), opacity);
-  _paintPath(canvas, const [
-    Offset(32, -28),
-    Offset(39, -55),
-    Offset(12, -38),
-  ], const Color(0xFF80533B), opacity);
+  _paintPath(
+      canvas,
+      const [
+        Offset(-32, -28),
+        Offset(-39, -55),
+        Offset(-12, -38),
+      ],
+      const Color(0xFF80533B),
+      opacity);
+  _paintPath(
+      canvas,
+      const [
+        Offset(32, -28),
+        Offset(39, -55),
+        Offset(12, -38),
+      ],
+      const Color(0xFF80533B),
+      opacity);
   for (final x in const [-17.0, 17.0]) {
-    _paintCircle(canvas, Offset(x, -10), 16,
-        const Color(0xFFF4E4C6), opacity);
-    _paintCircle(canvas, Offset(x, -10), 7,
-        const Color(0xFF362C26), opacity);
-    _paintCircle(canvas, Offset(x - 2, -12), 2,
-        const Color(0xFFFFFFFF), opacity);
+    _paintCircle(canvas, Offset(x, -10), 16, const Color(0xFFF4E4C6), opacity);
+    _paintCircle(canvas, Offset(x, -10), 7, const Color(0xFF362C26), opacity);
+    _paintCircle(
+        canvas, Offset(x - 2, -12), 2, const Color(0xFFFFFFFF), opacity);
   }
-  _paintPath(canvas, const [
-    Offset(-7, 6),
-    Offset(0, 16),
-    Offset(7, 6),
-  ], const Color(0xFFFFB43F), opacity);
+  _paintPath(
+      canvas,
+      const [
+        Offset(-7, 6),
+        Offset(0, 16),
+        Offset(7, 6),
+      ],
+      const Color(0xFFFFB43F),
+      opacity);
   _paintLine(canvas, const Offset(-52, 50), const Offset(52, 50),
       const Color(0xFF75523A), 6, opacity);
   canvas.restore();
@@ -985,8 +1094,8 @@ void _paintVine(Canvas canvas, double opacity) {
   _paintLine(canvas, const Offset(12, 45), const Offset(188, 42),
       const Color(0xFF704832), 7, opacity);
   for (var x = 22; x < 190; x += 32) {
-    _paintLine(canvas, Offset(x.toDouble(), 45),
-        Offset(x + 8.0, 105), const Color(0xFF468B4C), 3, opacity);
+    _paintLine(canvas, Offset(x.toDouble(), 45), Offset(x + 8.0, 105),
+        const Color(0xFF468B4C), 3, opacity);
     _paintOval(
       canvas,
       Rect.fromLTWH(x - 8.0, 59, 18, 8),
@@ -1062,12 +1171,12 @@ void _paintGiraffe(Canvas canvas, Offset center, double scale, double opacity) {
       const Color(0xFF9B603A), 3, opacity);
   _paintLine(canvas, const Offset(35, -64), const Offset(38, -77),
       const Color(0xFF9B603A), 3, opacity);
-  _paintCircle(canvas, const Offset(14, -77), 4,
-      const Color(0xFF9B603A), opacity);
-  _paintCircle(canvas, const Offset(39, -77), 4,
-      const Color(0xFF9B603A), opacity);
-  _paintCircle(canvas, const Offset(36, -54), 2.5,
-      const Color(0xFF28231E), opacity);
+  _paintCircle(
+      canvas, const Offset(14, -77), 4, const Color(0xFF9B603A), opacity);
+  _paintCircle(
+      canvas, const Offset(39, -77), 4, const Color(0xFF9B603A), opacity);
+  _paintCircle(
+      canvas, const Offset(36, -54), 2.5, const Color(0xFF28231E), opacity);
   canvas.restore();
 }
 
@@ -1076,19 +1185,27 @@ void _paintMushroom(
   canvas.save();
   canvas.translate(center.dx, center.dy);
   canvas.scale(scale);
-  _paintPath(canvas, const [
-    Offset(-11, -9),
-    Offset(11, -9),
-    Offset(8, 31),
-    Offset(-8, 31),
-  ], const Color(0xFFF2E5C8), opacity);
-  _paintPath(canvas, const [
-    Offset(-34, -8),
-    Offset(-25, -31),
-    Offset(0, -42),
-    Offset(26, -31),
-    Offset(34, -8),
-  ], const Color(0xFFC9564B), opacity);
+  _paintPath(
+      canvas,
+      const [
+        Offset(-11, -9),
+        Offset(11, -9),
+        Offset(8, 31),
+        Offset(-8, 31),
+      ],
+      const Color(0xFFF2E5C8),
+      opacity);
+  _paintPath(
+      canvas,
+      const [
+        Offset(-34, -8),
+        Offset(-25, -31),
+        Offset(0, -42),
+        Offset(26, -31),
+        Offset(34, -8),
+      ],
+      const Color(0xFFC9564B),
+      opacity);
   for (final point in const [
     Offset(-15, -26),
     Offset(5, -31),
@@ -1100,22 +1217,26 @@ void _paintMushroom(
 }
 
 void _paintLagoon(Canvas canvas, double opacity) {
-  _paintPath(canvas, const [
-    Offset(0, 92),
-    Offset(35, 78),
-    Offset(73, 91),
-    Offset(109, 77),
-    Offset(154, 91),
-    Offset(200, 78),
-    Offset(200, 150),
-    Offset(0, 150),
-  ], const Color(0xFF41B8BD), opacity);
+  _paintPath(
+      canvas,
+      const [
+        Offset(0, 92),
+        Offset(35, 78),
+        Offset(73, 91),
+        Offset(109, 77),
+        Offset(154, 91),
+        Offset(200, 78),
+        Offset(200, 150),
+        Offset(0, 150),
+      ],
+      const Color(0xFF41B8BD),
+      opacity);
   for (var y = 102; y < 145; y += 14) {
     _paintLine(canvas, Offset(24, y.toDouble()), Offset(177, y.toDouble()),
         const Color(0xFF9AE4D9), 2, opacity * .65);
   }
-  _paintCircle(canvas, const Offset(42, 39), 13,
-      const Color(0xFFFFDE77), opacity);
+  _paintCircle(
+      canvas, const Offset(42, 39), 13, const Color(0xFFFFDE77), opacity);
 }
 
 void _paintTurtle(Canvas canvas, Offset center, double scale, double opacity) {
@@ -1135,13 +1256,13 @@ void _paintTurtle(Canvas canvas, Offset center, double scale, double opacity) {
       const Color(0xFF40834C), opacity);
   _paintOval(canvas, const Rect.fromLTWH(-27, -20, 54, 41),
       const Color(0xFFB78343), opacity);
-  _paintCircle(canvas, const Offset(43, -3), 15,
-      const Color(0xFF69B65C), opacity);
-  _paintCircle(canvas, const Offset(48, -7), 2.5,
-      const Color(0xFF142820), opacity);
+  _paintCircle(
+      canvas, const Offset(43, -3), 15, const Color(0xFF69B65C), opacity);
+  _paintCircle(
+      canvas, const Offset(48, -7), 2.5, const Color(0xFF142820), opacity);
   for (final x in const [-20.0, 0.0, 20.0]) {
-    _paintLine(canvas, Offset(x, -16), Offset(x, 16),
-        const Color(0xFF6B4E32), 2, opacity);
+    _paintLine(canvas, Offset(x, -16), Offset(x, 16), const Color(0xFF6B4E32),
+        2, opacity);
   }
   canvas.restore();
 }
@@ -1195,15 +1316,19 @@ void _paintRose(Canvas canvas, Offset center, double scale, double opacity) {
 }
 
 void _paintMeadow(Canvas canvas, double opacity) {
-  _paintPath(canvas, const [
-    Offset(0, 101),
-    Offset(34, 87),
-    Offset(81, 102),
-    Offset(132, 84),
-    Offset(200, 100),
-    Offset(200, 150),
-    Offset(0, 150),
-  ], const Color(0xFF6DA956), opacity);
+  _paintPath(
+      canvas,
+      const [
+        Offset(0, 101),
+        Offset(34, 87),
+        Offset(81, 102),
+        Offset(132, 84),
+        Offset(200, 100),
+        Offset(200, 150),
+        Offset(0, 150),
+      ],
+      const Color(0xFF6DA956),
+      opacity);
   for (var i = 0; i < 10; i++) {
     final x = 13.0 + i * 20;
     _paintLine(canvas, Offset(x, 135), Offset(x - 3, 113),
@@ -1211,7 +1336,8 @@ void _paintMeadow(Canvas canvas, double opacity) {
   }
 }
 
-void _paintBluebird(Canvas canvas, Offset center, double scale, double opacity) {
+void _paintBluebird(
+    Canvas canvas, Offset center, double scale, double opacity) {
   canvas.save();
   canvas.translate(center.dx, center.dy);
   canvas.scale(scale);
@@ -1219,24 +1345,27 @@ void _paintBluebird(Canvas canvas, Offset center, double scale, double opacity) 
       const Color(0xFF77543A), 6, opacity);
   _paintOval(canvas, const Rect.fromLTWH(-34, -4, 66, 50),
       const Color(0xFF398FD3), opacity);
-  _paintCircle(canvas, const Offset(27, -14), 24,
-      const Color(0xFF56B3EA), opacity);
+  _paintCircle(
+      canvas, const Offset(27, -14), 24, const Color(0xFF56B3EA), opacity);
   _paintOval(canvas, const Rect.fromLTWH(-13, 12, 40, 27),
       const Color(0xFFE7F3E2), opacity);
-  _paintPath(canvas, const [
-    Offset(46, -14),
-    Offset(68, -7),
-    Offset(45, -1),
-  ], const Color(0xFFFFC74D), opacity);
-  _paintCircle(canvas, const Offset(34, -20), 3,
-      const Color(0xFFFFFFFF), opacity);
-  _paintCircle(canvas, const Offset(35, -20), 1.5,
-      const Color(0xFF1D2931), opacity);
+  _paintPath(
+      canvas,
+      const [
+        Offset(46, -14),
+        Offset(68, -7),
+        Offset(45, -1),
+      ],
+      const Color(0xFFFFC74D),
+      opacity);
+  _paintCircle(
+      canvas, const Offset(34, -20), 3, const Color(0xFFFFFFFF), opacity);
+  _paintCircle(
+      canvas, const Offset(35, -20), 1.5, const Color(0xFF1D2931), opacity);
   canvas.restore();
 }
 
-void _paintPumpkin(
-    Canvas canvas, Offset center, double scale, double opacity) {
+void _paintPumpkin(Canvas canvas, Offset center, double scale, double opacity) {
   canvas.save();
   canvas.translate(center.dx, center.dy);
   canvas.scale(scale);
@@ -1252,23 +1381,31 @@ void _paintPumpkin(
 }
 
 void _paintAlpineBackground(Canvas canvas, double opacity) {
-  _paintPath(canvas, const [
-    Offset(0, 111),
-    Offset(41, 47),
-    Offset(77, 104),
-    Offset(119, 31),
-    Offset(200, 116),
-  ], const Color(0xFF718D9B), opacity);
-  _paintPath(canvas, const [
-    Offset(93, 76),
-    Offset(119, 31),
-    Offset(148, 77),
-    Offset(129, 68),
-    Offset(118, 79),
-    Offset(107, 67),
-  ], const Color(0xFFF2F7F1), opacity);
-  _paintCircle(canvas, const Offset(35, 31), 12,
-      const Color(0xFFFFE19A), opacity);
+  _paintPath(
+      canvas,
+      const [
+        Offset(0, 111),
+        Offset(41, 47),
+        Offset(77, 104),
+        Offset(119, 31),
+        Offset(200, 116),
+      ],
+      const Color(0xFF718D9B),
+      opacity);
+  _paintPath(
+      canvas,
+      const [
+        Offset(93, 76),
+        Offset(119, 31),
+        Offset(148, 77),
+        Offset(129, 68),
+        Offset(118, 79),
+        Offset(107, 67),
+      ],
+      const Color(0xFFF2F7F1),
+      opacity);
+  _paintCircle(
+      canvas, const Offset(35, 31), 12, const Color(0xFFFFE19A), opacity);
 }
 
 void _paintAlpineGoat(
@@ -1278,8 +1415,8 @@ void _paintAlpineGoat(
   canvas.scale(scale);
   _paintOval(canvas, const Rect.fromLTWH(-42, -4, 82, 43),
       const Color(0xFFE4E2D6), opacity);
-  _paintCircle(canvas, const Offset(39, -17), 21,
-      const Color(0xFFE9E6DA), opacity);
+  _paintCircle(
+      canvas, const Offset(39, -17), 21, const Color(0xFFE9E6DA), opacity);
   _paintLine(canvas, const Offset(46, -31), const Offset(33, -54),
       const Color(0xFF8A765B), 4, opacity);
   _paintLine(canvas, const Offset(33, -54), const Offset(38, -68),
@@ -1288,14 +1425,18 @@ void _paintAlpineGoat(
       const Color(0xFF8A765B), 4, opacity);
   _paintLine(canvas, const Offset(65, -50), const Offset(61, -65),
       const Color(0xFF8A765B), 3, opacity);
-  _paintCircle(canvas, const Offset(46, -20), 2.5,
-      const Color(0xFF242623), opacity);
-  _paintPath(canvas, const [
-    Offset(36, -3),
-    Offset(55, 1),
-    Offset(48, 23),
-    Offset(33, 22),
-  ], const Color(0xFFB9B6AA), opacity);
+  _paintCircle(
+      canvas, const Offset(46, -20), 2.5, const Color(0xFF242623), opacity);
+  _paintPath(
+      canvas,
+      const [
+        Offset(36, -3),
+        Offset(55, 1),
+        Offset(48, 23),
+        Offset(33, 22),
+      ],
+      const Color(0xFFB9B6AA),
+      opacity);
   for (final x in const [-29.0, -5.0, 20.0, 37.0]) {
     _paintLine(canvas, Offset(x, 28), Offset(x + 2, 63),
         const Color(0xFFBDB9AD), 6, opacity);

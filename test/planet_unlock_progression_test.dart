@@ -12,7 +12,8 @@ import 'package:world_puzzle/service/storage_service.dart';
 import 'package:world_puzzle/widgets/arcade_button.dart';
 
 void main() {
-  test('Earth and Mars unlock after 15 clears; later planets keep 8', () async {
+  test('the six-planet route unlocks each next planet after 15 clears',
+      () async {
     SharedPreferences.setMockInitialValues({});
     final state = GameState.instance;
     await state.init();
@@ -52,7 +53,7 @@ void main() {
     expect(state.getPlanetCompletedStages(1), 15);
     expect(state.getPlanetLevelCount(1), 16);
 
-    for (var planetId = 2; planetId < 8; planetId++) {
+    for (var planetId = 2; planetId <= 5; planetId++) {
       final requiredClears = planetUnlockRequirement(planetId);
       for (var stage = 1; stage < requiredClears; stage++) {
         await state.recordStageWin(planetId, stage, 3);
@@ -62,8 +63,14 @@ void main() {
       expect(state.isPlanetUnlocked(planetId + 1), isTrue);
       expect(state.nextPlanetAfter(planetId)?.id, planetId + 1);
     }
-    expect(state.isPlanetUnlocked(8), isTrue);
-    expect(state.nextPlanetAfter(8), isNull);
+    expect(state.isPlanetUnlocked(6), isTrue);
+    for (var stage = 1; stage <= 15; stage++) {
+      await state.recordStageWin(6, stage, 3);
+    }
+    expect(state.getPlanetCompletedStages(6), 15);
+    expect(state.isStageUnlocked(6, 16), isTrue);
+    expect(state.isPlanetUnlocked(7), isFalse);
+    expect(state.nextPlanetAfter(6), isNull);
   });
 
   test('Mars remains playable and saves independent clears beyond Level 15',
@@ -148,6 +155,36 @@ void main() {
 
     await state.init();
     expect(state.marsLevelConfigurations[100], configuration);
+  });
+
+  test('level configurations and local analytics survive app restarts',
+      () async {
+    SharedPreferences.setMockInitialValues({});
+    final state = GameState.instance;
+    await state.init();
+
+    const configuration = '{"levelId":"4-100","seed":10497000}';
+    await state.saveLevelConfiguration(4, 100, configuration);
+    await state.recordAnalyticsEvent(
+      event: 'level_completed',
+      planetId: 4,
+      stage: 100,
+      difficulty: 'HIGHLY CHALLENGING',
+      durationMilliseconds: 42000,
+      details: {'attempts': 2, 'hintsUsed': 1, 'stars': 3},
+    );
+
+    await state.init();
+    expect(state.levelConfiguration(4, 100), configuration);
+    expect(state.analyticsEventCounts['level_completed'], 1);
+    expect(state.analyticsEvents.single['stage'], 100);
+    expect(
+      (state.analyticsEvents.single['details'] as Map)['hintsUsed'],
+      1,
+    );
+    expect(planetSupportsUnlimitedLevels(6), isTrue);
+    expect(planetSupportsUnlimitedLevels(7), isFalse);
+    expect(state.getPlanetLevelCount(6), 15);
   });
 
   testWidgets('Mars Level 15 grants milestone, unlocks a planet, and continues',

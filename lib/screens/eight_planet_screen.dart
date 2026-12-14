@@ -447,7 +447,7 @@ class _EightPlanetsScreenState extends State<EightPlanetsScreen>
                     const Padding(
                       padding: EdgeInsets.symmetric(vertical: 12),
                       child: Text(
-                        '8 Planets',
+                        'Six Planets',
                         style: TextStyle(
                           fontSize: 20,
                           fontWeight: FontWeight.w900,
@@ -468,7 +468,7 @@ class _EightPlanetsScreenState extends State<EightPlanetsScreen>
                           mainAxisSpacing: 12,
                           childAspectRatio: 1.05,
                         ),
-                        itemCount: kPlanets.length,
+                        itemCount: kLastProgressionPlanetId,
                         itemBuilder: (context, idx) {
                           final planet = kPlanets[idx];
                           final isUnlocked = state.isPlanetUnlocked(planet.id);

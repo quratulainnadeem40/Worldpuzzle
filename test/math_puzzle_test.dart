@@ -34,6 +34,24 @@ void main() {
     expect(kMathChallengeLevels[7][3].answer, 128);
   });
 
+  test('generated stages keep unique solvable equations beyond Level 100', () {
+    final stages = [9, 15, 30, 50, 100, 101];
+    final levels = stages.map(mathQuestionsForStage).toList();
+    final expressions = [
+      for (final level in levels)
+        for (final question in level) question.expression,
+    ];
+
+    expect(expressions.toSet(), hasLength(expressions.length));
+    for (final questions in levels) {
+      for (final question in questions) {
+        expect(question.choices.toSet(), hasLength(4));
+        expect(question.choices, contains(question.answer));
+      }
+    }
+    expect(levels.last.length, greaterThan(levels.first.length));
+  });
+
   testWidgets('each challenge advances through all questions before solving',
       (tester) async {
     var solveCount = 0;

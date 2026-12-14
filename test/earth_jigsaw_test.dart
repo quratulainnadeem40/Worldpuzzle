@@ -9,7 +9,7 @@ import 'package:world_puzzle/puzzle/earth_picture_artwork.dart';
 import 'package:world_puzzle/puzzle/jigsaw_puzzle_widget.dart';
 
 void main() {
-  test('Earth image assignments remain unique and stable through Level 25', () {
+  test('Earth image assignments remain unique and stable beyond Level 25', () {
     final assignments = List.generate(
       EarthImageCatalog.images.length,
       (index) => EarthImageCatalog.forLevel(index + 1),
@@ -24,8 +24,20 @@ void main() {
     expect(EarthImageCatalog.forLevel(10).title, 'Hidden Waterfall');
     expect(EarthImageCatalog.forLevel(9).id,
         isNot(EarthImageCatalog.forLevel(8).id));
-    expect(EarthImageCatalog.forLevel(9), same(EarthImageCatalog.forLevel(9)));
-    expect(() => EarthImageCatalog.forLevel(26), throwsStateError);
+    expect(EarthImageCatalog.forLevel(9).id, EarthImageCatalog.forLevel(9).id);
+    final generated = [26, 100, 101].map(EarthImageCatalog.forLevel).toList();
+    expect(generated.map((image) => image.id).toSet(), hasLength(3));
+    expect(generated.map((image) => image.artworkId).toSet(), hasLength(3));
+    expect(generated.last.title, 'Wildlife Wonder 101');
+  });
+
+  test('generated Earth artwork renders for high levels', () {
+    final recorder = ui.PictureRecorder();
+    EarthPicturePainter(EarthImageCatalog.forLevel(100)).paint(
+      ui.Canvas(recorder),
+      const Size(200, 150),
+    );
+    recorder.endRecording().dispose();
   });
 
   test('Levels 1–8 keep their original image subjects and level ordering', () {

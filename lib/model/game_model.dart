@@ -15,15 +15,31 @@ const int kEarthPlanetId = 1;
 const int kMarsPlanetId = 2;
 const int kEarthPlanetUnlockRequirement = 15;
 const int kMarsPlanetUnlockRequirement = 15;
+const int kLastProgressionPlanetId = 6;
+const int kPlanetUnlockStageRequirement = 15;
 const int kDefaultPlanetLevelCount = 8;
 
 bool planetSupportsUnlimitedLevels(int planetId) =>
-    planetId == kEarthPlanetId || planetId == kMarsPlanetId;
+    planetId >= kEarthPlanetId && planetId <= kLastProgressionPlanetId;
 
 int planetUnlockRequirement(int planetId) {
-  if (planetId == kEarthPlanetId) return kEarthPlanetUnlockRequirement;
-  if (planetId == kMarsPlanetId) return kMarsPlanetUnlockRequirement;
+  if (planetSupportsUnlimitedLevels(planetId)) {
+    return kPlanetUnlockStageRequirement;
+  }
   return kDefaultPlanetLevelCount;
+}
+
+String difficultyLabelForStage(int stage) {
+  if (stage < 1) {
+    throw ArgumentError.value(stage, 'stage', 'Must be a positive level.');
+  }
+  if (stage <= 5) return 'BEGINNER';
+  if (stage <= 10) return 'EASY-MEDIUM';
+  if (stage <= 15) return 'MEDIUM-CHALLENGING';
+  if (stage <= 30) return 'ADVANCED';
+  if (stage <= 50) return 'EXPERT';
+  if (stage <= 100) return 'HIGHLY CHALLENGING';
+  return 'CONTINUOUSLY ADVANCED';
 }
 
 class PlanetConfig {

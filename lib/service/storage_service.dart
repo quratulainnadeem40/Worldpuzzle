@@ -5,10 +5,9 @@ import 'package:world_puzzle/model/game_model.dart'
     show
         kAchievements,
         kDefaultPlanetLevelCount,
-        kEarthPlanetId,
-        kEarthPlanetUnlockRequirement,
         kMarsPlanetId,
-        kMarsPlanetUnlockRequirement,
+        kLastProgressionPlanetId,
+        kPlanetUnlockStageRequirement,
         kPlanets,
         kRewards,
         PlanetConfig,
@@ -18,6 +17,12 @@ import 'feedback_service.dart';
 
 const String kMarsLevel15MilestoneRewardId = 'mars_level_15_milestone';
 const int kMarsLevel15MilestoneRewardCoins = 1500;
+const int kPlanetMilestoneRewardCoins = 1500;
+const int kMaximumStoredAnalyticsEvents = 1000;
+
+String planetMilestoneRewardId(int planetId) => planetId == kMarsPlanetId
+    ? kMarsLevel15MilestoneRewardId
+    : 'planet_${planetId}_level_15_milestone';
 
 class GameState extends ChangeNotifier with WidgetsBindingObserver {
   static final GameState instance = GameState._internal();
@@ -43,6 +48,8 @@ class GameState extends ChangeNotifier with WidgetsBindingObserver {
 
   Map<String, int> stageStars = {};
   Map<int, String> marsLevelConfigurations = {};
+  Map<String, String> levelConfigurations = {};
+  List<Map<String, dynamic>> analyticsEvents = [];
   Set<String> claimedAchievements = {};
   Set<String> unlockedAchievements = {};
   Set<String> claimedRewards = {};
@@ -88,6 +95,23 @@ class GameState extends ChangeNotifier with WidgetsBindingObserver {
     marsLevelConfigurations = decodedMarsConfigurations.map(
       (key, value) => MapEntry(int.parse(key), value as String),
     );
+    final rawLevelConfigurations = _prefs.getString('levelConfigurations');
+    final decodedLevelConfigurations = rawLevelConfigurations == null
+        ? <String, dynamic>{}
+        : jsonDecode(rawLevelConfigurations) as Map<String, dynamic>;
+    levelConfigurations = decodedLevelConfigurations.map(
+      (key, value) => MapEntry(key, value as String),
+    );
+    for (final entry in marsLevelConfigurations.entries) {
+      levelConfigurations.putIfAbsent('2_${entry.key}', () => entry.value);
+    }
+
+    final rawAnalyticsEvents = _prefs.getString('gameplayAnalyticsEvents');
+    analyticsEvents = rawAnalyticsEvents == null
+        ? <Map<String, dynamic>>[]
+        : (jsonDecode(rawAnalyticsEvents) as List<dynamic>)
+            .map((event) => Map<String, dynamic>.from(event as Map))
+            .toList();
 
     claimedAchievements =
         (_prefs.getStringList('claimedAchievements') ?? []).toSet();
@@ -134,6 +158,10 @@ class GameState extends ChangeNotifier with WidgetsBindingObserver {
           entry.key.toString(): entry.value,
       }),
     );
+    await _prefs.setString(
+      'levelConfigurations',
+      jsonEncode(levelConfigurations),
+    );
     await _prefs.setStringList(
         'claimedAchievements', claimedAchievements.toList());
     await _prefs.setStringList(
@@ -151,22 +179,84 @@ class GameState extends ChangeNotifier with WidgetsBindingObserver {
 
   Future<void> saveMarsLevelConfiguration(
       int stage, String configuration) async {
+    await saveLevelConfiguration(kMarsPlanetId, stage, configuration);
+  }
+
+  Future<void> saveLevelConfiguration(
+    int planetId,
+    int stage,
+    String configuration,
+  ) async {
     if (stage < 1) {
       throw ArgumentError.value(stage, 'stage', 'Must be a positive level.');
+    }
+    if (planetId < 1 || planetId > kPlanets.last.id) {
+      throw ArgumentError.value(planetId, 'planetId', 'Unknown planet.');
     }
     if (!_initialized) {
       throw StateError('GameState.init must complete before saving a level.');
     }
-    if (marsLevelConfigurations.containsKey(stage)) return;
+    final key = '${planetId}_$stage';
+    if (levelConfigurations.containsKey(key)) return;
 
-    marsLevelConfigurations[stage] = configuration;
+    levelConfigurations[key] = configuration;
+    if (planetId == kMarsPlanetId) {
+      marsLevelConfigurations[stage] = configuration;
+      await _prefs.setString(
+        'marsLevelConfigurations',
+        jsonEncode({
+          for (final entry in marsLevelConfigurations.entries)
+            entry.key.toString(): entry.value,
+        }),
+      );
+    }
     await _prefs.setString(
-      'marsLevelConfigurations',
-      jsonEncode({
-        for (final entry in marsLevelConfigurations.entries)
-          entry.key.toString(): entry.value,
-      }),
+        'levelConfigurations', jsonEncode(levelConfigurations));
+  }
+
+  String? levelConfiguration(int planetId, int stage) =>
+      levelConfigurations['${planetId}_$stage'];
+
+  Future<void> recordAnalyticsEvent({
+    required String event,
+    required int planetId,
+    int? stage,
+    String? difficulty,
+    int? durationMilliseconds,
+    Map<String, Object?> details = const {},
+  }) async {
+    if (!_initialized) return;
+    analyticsEvents.add({
+      'event': event,
+      'planetId': planetId,
+      if (stage != null) 'stage': stage,
+      'timestamp': DateTime.now().toUtc().toIso8601String(),
+      if (difficulty != null) 'difficulty': difficulty,
+      if (durationMilliseconds != null)
+        'durationMilliseconds': durationMilliseconds,
+      if (details.isNotEmpty) 'details': details,
+    });
+    if (analyticsEvents.length > kMaximumStoredAnalyticsEvents) {
+      analyticsEvents.removeRange(
+        0,
+        analyticsEvents.length - kMaximumStoredAnalyticsEvents,
+      );
+    }
+    await _prefs.setString(
+      'gameplayAnalyticsEvents',
+      jsonEncode(analyticsEvents),
     );
+  }
+
+  Map<String, int> get analyticsEventCounts {
+    final counts = <String, int>{};
+    for (final event in analyticsEvents) {
+      final name = event['event'];
+      if (name is String) {
+        counts.update(name, (count) => count + 1, ifAbsent: () => 1);
+      }
+    }
+    return Map.unmodifiable(counts);
   }
 
   int getPlanetCompletedStages(int planetId) {
@@ -184,58 +274,57 @@ class GameState extends ChangeNotifier with WidgetsBindingObserver {
   }
 
   int getPlanetLevelCount(int planetId) {
-    if (planetId == kMarsPlanetId) {
-      var highestCompletedStage = 0;
-      for (final entry in stageStars.entries) {
-        if (!entry.key.startsWith('${kMarsPlanetId}_') || entry.value <= 0) {
-          continue;
-        }
-        final stage = int.tryParse(
-          entry.key.substring(kMarsPlanetId.toString().length + 1),
-        );
-        if (stage != null && stage > highestCompletedStage) {
-          highestCompletedStage = stage;
-        }
-      }
-      final nextStage = highestCompletedStage + 1;
-      return nextStage < kMarsPlanetUnlockRequirement
-          ? kMarsPlanetUnlockRequirement
-          : nextStage;
-    }
-
-    if (planetId != kEarthPlanetId) return kDefaultPlanetLevelCount;
-
     var highestCompletedStage = 0;
     for (final key in stageStars.keys) {
-      if (!key.startsWith('${kEarthPlanetId}_')) continue;
-      final stage = int.tryParse(key.substring(2));
+      if (!key.startsWith('${planetId}_')) continue;
+      final stage = int.tryParse(key.substring(planetId.toString().length + 1));
       if (stage != null && stage > highestCompletedStage) {
         highestCompletedStage = stage;
       }
     }
-    return highestCompletedStage + 1 < kEarthPlanetUnlockRequirement
-        ? kEarthPlanetUnlockRequirement
-        : highestCompletedStage + 1;
+    if (planetSupportsUnlimitedLevels(planetId)) {
+      return (highestCompletedStage + 1)
+          .clamp(kPlanetUnlockStageRequirement, 0x7fffffff)
+          .toInt();
+    }
+    return kDefaultPlanetLevelCount;
   }
 
   bool isPlanetUnlocked(int planetId) {
     final planetIndex = kPlanets.indexWhere((planet) => planet.id == planetId);
     if (planetIndex < 0) return false;
+    if (planetId > kLastProgressionPlanetId) {
+      final hasLegacyProgress = stageStars.keys.any(
+        (key) =>
+            key.startsWith('${planetId}_') ||
+            (planetId == kLastProgressionPlanetId + 2 &&
+                key.startsWith('${kLastProgressionPlanetId + 1}_')),
+      );
+      if (!hasLegacyProgress) return false;
+      return _isLegacyPlanetUnlocked(planetId);
+    }
     if (planetIndex == 0) return true;
 
     final previousPlanetId = kPlanets[planetIndex - 1].id;
     return _hasCompletedPlanetUnlockStages(previousPlanetId);
   }
 
+  bool _isLegacyPlanetUnlocked(int planetId) {
+    if (planetId == kLastProgressionPlanetId + 1) {
+      return stageStars.keys.any((key) => key.startsWith('${planetId}_'));
+    }
+    return planetId == kLastProgressionPlanetId + 2 &&
+        List<bool>.generate(
+          kDefaultPlanetLevelCount,
+          (index) => (stageStars['${planetId - 1}_${index + 1}'] ?? 0) > 0,
+        ).every((completed) => completed);
+  }
+
   bool _hasCompletedPlanetUnlockStages(int planetId) {
     final requirement = planetUnlockRequirement(planetId);
-    if (planetId != kMarsPlanetId) {
-      return getPlanetCompletedStages(planetId) >= requirement;
-    }
-
     return List<bool>.generate(
       requirement,
-      (index) => (stageStars['${kMarsPlanetId}_${index + 1}'] ?? 0) > 0,
+      (index) => (stageStars['${planetId}_${index + 1}'] ?? 0) > 0,
     ).every((completed) => completed);
   }
 
@@ -254,6 +343,7 @@ class GameState extends ChangeNotifier with WidgetsBindingObserver {
   PlanetConfig? nextPlanetAfter(int planetId) {
     final planetIndex = kPlanets.indexWhere((planet) => planet.id == planetId);
     if (planetIndex < 0 ||
+        planetId == kLastProgressionPlanetId ||
         planetIndex == kPlanets.length - 1 ||
         !isPlanetUnlocked(planetId) ||
         !_hasCompletedPlanetUnlockStages(planetId)) {
@@ -264,14 +354,22 @@ class GameState extends ChangeNotifier with WidgetsBindingObserver {
   }
 
   Future<bool> claimMarsLevel15MilestoneReward() async {
-    if ((stageStars['${kMarsPlanetId}_$kMarsPlanetUnlockRequirement'] ?? 0) <=
-            0 ||
-        claimedRewards.contains(kMarsLevel15MilestoneRewardId)) {
+    return claimPlanetMilestoneReward(kMarsPlanetId);
+  }
+
+  Future<bool> claimPlanetMilestoneReward(int planetId) async {
+    final rewardId = planetMilestoneRewardId(planetId);
+    final requirement = planetUnlockRequirement(planetId);
+    if (planetId < 1 ||
+        planetId > kLastProgressionPlanetId ||
+        (stageStars['${planetId}_$requirement'] ?? 0) <= 0 ||
+        !_hasCompletedPlanetUnlockStages(planetId) ||
+        claimedRewards.contains(rewardId)) {
       return false;
     }
 
-    claimedRewards.add(kMarsLevel15MilestoneRewardId);
-    coins += kMarsLevel15MilestoneRewardCoins;
+    claimedRewards.add(rewardId);
+    coins += kPlanetMilestoneRewardCoins;
     await _save();
     return true;
   }
@@ -368,6 +466,10 @@ class GameState extends ChangeNotifier with WidgetsBindingObserver {
   }
 
   Future<void> recordStageWin(int planetId, int stage, int starsEarned) async {
+    if (stage < 1) {
+      throw ArgumentError.value(stage, 'stage', 'Must be a positive level.');
+    }
+    if (starsEarned <= 0) return;
     final key = '${planetId}_$stage';
     final previous = stageStars[key] ?? 0;
     final isFirstClear = previous == 0;
@@ -520,6 +622,8 @@ class GameState extends ChangeNotifier with WidgetsBindingObserver {
 
     stageStars.clear();
     marsLevelConfigurations.clear();
+    levelConfigurations.clear();
+    analyticsEvents.clear();
     claimedAchievements.clear();
     unlockedAchievements.clear();
     claimedRewards.clear();

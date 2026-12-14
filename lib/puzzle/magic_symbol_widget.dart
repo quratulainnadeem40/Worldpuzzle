@@ -13,6 +13,25 @@ class MagicRune {
   const MagicRune(this.id, this.name, this.icon, this.color);
 }
 
+MagicRune magicRuneFor(String id) {
+  final rune = kMagicRunes[id];
+  if (rune != null) return rune;
+  final match = RegExp(r'^generated-(\d+)-(\d+)$').firstMatch(id);
+  if (match == null) {
+    throw ArgumentError.value(id, 'id', 'Unknown magic rune.');
+  }
+  final stage = int.parse(match.group(1)!);
+  final index = int.parse(match.group(2)!);
+  final template = kMagicRunes.values.elementAt(index % kMagicRunes.length);
+  final hue = (stage * 67 + index * 137) % 360;
+  return MagicRune(
+    id,
+    'Rune ${index + 1}',
+    template.icon,
+    HSVColor.fromAHSV(1, hue.toDouble(), .68, .96).toColor(),
+  );
+}
+
 @immutable
 class MagicSpellLevel {
   final String objective;
@@ -202,8 +221,9 @@ class _MagicSymbolsWidgetState extends State<MagicSymbolsWidget> {
   bool _spellActivated = false;
   bool _completionReported = false;
 
-  MagicSpellLevel get _level =>
-      kMagicSpellLevels[(widget.stage - 1).clamp(0, 7).toInt()];
+  MagicSpellLevel get _level => widget.stage <= kMagicSpellLevels.length
+      ? kMagicSpellLevels[widget.stage - 1]
+      : magicLevelForStage(widget.stage);
 
   int get _nextSlot => _placedRunes.indexWhere((rune) => rune == null);
 
@@ -242,7 +262,8 @@ class _MagicSymbolsWidgetState extends State<MagicSymbolsWidget> {
     if (_spellActivated || _completionReported) return;
     final slot = _level.recipe.indexWhere(
       (candidate) =>
-          candidate == runeId && _placedRunes[_level.recipe.indexOf(candidate)] == null,
+          candidate == runeId &&
+          _placedRunes[_level.recipe.indexOf(candidate)] == null,
     );
     if (slot < 0) {
       FeedbackService.error();
@@ -509,9 +530,9 @@ class _MagicSymbolsWidgetState extends State<MagicSymbolsWidget> {
       child: Row(
         mainAxisAlignment: MainAxisAlignment.center,
         children: List.generate(_level.recipe.length, (index) {
-          final target = kMagicRunes[_level.recipe[index]]!;
+          final target = magicRuneFor(_level.recipe[index]);
           final placedId = _placedRunes[index];
-          final placedRune = placedId == null ? null : kMagicRunes[placedId];
+          final placedRune = placedId == null ? null : magicRuneFor(placedId);
           final isNext = index == _nextSlot && !_spellActivated;
           final isHinted = index == _hintedSlot;
 
@@ -586,7 +607,7 @@ class _MagicSymbolsWidgetState extends State<MagicSymbolsWidget> {
       spacing: gap,
       runSpacing: gap,
       children: _level.choices.map((runeId) {
-        final rune = kMagicRunes[runeId]!;
+        final rune = magicRuneFor(runeId);
         final used = _placedRunes.contains(runeId);
         final hinted = _hintedSlot == _nextSlot &&
             _nextSlot >= 0 &&
@@ -718,4 +739,33 @@ class _MagicSymbolsWidgetState extends State<MagicSymbolsWidget> {
       ),
     );
   }
+}
+
+MagicSpellLevel magicLevelForStage(int stage) {
+  if (stage < 1) {
+    throw ArgumentError.value(stage, 'stage', 'Must be a positive level.');
+  }
+  if (stage <= kMagicSpellLevels.length) {
+    return kMagicSpellLevels[stage - 1];
+  }
+  final length =
+      (4 + (stage - kMagicSpellLevels.length - 1) ~/ 25).clamp(4, 12).toInt();
+  final recipe = List<String>.generate(
+    length,
+    (index) => 'generated-$stage-$index',
+  );
+  final choices = [
+    ...recipe,
+    for (var index = length; index < length + 3; index++)
+      'generated-$stage-$index',
+  ];
+  return MagicSpellLevel(
+    objective: 'Unlock the Cosmic Spell $stage',
+    description: 'Arrange the ${recipe.length} runes in the correct order.',
+    rewardLabel: 'Cosmic Spell $stage',
+    objectiveIcon: Icons.auto_awesome_rounded,
+    glowColor: magicRuneFor(recipe.first).color,
+    recipe: recipe,
+    choices: choices,
+  );
 }

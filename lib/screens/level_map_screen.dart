@@ -7,11 +7,16 @@ import 'package:world_puzzle/service/feedback_service.dart';
 import 'package:world_puzzle/service/storage_service.dart';
 import 'package:world_puzzle/widgets/arcade_button.dart';
 
-class LevelMapScreen extends StatelessWidget {
+class LevelMapScreen extends StatefulWidget {
   final PlanetConfig planet;
 
   const LevelMapScreen({super.key, required this.planet});
 
+  @override
+  State<LevelMapScreen> createState() => _LevelMapScreenState();
+}
+
+class _LevelMapScreenState extends State<LevelMapScreen> {
   // Opens the Eight Planets screen from any planet's level map.
   // Keeps the first route and removes intermediate navigation routes.
   void _openEightPlanets(BuildContext context) {
@@ -24,8 +29,18 @@ class LevelMapScreen extends StatelessWidget {
   }
 
   @override
+  void initState() {
+    super.initState();
+    GameState.instance.recordAnalyticsEvent(
+      event: 'planet_opened',
+      planetId: widget.planet.id,
+    );
+  }
+
+  @override
   Widget build(BuildContext context) {
     final navigator = Navigator.of(context);
+    final planet = widget.planet;
     final primaryColor = planet.gradientColors.first;
     final secondaryColor = planet.gradientColors.length > 1
         ? planet.gradientColors[1]
@@ -111,7 +126,9 @@ class LevelMapScreen extends StatelessWidget {
                                       mainAxisSpacing: cardSpacing,
                                       mainAxisExtent: cardHeight,
                                     ),
-                                    itemCount: planet.id == kMarsPlanetId
+                                    itemCount: planetSupportsUnlimitedLevels(
+                                      planet.id,
+                                    )
                                         ? null
                                         : stageCount,
                                     itemBuilder: (context, index) {

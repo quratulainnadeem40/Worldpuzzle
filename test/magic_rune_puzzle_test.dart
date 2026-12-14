@@ -25,6 +25,22 @@ void main() {
     expect(kMagicSpellLevels.last.choices, hasLength(12));
   });
 
+  test('generated spell levels remain distinct and valid past Level 100', () {
+    final levels = [9, 15, 30, 50, 100, 101]
+        .map((stage) => magicLevelForStage(stage))
+        .toList();
+    expect(levels.map((level) => level.recipe.join(',')).toSet(),
+        hasLength(levels.length));
+    for (final level in levels) {
+      expect(level.choices, containsAll(level.recipe));
+      expect(level.choices.toSet(), hasLength(level.choices.length));
+      for (final runeId in level.choices) {
+        expect(() => magicRuneFor(runeId), returnsNormally);
+      }
+    }
+    expect(levels.last.recipe.length, greaterThan(levels.first.recipe.length));
+  });
+
   testWidgets('wrong rune is gentle; correct runes activate the spell once',
       (tester) async {
     var solveCount = 0;

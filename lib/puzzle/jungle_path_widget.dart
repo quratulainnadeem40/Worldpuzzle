@@ -50,8 +50,7 @@ class _JunglePathWidgetState extends State<JunglePathWidget> {
   Timer? _invalidFeedbackTimer;
   bool _completed = false;
 
-  JunglePathLevel get _level => junglePathLevels[
-      (widget.stage - 1).clamp(0, junglePathLevels.length - 1).toInt()];
+  JunglePathLevel get _level => junglePathLevelForStage(widget.stage);
 
   @override
   void didUpdateWidget(covariant JunglePathWidget oldWidget) {
