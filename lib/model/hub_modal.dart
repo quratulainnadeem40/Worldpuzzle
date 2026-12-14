@@ -499,82 +499,84 @@ class DailyBonusModal extends StatelessWidget {
         return _ArcadeModalFrame(
           title: '7-Day Daily Bonus',
           icon: Icons.calendar_month_rounded,
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Wrap(
-                alignment: WrapAlignment.center,
-                spacing: 8,
-                runSpacing: 8,
-                children: List.generate(7, (i) {
-                  final day = i + 1;
-                  final claimed = day < currentDay || day == claimedDay;
-                  final active = day == currentDay && !claimedToday;
-                  return Container(
-                    padding: const EdgeInsets.all(8),
-                    decoration: BoxDecoration(
-                      color: claimed
-                          ? const Color(0xFF0B3B2B)
-                          : active
-                              ? AppColors.mysticPurple
-                              : Colors.black38,
-                      borderRadius: BorderRadius.circular(12),
-                      border: Border.all(
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Wrap(
+                  alignment: WrapAlignment.center,
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: List.generate(7, (i) {
+                    final day = i + 1;
+                    final claimed = day < currentDay || day == claimedDay;
+                    final active = day == currentDay && !claimedToday;
+                    return Container(
+                      padding: const EdgeInsets.all(8),
+                      decoration: BoxDecoration(
                         color: claimed
-                            ? AppColors.success
+                            ? const Color(0xFF0B3B2B)
                             : active
-                                ? AppColors.royalGold
-                                : Colors.white24,
-                        width: 2,
-                      ),
-                    ),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text('Day $day',
-                            style: const TextStyle(
-                                fontSize: 10, fontWeight: FontWeight.w800)),
-                        Stack(
-                          alignment: Alignment.center,
-                          children: [
-                            const Icon(Icons.monetization_on,
-                                color: AppColors.royalGold, size: 18),
-                            if (claimed)
-                              Container(
-                                padding: const EdgeInsets.all(1),
-                                decoration: const BoxDecoration(
-                                  color: Color(0xFF08C94E),
-                                  shape: BoxShape.circle,
-                                ),
-                                child: const Icon(
-                                  Icons.check_rounded,
-                                  color: Colors.white,
-                                  size: 10,
-                                ),
-                              ),
-                          ],
+                                ? AppColors.mysticPurple
+                                : Colors.black38,
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(
+                          color: claimed
+                              ? AppColors.success
+                              : active
+                                  ? AppColors.royalGold
+                                  : Colors.white24,
+                          width: 2,
                         ),
-                        Text('${day * 200}',
-                            style: const TextStyle(fontSize: 10)),
-                      ],
-                    ),
-                  );
-                }),
-              ),
-              const SizedBox(height: 18),
-              ArcadeButton(
-                gradient: state.dailyClaimedToday
-                    ? const [Colors.grey, Colors.blueGrey]
-                    : const [AppColors.playGreenTop, AppColors.playGreenBot],
-                onTap: () => state.claimDailyBonus(),
-                child: Text(
-                  claimedToday
-                      ? 'Come Back Tomorrow ✓'
-                      : 'Claim Day $currentDay Bonus!',
-                  style: const TextStyle(fontWeight: FontWeight.w900),
+                      ),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text('Day $day',
+                              style: const TextStyle(
+                                  fontSize: 10, fontWeight: FontWeight.w800)),
+                          Stack(
+                            alignment: Alignment.center,
+                            children: [
+                              const Icon(Icons.monetization_on,
+                                  color: AppColors.royalGold, size: 18),
+                              if (claimed)
+                                Container(
+                                  padding: const EdgeInsets.all(1),
+                                  decoration: const BoxDecoration(
+                                    color: Color(0xFF08C94E),
+                                    shape: BoxShape.circle,
+                                  ),
+                                  child: const Icon(
+                                    Icons.check_rounded,
+                                    color: Colors.white,
+                                    size: 10,
+                                  ),
+                                ),
+                            ],
+                          ),
+                          Text('${day * 200}',
+                              style: const TextStyle(fontSize: 10)),
+                        ],
+                      ),
+                    );
+                  }),
                 ),
-              ),
-            ],
+                const SizedBox(height: 18),
+                ArcadeButton(
+                  gradient: state.dailyClaimedToday
+                      ? const [Colors.grey, Colors.blueGrey]
+                      : const [AppColors.playGreenTop, AppColors.playGreenBot],
+                  onTap: () => state.claimDailyBonus(),
+                  child: Text(
+                    claimedToday
+                        ? 'Come Back Tomorrow ✓'
+                        : 'Claim Day $currentDay Bonus!',
+                    style: const TextStyle(fontWeight: FontWeight.w900),
+                  ),
+                ),
+              ],
+            ),
           ),
         );
       },

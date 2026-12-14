@@ -270,6 +270,8 @@ void main() {
     expect(find.text('Day 7'), findsOneWidget);
     expect(tester.takeException(), isNull);
 
+    await tester.ensureVisible(find.text('Claim Day 1 Bonus!'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Claim Day 1 Bonus!'));
     await tester.pumpAndSettle();
     expect(state.dailyStreakDay, 2);
