@@ -122,7 +122,7 @@ void main() {
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
 
-    for (final stage in [15, 16, 30, 50, 100]) {
+    for (final stage in [15, 16, 20, 30, 50, 100, 101]) {
       final pieceCount = stage;
       await tester.pumpWidget(
         MaterialApp(
@@ -151,10 +151,18 @@ void main() {
         find.byKey(const ValueKey('mars-piece-tray-scroll')),
         findsOneWidget,
       );
-      expect(find.byKey(const ValueKey('mars-slot-0')), findsOneWidget);
       final board = find.byKey(ValueKey('mars-board-mars-level-$stage'));
       final boardScroll =
           find.descendant(of: board, matching: find.byType(Scrollable)).first;
+      final configuration = jsonDecode(
+        marsLevelConfigurationJson(stage),
+      ) as Map<String, dynamic>;
+      final firstVisiblePiece =
+          (configuration['targetOrder'] as List<dynamic>).first as int;
+      expect(
+        find.byKey(ValueKey('mars-slot-$firstVisiblePiece')),
+        findsOneWidget,
+      );
       await tester.scrollUntilVisible(
         find.byKey(ValueKey('mars-slot-${pieceCount - 1}')),
         100,
@@ -169,8 +177,7 @@ void main() {
     }
   });
 
-  test('generated Mars levels have unique stable, solvable configurations',
-      () {
+  test('generated Mars levels have unique stable, solvable configurations', () {
     final configurations = List.generate(
       92,
       (index) => marsLevelConfigurationJson(index + 9),
@@ -187,9 +194,10 @@ void main() {
           (configuration['targetOrder'] as List<dynamic>).cast<int>();
       expect(pieces, hasLength(stage));
       expect(targetOrder.toSet(), hasLength(stage));
-      expect(targetOrder.toSet(), Set<int>.from(List.generate(stage, (i) => i)));
-      expect(marsLevelConfigurationJson(stage),
-          marsLevelConfigurationJson(stage));
+      expect(
+          targetOrder.toSet(), Set<int>.from(List.generate(stage, (i) => i)));
+      expect(
+          marsLevelConfigurationJson(stage), marsLevelConfigurationJson(stage));
     }
 
     expect(marsDifficultyForStage(16), 'ADVANCED');

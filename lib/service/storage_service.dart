@@ -149,7 +149,8 @@ class GameState extends ChangeNotifier with WidgetsBindingObserver {
 
   bool get isInitialized => _initialized;
 
-  Future<void> saveMarsLevelConfiguration(int stage, String configuration) async {
+  Future<void> saveMarsLevelConfiguration(
+      int stage, String configuration) async {
     if (stage < 1) {
       throw ArgumentError.value(stage, 'stage', 'Must be a positive level.');
     }

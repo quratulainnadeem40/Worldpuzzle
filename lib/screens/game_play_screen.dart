@@ -617,6 +617,26 @@ class _GameplayScreenState extends State<GameplayScreen> {
                         ),
                       ),
                       SizedBox(height: compact ? 12 : 16),
+                      if (widget.planet.mechanic ==
+                          PuzzleMechanic.junglePath) ...[
+                        ArcadeButton(
+                          gradient: const [
+                            Color(0xFF658B46),
+                            Color(0xFF355C38),
+                          ],
+                          borderColor: const Color(0xFFB7EB62),
+                          onTap: _editJungleConnections,
+                          child: const Text(
+                            'EDIT CONNECTIONS',
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              fontWeight: FontWeight.w900,
+                              fontSize: 13,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                      ],
                       if (marsMilestonePlanet != null) ...[
                         ArcadeButton(
                           gradient: const [
@@ -731,7 +751,7 @@ class _GameplayScreenState extends State<GameplayScreen> {
                   ),
                   const SizedBox(width: 7),
                   Text(
-                    '+${(kMarsLevel15MilestoneRewardCoins * progress).round()} COINS',
+                    '+${_formatCoins((kMarsLevel15MilestoneRewardCoins * progress).round())} COINS',
                     style: const TextStyle(
                       color: Color(0xFFFFD978),
                       fontSize: 17,
@@ -765,6 +785,13 @@ class _GameplayScreenState extends State<GameplayScreen> {
         ],
       ),
     );
+  }
+
+  String _formatCoins(int amount) {
+    return amount.toString().replaceAllMapped(
+          RegExp(r'\B(?=(\d{3})+(?!\d))'),
+          (_) => ',',
+        );
   }
 
   void _openUnlockedPlanet(PlanetConfig planet) {

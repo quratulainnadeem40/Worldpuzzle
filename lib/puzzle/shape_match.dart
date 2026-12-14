@@ -733,11 +733,11 @@ _MarsLevel _marsLevelForStage(
   _stableShuffle(kindOrder, stage * 7919 + 17);
   final pieces = List<_PuzzlePiece>.generate(pieceCount, (index) {
     final kind = kindOrder[index % kindOrder.length];
-    final hue = stage <= 50
-        ? (stage * 47 + index * 137.5) % 360
-        : (20 + (stage * .1) + (index % 9) * 3) % 360;
-    final saturation = stage <= 50 ? .72 : .7 + ((index ~/ 9) % 3) * .07;
-    final brightness = stage <= 50 ? .96 : .84 + ((index ~/ 27) % 2) * .12;
+    final colorSeed =
+        (stage * 0x9E3779B9 + index * 0x85EBCA6B) & 0xFFFFFFFF;
+    final hue = (colorSeed % 360).toDouble();
+    final saturation = .58 + ((colorSeed >> 9) & 0xFF) / 255 * .35;
+    final brightness = .68 + ((colorSeed >> 17) & 0xFF) / 255 * .3;
     final color = HSVColor.fromAHSV(1, hue, saturation, brightness).toColor();
     return _PuzzlePiece('${kind.name.toUpperCase()} ${index + 1}', kind, color);
   });
@@ -756,6 +756,9 @@ _MarsLevel _marsLevelForStage(
     'ADVANCED' => 'ADVANCED SHAPE ARRAY',
     'EXPERT' => 'COSMIC MATCHING GRID',
     'MASTER' => 'MARS MASTER GRID',
+    'GRANDMASTER' => 'GRANDMASTER SHAPE GAUNTLET',
+    'COSMIC' => 'COSMIC SHAPE GAUNTLET',
+    'INFINITE' => 'INFINITE SHAPE FRONTIER',
     _ => 'LEGENDARY SHAPE TRIAL',
   };
   final instruction = switch (difficulty) {

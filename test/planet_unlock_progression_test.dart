@@ -150,6 +150,77 @@ void main() {
     expect(state.marsLevelConfigurations[100], configuration);
   });
 
+  testWidgets('Mars Level 15 grants milestone, unlocks a planet, and continues',
+      (tester) async {
+    tester.view.physicalSize = const Size(900, 1200);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    SharedPreferences.setMockInitialValues({
+      'stageStars': jsonEncode({
+        for (var stage = 1; stage <= 15; stage++) '1_$stage': 3,
+        for (var stage = 1; stage <= 14; stage++) '2_$stage': 3,
+      }),
+    });
+    final state = GameState.instance;
+    await state.init();
+    final coinsBeforeLevel15 = state.coins;
+    final oldSoundEnabled = FeedbackService.soundEnabled;
+    final oldVibrationEnabled = FeedbackService.vibrationEnabled;
+    addTearDown(() {
+      FeedbackService.soundEnabled = oldSoundEnabled;
+      FeedbackService.vibrationEnabled = oldVibrationEnabled;
+    });
+    FeedbackService.soundEnabled = false;
+    FeedbackService.vibrationEnabled = false;
+
+    int? openedPlanetId;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: GameplayScreen(
+          planet: kPlanets[1],
+          stage: 15,
+          onNextPlanet: (planet) => openedPlanetId = planet.id,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    for (var piece = 0; piece < 15; piece++) {
+      final source = find.byKey(ValueKey('mars-piece-$piece'));
+      final target = find.byKey(ValueKey('mars-slot-$piece'));
+      await tester.ensureVisible(source);
+      await tester.ensureVisible(target);
+      final sourceCenter = tester.getCenter(source);
+      final targetCenter = tester.getCenter(target);
+      await tester.dragFrom(sourceCenter, targetCenter - sourceCenter);
+      await tester.pumpAndSettle();
+    }
+
+    expect(state.stageStars['2_15'], 3);
+    expect(state.isPlanetUnlocked(3), isTrue);
+    expect(state.coins,
+        coinsBeforeLevel15 + 120 + kMarsLevel15MilestoneRewardCoins);
+    expect(state.claimedRewards, contains(kMarsLevel15MilestoneRewardId));
+    expect(state.marsLevelConfigurations, contains(15));
+    expect(find.text('CONGRATULATIONS!'), findsOneWidget);
+    expect(find.textContaining('1,500 COINS'), findsOneWidget);
+    expect(find.text('OPEN ICE PLANET  ▶'), findsOneWidget);
+    expect(find.text('CONTINUE MARS  ▶'), findsOneWidget);
+
+    await tester.tap(find.text('OPEN ICE PLANET  ▶'));
+    await tester.pump();
+    expect(openedPlanetId, 3);
+
+    final awardedCoins = state.coins;
+    await state.init();
+    expect(state.isPlanetUnlocked(3), isTrue);
+    expect(state.coins, awardedCoins);
+    expect(await state.claimMarsLevel15MilestoneReward(), isFalse);
+    expect(state.coins, awardedCoins);
+  });
+
   testWidgets('locked planets cannot be entered from maps or gameplay routes',
       (tester) async {
     tester.view.physicalSize = const Size(900, 1200);
@@ -310,7 +381,6 @@ void main() {
 
     expect(find.byType(GameplayScreen), findsOneWidget);
     expect(find.textContaining('Level 100'), findsOneWidget);
-    expect(find.textContaining('Level 100'), findsOneWidget);
     expect(
       find.byKey(const ValueKey('mars-board-mars-level-100')),
       findsOneWidget,
@@ -336,6 +406,21 @@ void main() {
     );
     expect(find.text('LEVEL 101'), findsOneWidget);
     expect(find.text('LOCKED'), findsWidgets);
+
+    await GameState.instance.recordStageWin(2, 100, 3);
+    expect(GameState.instance.isStageUnlocked(2, 101), isTrue);
+    await tester.pumpAndSettle();
+    final level101 = find.ancestor(
+      of: find.text('LEVEL 101'),
+      matching: find.byType(ArcadeButton),
+    );
+    await tester.tap(level101);
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Level 101'), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey('mars-board-mars-level-101')),
+      findsOneWidget,
+    );
   });
 
   testWidgets(
