@@ -551,6 +551,9 @@ class _DailyBonusModalState extends State<DailyBonusModal> {
         final currentDay = state.dailyStreakDay.clamp(1, 7);
         final todayCoins = currentDay * 200;
         final claimedToday = state.dailyClaimedToday;
+        final claimedDay = claimedToday
+            ? (currentDay == 7 ? 7 : (currentDay - 1).clamp(1, 7))
+            : null;
 
         return Dialog(
           backgroundColor: Colors.transparent,
@@ -672,8 +675,8 @@ class _DailyBonusModalState extends State<DailyBonusModal> {
                               itemBuilder: (context, index) {
                                 final day = index + 1;
                                 final coins = day * 200;
-                                final isClaimed = day < currentDay ||
-                                    (day == currentDay && claimedToday);
+                                final isClaimed =
+                                    day < currentDay || day == claimedDay;
                                 final isCurrent =
                                     day == currentDay && !claimedToday;
                                 final isMegaDay = day == 7;

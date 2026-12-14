@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:world_puzzle/model/hub_modal.dart' as hub;
 import 'package:world_puzzle/screens/rewards_and_more_screen.dart';
 import 'package:world_puzzle/service/storage_service.dart';
 
@@ -235,5 +236,46 @@ void main() {
     expect(state.gems, startingGems + 15);
     expect(state.dailyStreakDay, 2);
     expect(state.dailyBonusNotificationCount, 0);
+  });
+
+  testWidgets('hub daily bonus cards wrap and show only the claimed day',
+      (tester) async {
+    tester.view.physicalSize = const Size(320, 480);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    SharedPreferences.setMockInitialValues({});
+    final state = GameState.instance;
+    await state.init();
+    await state.resetAllProgress();
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Builder(
+          builder: (context) => Scaffold(
+            body: Center(
+              child: TextButton(
+                onPressed: () =>
+                    hub.showHubModal(context, const hub.DailyBonusModal()),
+                child: const Text('Open daily bonus'),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('Open daily bonus'));
+    await tester.pumpAndSettle();
+    expect(find.text('Day 7'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+
+    await tester.tap(find.text('Claim Day 1 Bonus!'));
+    await tester.pumpAndSettle();
+    expect(state.dailyStreakDay, 2);
+    expect(state.dailyBonusNotificationCount, 0);
+    expect(find.text('Come Back Tomorrow ✓'), findsOneWidget);
+    expect(find.byIcon(Icons.check_rounded), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 }

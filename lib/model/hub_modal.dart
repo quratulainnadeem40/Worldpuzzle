@@ -491,34 +491,69 @@ class DailyBonusModal extends StatelessWidget {
       animation: GameState.instance,
       builder: (_, __) {
         final state = GameState.instance;
+        final currentDay = state.dailyStreakDay.clamp(1, 7);
+        final claimedToday = state.dailyClaimedToday;
+        final claimedDay = claimedToday
+            ? (currentDay == 7 ? 7 : (currentDay - 1).clamp(1, 7))
+            : null;
         return _ArcadeModalFrame(
           title: '7-Day Daily Bonus',
           icon: Icons.calendar_month_rounded,
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+              Wrap(
+                alignment: WrapAlignment.center,
+                spacing: 8,
+                runSpacing: 8,
                 children: List.generate(7, (i) {
                   final day = i + 1;
-                  final active = day == state.dailyStreakDay;
+                  final claimed = day < currentDay || day == claimedDay;
+                  final active = day == currentDay && !claimedToday;
                   return Container(
                     padding: const EdgeInsets.all(8),
                     decoration: BoxDecoration(
-                      color: active ? AppColors.mysticPurple : Colors.black38,
+                      color: claimed
+                          ? const Color(0xFF0B3B2B)
+                          : active
+                              ? AppColors.mysticPurple
+                              : Colors.black38,
                       borderRadius: BorderRadius.circular(12),
                       border: Border.all(
-                        color: active ? AppColors.royalGold : Colors.white24,
+                        color: claimed
+                            ? AppColors.success
+                            : active
+                                ? AppColors.royalGold
+                                : Colors.white24,
                         width: 2,
                       ),
                     ),
                     child: Column(
+                      mainAxisSize: MainAxisSize.min,
                       children: [
                         Text('Day $day',
                             style: const TextStyle(
                                 fontSize: 10, fontWeight: FontWeight.w800)),
-                        const Icon(Icons.monetization_on,
-                            color: AppColors.royalGold, size: 18),
+                        Stack(
+                          alignment: Alignment.center,
+                          children: [
+                            const Icon(Icons.monetization_on,
+                                color: AppColors.royalGold, size: 18),
+                            if (claimed)
+                              Container(
+                                padding: const EdgeInsets.all(1),
+                                decoration: const BoxDecoration(
+                                  color: Color(0xFF08C94E),
+                                  shape: BoxShape.circle,
+                                ),
+                                child: const Icon(
+                                  Icons.check_rounded,
+                                  color: Colors.white,
+                                  size: 10,
+                                ),
+                              ),
+                          ],
+                        ),
                         Text('${day * 200}',
                             style: const TextStyle(fontSize: 10)),
                       ],
@@ -533,9 +568,9 @@ class DailyBonusModal extends StatelessWidget {
                     : const [AppColors.playGreenTop, AppColors.playGreenBot],
                 onTap: () => state.claimDailyBonus(),
                 child: Text(
-                  state.dailyClaimedToday
+                  claimedToday
                       ? 'Come Back Tomorrow ✓'
-                      : 'Claim Day ${state.dailyStreakDay} Bonus!',
+                      : 'Claim Day $currentDay Bonus!',
                   style: const TextStyle(fontWeight: FontWeight.w900),
                 ),
               ),
