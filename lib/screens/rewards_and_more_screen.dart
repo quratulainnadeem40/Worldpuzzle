@@ -271,7 +271,7 @@ class RewardsAndMoreScreen extends StatelessWidget {
                                             builder: (context, cardSize) {
                                               final iconSize =
                                                   (cardSize.maxHeight * 0.27)
-                                                      .clamp(32.0, 56.0);
+                                                      .clamp(26.0, 56.0);
 
                                               return Column(
                                                 mainAxisAlignment:
@@ -334,7 +334,7 @@ class RewardsAndMoreScreen extends StatelessWidget {
                                                     ),
                                                   ),
 
-                                                  const SizedBox(height: 8),
+                                                  const SizedBox(height: 5),
 
                                                   // CARD TITLE
                                                   Text(
@@ -342,7 +342,7 @@ class RewardsAndMoreScreen extends StatelessWidget {
                                                     maxLines: 2,
                                                     textAlign: TextAlign.center,
                                                     style: const TextStyle(
-                                                      fontSize: 13,
+                                                      fontSize: 12.5,
                                                       fontWeight:
                                                           FontWeight.w900,
                                                       color: Colors.white,
@@ -350,7 +350,7 @@ class RewardsAndMoreScreen extends StatelessWidget {
                                                     ),
                                                   ),
 
-                                                  const SizedBox(height: 3),
+                                                  const SizedBox(height: 2),
 
                                                   // CARD SUBTITLE
                                                   Text(
@@ -358,7 +358,7 @@ class RewardsAndMoreScreen extends StatelessWidget {
                                                     maxLines: 2,
                                                     textAlign: TextAlign.center,
                                                     style: const TextStyle(
-                                                      fontSize: 10,
+                                                      fontSize: 9.5,
                                                       fontWeight:
                                                           FontWeight.w500,
                                                       color: Color(0xFFD5F2FF),

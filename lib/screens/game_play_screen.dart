@@ -39,6 +39,7 @@ class _GameplayScreenState extends State<GameplayScreen> {
   bool _showCompletionOverlay = false;
   bool _completionProcessed = false;
   bool _hintRequestInFlight = false;
+  bool _milestoneClaimInFlight = false;
   bool _crystalHintPending = false;
   bool _jungleEditing = false;
   bool _isNavigating = false;
@@ -112,11 +113,6 @@ class _GameplayScreenState extends State<GameplayScreen> {
     final wasNextPlanetUnlocked = widget.planet.id < kLastProgressionPlanetId &&
         state.isPlanetUnlocked(widget.planet.id + 1);
     await state.recordStageWin(widget.planet.id, widget.stage, 3);
-    final receivedMilestoneReward =
-        widget.planet.id < kLastProgressionPlanetId &&
-                widget.stage == kPlanetUnlockStageRequirement
-            ? await state.claimPlanetMilestoneReward(widget.planet.id)
-            : false;
     final completionDuration = _levelStopwatch.elapsedMilliseconds;
     unawaited(
       state.recordAnalyticsEvent(
@@ -129,22 +125,11 @@ class _GameplayScreenState extends State<GameplayScreen> {
           'attempts': _attempts,
           'hintsUsed': _hintUses,
           'stars': 3,
-          'coinsRewarded': (isFirstClear ? 120 : 0) +
-              (receivedMilestoneReward ? kPlanetMilestoneRewardCoins : 0),
+          'coinsRewarded': isFirstClear ? 120 : 0,
           'gemsRewarded': isFirstClear ? 10 : 0,
         },
       ),
     );
-    if (receivedMilestoneReward) {
-      unawaited(
-        state.recordAnalyticsEvent(
-          event: 'milestone_reward_claimed',
-          planetId: widget.planet.id,
-          stage: widget.stage,
-          details: {'coins': kPlanetMilestoneRewardCoins},
-        ),
-      );
-    }
     if (!wasNextPlanetUnlocked &&
         widget.planet.id < kLastProgressionPlanetId &&
         state.isPlanetUnlocked(widget.planet.id + 1)) {
@@ -159,10 +144,9 @@ class _GameplayScreenState extends State<GameplayScreen> {
     if (!mounted) return;
 
     setState(() {
-      _rewardCoins = (isFirstClear ? 120 : 0) +
-          (receivedMilestoneReward ? kPlanetMilestoneRewardCoins : 0);
+      _rewardCoins = isFirstClear ? 120 : 0;
       _rewardGems = isFirstClear ? 10 : 0;
-      _milestoneRewardGranted = receivedMilestoneReward;
+      _milestoneRewardGranted = false;
       _solved = true;
       _showCompletionOverlay = !revealEarthPicture;
     });
@@ -172,6 +156,41 @@ class _GameplayScreenState extends State<GameplayScreen> {
       await Future<void>.delayed(const Duration(milliseconds: 1500));
       if (!mounted) return;
       setState(() => _showCompletionOverlay = true);
+    }
+  }
+
+  Future<void> _collectMilestoneReward() async {
+    if (_milestoneClaimInFlight || _milestoneRewardGranted) return;
+    setState(() => _milestoneClaimInFlight = true);
+    try {
+      final claimed = await GameState.instance.claimPlanetMilestoneReward(
+        widget.planet.id,
+      );
+      if (!mounted) return;
+      if (!claimed) {
+        setState(() {});
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('This milestone reward was already collected.'),
+          ),
+        );
+        return;
+      }
+      setState(() {
+        _milestoneRewardGranted = true;
+        _rewardCoins += kPlanetMilestoneRewardCoins;
+      });
+      unawaited(
+        GameState.instance.recordAnalyticsEvent(
+          event: 'milestone_reward_claimed',
+          planetId: widget.planet.id,
+          stage: widget.stage,
+          details: {'coins': kPlanetMilestoneRewardCoins},
+        ),
+      );
+      await FeedbackService.success();
+    } finally {
+      if (mounted) setState(() => _milestoneClaimInFlight = false);
     }
   }
 
@@ -680,9 +699,9 @@ class _GameplayScreenState extends State<GameplayScreen> {
                       const SizedBox(height: 7),
                       Text(
                         unlockedPlanet != null
-                            ? '${unlockedPlanet.name} is unlocked! ${widget.planet.name} challenges continue.'
+                            ? '${unlockedPlanet.name} is unlocked! Collect your reward and continue ${widget.planet.name}.'
                             : isMilestone
-                                ? '${widget.planet.name} milestone reward collected. Keep exploring!'
+                                ? 'Milestone reached! Collect your reward and keep exploring.'
                                 : canAdvancePlanet
                                     ? 'Amazing work! ${unlockedPlanet.name} is now unlocked.'
                                     : isFinalLevel
@@ -874,7 +893,8 @@ class _GameplayScreenState extends State<GameplayScreen> {
                 ],
               ),
             )
-          else
+          else if (GameState.instance.claimedRewards
+              .contains(planetMilestoneRewardId(widget.planet.id)))
             const Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
@@ -894,6 +914,40 @@ class _GameplayScreenState extends State<GameplayScreen> {
                   ),
                 ),
               ],
+            )
+          else
+            ArcadeButton(
+              gradient: const [
+                Color(0xFFFFD978),
+                Color(0xFFCE8A14),
+              ],
+              borderColor: Colors.white,
+              onTap: _collectMilestoneReward,
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(
+                      Icons.card_giftcard_rounded,
+                      color: Color(0xFF4A2B05),
+                      size: 20,
+                    ),
+                    const SizedBox(width: 6),
+                    Text(
+                      _milestoneClaimInFlight
+                          ? 'COLLECTING...'
+                          : 'COLLECT REWARD • 1,500 COINS',
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(
+                        color: Color(0xFF4A2B05),
+                        fontSize: 12,
+                        fontWeight: FontWeight.w900,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
             ),
         ],
       ),

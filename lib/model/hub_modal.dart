@@ -605,8 +605,8 @@ class _RateUsModalState extends State<RateUsModal> {
         children: [
           const Text('Enjoying the 8 Planets Adventure?'),
           const SizedBox(height: 12),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.center,
+          Wrap(
+            alignment: WrapAlignment.center,
             children: List.generate(5, (i) {
               return IconButton(
                 onPressed: () {

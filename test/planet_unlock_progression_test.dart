@@ -197,8 +197,7 @@ void main() {
       (completionEvent['details'] as Map)['hintsUsed'],
       1,
     );
-    final summary =
-        state.gameplayAnalyticsSummary(planetId: 4, stage: 100);
+    final summary = state.gameplayAnalyticsSummary(planetId: 4, stage: 100);
     expect(summary['levelsStarted'], 1);
     expect(summary['levelsCompleted'], 1);
     expect(summary['completionRate'], 1.0);
@@ -259,14 +258,22 @@ void main() {
 
     expect(state.stageStars['2_15'], 3);
     expect(state.isPlanetUnlocked(3), isTrue);
-    expect(state.coins,
-        coinsBeforeLevel15 + 120 + kMarsLevel15MilestoneRewardCoins);
-    expect(state.claimedRewards, contains(kMarsLevel15MilestoneRewardId));
+    expect(state.coins, coinsBeforeLevel15 + 120);
+    expect(
+        state.claimedRewards, isNot(contains(kMarsLevel15MilestoneRewardId)));
     expect(state.marsLevelConfigurations, contains(15));
     expect(find.text('CONGRATULATIONS!'), findsOneWidget);
     expect(find.textContaining('1,500 COINS'), findsOneWidget);
     expect(find.text('OPEN ICE PLANET  ▶'), findsOneWidget);
     expect(find.text('CONTINUE MARS  ▶'), findsOneWidget);
+
+    await tester.tap(find.textContaining('COLLECT REWARD'));
+    await tester.pumpAndSettle();
+    expect(
+      state.coins,
+      coinsBeforeLevel15 + 120 + kMarsLevel15MilestoneRewardCoins,
+    );
+    expect(state.claimedRewards, contains(kMarsLevel15MilestoneRewardId));
 
     await tester.tap(find.text('OPEN ICE PLANET  ▶'));
     await tester.pump();

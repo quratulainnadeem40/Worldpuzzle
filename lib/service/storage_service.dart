@@ -267,9 +267,8 @@ class GameState extends ChangeNotifier with WidgetsBindingObserver {
       return (planetId == null || event['planetId'] == planetId) &&
           (stage == null || event['stage'] == stage);
     }).toList();
-    final completed = events
-        .where((event) => event['event'] == 'level_completed')
-        .toList();
+    final completed =
+        events.where((event) => event['event'] == 'level_completed').toList();
     final durations = completed
         .map((event) => event['durationMilliseconds'])
         .whereType<int>()
@@ -295,8 +294,7 @@ class GameState extends ChangeNotifier with WidgetsBindingObserver {
       'levelsStarted': startedCount,
       'attempts': startedCount,
       'levelsCompleted': completedCount,
-      'completionRate':
-          startedCount == 0 ? 0.0 : completedCount / startedCount,
+      'completionRate': startedCount == 0 ? 0.0 : completedCount / startedCount,
       'averageCompletionMilliseconds': durations.isEmpty
           ? 0
           : durations.reduce((first, second) => first + second) /
