@@ -27,12 +27,19 @@ void main() {
 
       for (final planet in kPlanets) {
         await tester.pumpWidget(
-          MaterialApp(home: LevelMapScreen(planet: planet)),
+          MaterialApp(
+            key: ValueKey('${planet.id}-${size.width}-${size.height}'),
+            home: LevelMapScreen(planet: planet),
+          ),
         );
         await tester.pumpAndSettle();
 
         expect(find.text('${planet.id}. ${planet.name}'), findsOneWidget);
-        expect(find.text('LEVEL 1'), findsOneWidget);
+        expect(
+          find.text('LEVEL 1'),
+          findsOneWidget,
+          reason: 'Missing first card for planet ${planet.id} at $size',
+        );
         expect(find.text('LOCKED'), findsWidgets);
         expect(tester.takeException(), isNull);
 

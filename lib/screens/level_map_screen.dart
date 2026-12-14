@@ -99,6 +99,7 @@ class LevelMapScreen extends StatelessWidget {
                                       : availableCardHeight;
 
                                   return GridView.builder(
+                                    key: PageStorageKey<int>(planet.id),
                                     physics: const BouncingScrollPhysics(),
                                     padding: const EdgeInsets.symmetric(
                                       vertical: verticalGridPadding,
@@ -110,7 +111,9 @@ class LevelMapScreen extends StatelessWidget {
                                       mainAxisSpacing: cardSpacing,
                                       mainAxisExtent: cardHeight,
                                     ),
-                                    itemCount: stageCount,
+                                    itemCount: planet.id == kMarsPlanetId
+                                        ? null
+                                        : stageCount,
                                     itemBuilder: (context, index) {
                                       final stage = index + 1;
                                       final stars = state.stageStars[

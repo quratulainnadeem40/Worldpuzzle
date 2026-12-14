@@ -12,12 +12,19 @@ enum PuzzleMechanic {
 }
 
 const int kEarthPlanetId = 1;
+const int kMarsPlanetId = 2;
 const int kEarthPlanetUnlockRequirement = 15;
+const int kMarsPlanetUnlockRequirement = 15;
 const int kDefaultPlanetLevelCount = 8;
 
-int planetUnlockRequirement(int planetId) => planetId == kEarthPlanetId
-    ? kEarthPlanetUnlockRequirement
-    : kDefaultPlanetLevelCount;
+bool planetSupportsUnlimitedLevels(int planetId) =>
+    planetId == kEarthPlanetId || planetId == kMarsPlanetId;
+
+int planetUnlockRequirement(int planetId) {
+  if (planetId == kEarthPlanetId) return kEarthPlanetUnlockRequirement;
+  if (planetId == kMarsPlanetId) return kMarsPlanetUnlockRequirement;
+  return kDefaultPlanetLevelCount;
+}
 
 class PlanetConfig {
   final int id;

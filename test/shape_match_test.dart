@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:world_puzzle/puzzle/shape_match.dart';
@@ -30,7 +32,11 @@ void main() {
         ),
       );
 
-      expect(find.text('0/$pieceCount'), findsOneWidget);
+      expect(
+        find.text('0/$pieceCount'),
+        findsOneWidget,
+        reason: 'Missing progress count at Mars level $stage',
+      );
       for (var piece = 0; piece < pieceCount; piece++) {
         final source = tester.getCenter(
           find.byKey(ValueKey('mars-piece-$piece')),
@@ -77,6 +83,7 @@ void main() {
       find.byKey(const ValueKey('mars-board-piece-0')),
       findsOneWidget,
     );
+    expect(find.textContaining('WRONG POSITION'), findsOneWidget);
     expect(find.byIcon(Icons.error_rounded), findsNWidgets(2));
 
     final misplacedPiece =
@@ -107,5 +114,87 @@ void main() {
     expect(find.byIcon(Icons.lightbulb_rounded), findsWidgets);
     expect(find.text('0/6'), findsOneWidget);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Mars levels remain playable through Level 100', (tester) async {
+    tester.view.physicalSize = const Size(420, 820);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    for (final stage in [15, 16, 30, 50, 100]) {
+      final pieceCount = stage;
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: SizedBox(
+              width: 400,
+              height: 780,
+              child: ShapeMatchWidget(
+                key: ValueKey('generated-mars-$stage'),
+                stage: stage,
+                hintTrigger: 0,
+                onSolved: () {},
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(
+        find.byKey(ValueKey('mars-board-mars-level-$stage')),
+        findsOneWidget,
+      );
+      expect(find.text('0/$pieceCount'), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey('mars-piece-tray-scroll')),
+        findsOneWidget,
+      );
+      expect(find.byKey(const ValueKey('mars-slot-0')), findsOneWidget);
+      final board = find.byKey(ValueKey('mars-board-mars-level-$stage'));
+      final boardScroll =
+          find.descendant(of: board, matching: find.byType(Scrollable)).first;
+      await tester.scrollUntilVisible(
+        find.byKey(ValueKey('mars-slot-${pieceCount - 1}')),
+        100,
+        scrollable: boardScroll,
+        maxScrolls: 30,
+      );
+      expect(
+        find.byKey(ValueKey('mars-slot-${pieceCount - 1}')),
+        findsOneWidget,
+      );
+      expect(tester.takeException(), isNull);
+    }
+  });
+
+  test('generated Mars levels have unique stable, solvable configurations',
+      () {
+    final configurations = List.generate(
+      92,
+      (index) => marsLevelConfigurationJson(index + 9),
+    );
+    expect(configurations.toSet(), hasLength(configurations.length));
+
+    for (var stage = 9; stage <= 100; stage++) {
+      final configuration = jsonDecode(
+        marsLevelConfigurationJson(stage),
+      ) as Map<String, dynamic>;
+      expect(configuration['levelId'], 'mars-level-$stage');
+      final pieces = configuration['pieces'] as List<dynamic>;
+      final targetOrder =
+          (configuration['targetOrder'] as List<dynamic>).cast<int>();
+      expect(pieces, hasLength(stage));
+      expect(targetOrder.toSet(), hasLength(stage));
+      expect(targetOrder.toSet(), Set<int>.from(List.generate(stage, (i) => i)));
+      expect(marsLevelConfigurationJson(stage),
+          marsLevelConfigurationJson(stage));
+    }
+
+    expect(marsDifficultyForStage(16), 'ADVANCED');
+    expect(marsDifficultyForStage(251), 'GRANDMASTER');
+    expect(marsDifficultyForStage(501), 'COSMIC');
+    expect(marsDifficultyForStage(1001), 'INFINITE');
   });
 }

@@ -12,8 +12,7 @@ import 'package:world_puzzle/service/storage_service.dart';
 import 'package:world_puzzle/widgets/arcade_button.dart';
 
 void main() {
-  test('Earth unlocks the next planet after 15 clears; other planets need 8',
-      () async {
+  test('Earth and Mars unlock after 15 clears; later planets keep 8', () async {
     SharedPreferences.setMockInitialValues({});
     final state = GameState.instance;
     await state.init();
@@ -54,16 +53,101 @@ void main() {
     expect(state.getPlanetLevelCount(1), 16);
 
     for (var planetId = 2; planetId < 8; planetId++) {
-      for (var stage = 1; stage <= 7; stage++) {
+      final requiredClears = planetUnlockRequirement(planetId);
+      for (var stage = 1; stage < requiredClears; stage++) {
         await state.recordStageWin(planetId, stage, 3);
         expect(state.isPlanetUnlocked(planetId + 1), isFalse);
       }
-      await state.recordStageWin(planetId, 8, 3);
+      await state.recordStageWin(planetId, requiredClears, 3);
       expect(state.isPlanetUnlocked(planetId + 1), isTrue);
       expect(state.nextPlanetAfter(planetId)?.id, planetId + 1);
     }
     expect(state.isPlanetUnlocked(8), isTrue);
     expect(state.nextPlanetAfter(8), isNull);
+  });
+
+  test('Mars remains playable and saves independent clears beyond Level 15',
+      () async {
+    SharedPreferences.setMockInitialValues({});
+    final state = GameState.instance;
+    await state.init();
+
+    for (var stage = 1; stage <= 15; stage++) {
+      await state.recordStageWin(1, stage, 3);
+    }
+    expect(state.isPlanetUnlocked(2), isTrue);
+
+    for (var stage = 1; stage < 15; stage++) {
+      await state.recordStageWin(2, stage, 3);
+    }
+    expect(state.getPlanetCompletedStages(2), 14);
+    expect(state.isPlanetUnlocked(3), isFalse);
+    expect(state.isStageUnlocked(2, 15), isTrue);
+    expect(state.isStageUnlocked(2, 16), isFalse);
+
+    await state.recordStageWin(2, 15, 3);
+    expect(state.isPlanetUnlocked(3), isTrue);
+    expect(state.isStageUnlocked(2, 16), isTrue);
+
+    for (var stage = 16; stage <= 100; stage++) {
+      await state.recordStageWin(2, stage, 3);
+    }
+    await state.init();
+
+    expect(state.getPlanetCompletedStages(2), 100);
+    expect(state.stageStars['2_100'], 3);
+    expect(state.isStageUnlocked(2, 101), true);
+    expect(state.isPlanetUnlocked(3), isTrue);
+  });
+
+  test('Mars requires Levels 1 through 15 and persists the one-time reward',
+      () async {
+    SharedPreferences.setMockInitialValues({});
+    final state = GameState.instance;
+    await state.init();
+
+    for (var stage = 1; stage <= 15; stage++) {
+      await state.recordStageWin(1, stage, 3);
+    }
+    for (var stage = 16; stage <= 30; stage++) {
+      await state.recordStageWin(2, stage, 3);
+    }
+    expect(state.isPlanetUnlocked(3), isFalse);
+    expect(await state.claimMarsLevel15MilestoneReward(), isFalse);
+
+    for (var stage = 1; stage <= 14; stage++) {
+      await state.recordStageWin(2, stage, 3);
+      expect(state.isPlanetUnlocked(3), isFalse);
+    }
+    await state.recordStageWin(2, 15, 3);
+    expect(state.isPlanetUnlocked(3), isTrue);
+    expect(state.nextPlanetAfter(2)?.id, 3);
+
+    final coinsBeforeReward = state.coins;
+    expect(await state.claimMarsLevel15MilestoneReward(), isTrue);
+    expect(state.coins, coinsBeforeReward + kMarsLevel15MilestoneRewardCoins);
+    expect(await state.claimMarsLevel15MilestoneReward(), isFalse);
+    final coinsAfterReward = state.coins;
+
+    await state.init();
+    expect(state.isPlanetUnlocked(3), isTrue);
+    expect(state.claimedRewards, contains(kMarsLevel15MilestoneRewardId));
+    expect(state.coins, coinsAfterReward);
+    expect(await state.claimMarsLevel15MilestoneReward(), isFalse);
+    expect(state.coins, coinsAfterReward);
+  });
+
+  test('Mars puzzle configurations are saved and restored unchanged', () async {
+    SharedPreferences.setMockInitialValues({});
+    final state = GameState.instance;
+    await state.init();
+
+    const configuration = '{"levelId":"mars-level-100","pieces":100}';
+    await state.saveMarsLevelConfiguration(100, configuration);
+    expect(state.marsLevelConfigurations[100], configuration);
+
+    await state.init();
+    expect(state.marsLevelConfigurations[100], configuration);
   });
 
   testWidgets('locked planets cannot be entered from maps or gameplay routes',
@@ -163,6 +247,7 @@ void main() {
         for (var stage = 1; stage <= 8; stage++) '1_$stage': 3,
       }),
     });
+
     await GameState.instance.init();
     await tester.pumpWidget(
       MaterialApp(home: LevelMapScreen(planet: kPlanets.first)),
@@ -185,6 +270,72 @@ void main() {
     expect(find.text('EARTH • LEVEL 9: Jungle Deer'), findsOneWidget);
     expect(GameState.instance.getPlanetCompletedStages(1), 8);
     expect(GameState.instance.isPlanetUnlocked(2), isFalse);
+  });
+
+  testWidgets('Mars map lazily reaches playable Level 100 and beyond',
+      (tester) async {
+    tester.view.physicalSize = const Size(900, 1200);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    SharedPreferences.setMockInitialValues({
+      'stageStars': jsonEncode({
+        for (var stage = 1; stage <= 15; stage++) '1_$stage': 3,
+        for (var stage = 1; stage <= 99; stage++) '2_$stage': 3,
+      }),
+    });
+    await GameState.instance.init();
+    expect(GameState.instance.isPlanetUnlocked(2), isTrue);
+    expect(GameState.instance.isStageUnlocked(2, 100), isTrue);
+    await tester.pumpWidget(
+      MaterialApp(home: LevelMapScreen(planet: kPlanets[1])),
+    );
+    await tester.pumpAndSettle();
+    final mapScroll = find.byType(Scrollable).first;
+    await tester.scrollUntilVisible(
+      find.text('LEVEL 100'),
+      240,
+      scrollable: mapScroll,
+      maxScrolls: 60,
+    );
+    final level100 = find.ancestor(
+      of: find.text('LEVEL 100'),
+      matching: find.byType(ArcadeButton),
+    );
+    await tester.ensureVisible(level100);
+    await tester.pumpAndSettle();
+    await tester.tap(level100);
+    await tester.pumpAndSettle();
+
+    expect(find.byType(GameplayScreen), findsOneWidget);
+    expect(find.textContaining('Level 100'), findsOneWidget);
+    expect(find.textContaining('Level 100'), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey('mars-board-mars-level-100')),
+      findsOneWidget,
+    );
+    final board = find.byKey(const ValueKey('mars-board-mars-level-100'));
+    final boardScroll =
+        find.descendant(of: board, matching: find.byType(Scrollable)).first;
+    await tester.scrollUntilVisible(
+      find.byKey(const ValueKey('mars-slot-99')),
+      100,
+      scrollable: boardScroll,
+      maxScrolls: 30,
+    );
+    expect(find.byKey(const ValueKey('mars-slot-99')), findsOneWidget);
+
+    Navigator.of(tester.element(find.byType(GameplayScreen))).pop();
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.text('LEVEL 101'),
+      240,
+      scrollable: mapScroll,
+      maxScrolls: 5,
+    );
+    expect(find.text('LEVEL 101'), findsOneWidget);
+    expect(find.text('LOCKED'), findsWidgets);
   });
 
   testWidgets(
