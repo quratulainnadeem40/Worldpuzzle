@@ -48,7 +48,8 @@ void main() {
     }
   });
 
-  testWidgets('wrong drops do not place a Mars piece and hints remain clues',
+  testWidgets(
+      'wrong Mars pieces stay placed and can be moved to the right slot',
       (tester) async {
     await tester.pumpWidget(
       MaterialApp(
@@ -72,23 +73,37 @@ void main() {
     await tester.dragFrom(source, wrongTarget - source);
     await tester.pump();
     expect(find.text('0/6'), findsOneWidget);
-    await tester.pump(const Duration(milliseconds: 600));
+    expect(
+      find.byKey(const ValueKey('mars-board-piece-0')),
+      findsOneWidget,
+    );
+    expect(find.byIcon(Icons.error_rounded), findsNWidgets(2));
 
-    await tester.pumpWidget(
-      MaterialApp(
-        home: Scaffold(
-          body: SizedBox(
-            width: 400,
-            height: 780,
-            child: ShapeMatchWidget(
-              stage: 2,
-              hintTrigger: 1,
-              onSolved: () {},
+    final misplacedPiece =
+        tester.getCenter(find.byKey(const ValueKey('mars-board-piece-0')));
+    final correctTarget =
+        tester.getCenter(find.byKey(const ValueKey('mars-slot-0')));
+    await tester.dragFrom(misplacedPiece, correctTarget - misplacedPiece);
+    await tester.pump();
+    expect(find.text('1/6'), findsOneWidget);
+    expect(find.byIcon(Icons.error_rounded), findsNothing);
+
+    Widget hintPuzzle(int hintTrigger) => MaterialApp(
+          home: Scaffold(
+            body: SizedBox(
+              width: 400,
+              height: 780,
+              child: ShapeMatchWidget(
+                key: const ValueKey('mars-hint-reset'),
+                stage: 2,
+                hintTrigger: hintTrigger,
+                onSolved: () {},
+              ),
             ),
           ),
-        ),
-      ),
-    );
+        );
+    await tester.pumpWidget(hintPuzzle(0));
+    await tester.pumpWidget(hintPuzzle(1));
     expect(find.byIcon(Icons.lightbulb_rounded), findsWidgets);
     expect(find.text('0/6'), findsOneWidget);
     expect(tester.takeException(), isNull);

@@ -154,6 +154,65 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('Crystal jigsaw keeps wrong pieces movable until corrected',
+      (tester) async {
+    tester.view.physicalSize = const Size(393, 852);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: SingleChildScrollView(
+            child: CrystalSlideWidget(
+              stage: 1,
+              hintTrigger: 0,
+              onSolved: () {},
+            ),
+          ),
+        ),
+      ),
+    );
+
+    final piece8 = find.byKey(const ValueKey('crystal-jigsaw-piece-8'));
+    var start = tester.getCenter(piece8);
+    var target = tester.getCenter(
+      find.byKey(const ValueKey('crystal-jigsaw-slot-0')),
+    );
+    await tester.dragFrom(start, target - start);
+    await tester.pump();
+
+    expect(
+      find.byKey(const ValueKey('crystal-jigsaw-board-piece-8')),
+      findsOneWidget,
+    );
+    expect(find.byIcon(Icons.error_rounded), findsOneWidget);
+
+    start = tester.getCenter(
+      find.byKey(const ValueKey('crystal-jigsaw-board-piece-8')),
+    );
+    target = tester.getCenter(
+      find.byKey(const ValueKey('crystal-jigsaw-slot-8')),
+    );
+    await tester.dragFrom(start, target - start);
+    await tester.pump();
+    expect(find.byIcon(Icons.error_rounded), findsNothing);
+
+    for (final piece in [2, 6, 1, 7, 3, 5, 0, 4]) {
+      final source = tester.getCenter(
+        find.byKey(ValueKey('crystal-jigsaw-piece-$piece')),
+      );
+      final destination = tester.getCenter(
+        find.byKey(ValueKey('crystal-jigsaw-slot-$piece')),
+      );
+      await tester.dragFrom(source, destination - source);
+      await tester.pump();
+    }
+
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('Crystal board fits compact, standard, and landscape screens',
       (tester) async {
     const sizes = [Size(320, 568), Size(393, 852), Size(640, 360)];

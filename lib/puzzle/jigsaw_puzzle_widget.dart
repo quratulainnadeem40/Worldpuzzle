@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:world_puzzle/core/theme.dart';
 import 'package:world_puzzle/puzzle/earth_image_catalog.dart';
 import 'package:world_puzzle/puzzle/earth_picture_artwork.dart';
+import 'package:world_puzzle/puzzle/puzzle_placement.dart';
 import 'package:world_puzzle/service/feedback_service.dart';
 
 class JigsawPuzzleWidget extends StatefulWidget {
@@ -40,10 +41,9 @@ List<int> createEarthPieceOrder(int pieceCount, {math.Random? random}) {
 }
 
 class _JigsawPuzzleWidgetState extends State<JigsawPuzzleWidget> {
-  late List<int?> _placedPieces;
+  late PuzzlePlacementState _placement;
   late List<int> _trayOrder;
   int? _hintedPiece;
-  int? _wrongSlot;
   bool _completionReported = false;
 
   _EarthLevel get _level {
@@ -60,7 +60,7 @@ class _JigsawPuzzleWidgetState extends State<JigsawPuzzleWidget> {
 
   EarthPuzzleImageSource get _image => EarthImageCatalog.forLevel(widget.stage);
 
-  int get _placedCount => _placedPieces.whereType<int>().length;
+  int get _placedCount => _placement.placedCount;
 
   @override
   void initState() {
@@ -80,58 +80,50 @@ class _JigsawPuzzleWidgetState extends State<JigsawPuzzleWidget> {
   }
 
   void _resetPuzzle() {
-    _placedPieces = List<int?>.filled(_level.pieceCount, null);
+    _placement = PuzzlePlacementState(pieceCount: _level.pieceCount);
     _trayOrder = createEarthPieceOrder(_level.pieceCount);
     _hintedPiece = null;
-    _wrongSlot = null;
     _completionReported = false;
   }
 
   void _showNextHint() {
     if (_completionReported) return;
-    final nextPiece = _placedPieces.indexWhere((piece) => piece == null);
+    final nextPiece =
+        List<int>.generate(_level.pieceCount, (index) => index).firstWhere(
+      (piece) => !_placement.isPieceCorrect(piece),
+      orElse: () => -1,
+    );
     if (nextPiece < 0) return;
 
-    _placedPieces[nextPiece] = nextPiece;
-    _hintedPiece = null;
-    _wrongSlot = null;
+    _placement.movePiece(nextPiece, nextPiece);
+    setState(() => _hintedPiece = null);
     FeedbackService.tap();
 
-    if (_placedPieces.every((placed) => placed != null)) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) _reportSolved();
-      });
-    }
+    if (_placement.isComplete) _reportSolved();
   }
 
-  void _handleDrop(int slot, int piece) {
-    if (_completionReported ||
-        _placedPieces[slot] != null ||
-        _placedPieces.contains(piece)) {
+  void _handleDrop(int slot, PuzzlePieceDrag drag) {
+    if (_completionReported || !_placement.movePiece(drag.pieceId, slot)) {
       return;
     }
-
-    if (slot != piece) {
-      setState(() => _wrongSlot = slot);
-      FeedbackService.error();
-      Future<void>.delayed(const Duration(milliseconds: 550), () {
-        if (mounted && _wrongSlot == slot) {
-          setState(() => _wrongSlot = null);
-        }
-      });
-      return;
-    }
-
     setState(() {
-      _placedPieces[slot] = piece;
       _hintedPiece = null;
-      _wrongSlot = null;
     });
-    FeedbackService.tap();
-
-    if (_placedPieces.every((placed) => placed != null)) {
-      _reportSolved();
+    if (_placement.isCorrectAtSlot(slot)) {
+      FeedbackService.tap();
+    } else {
+      FeedbackService.error();
     }
+
+    if (_placement.isComplete) _reportSolved();
+  }
+
+  void _returnToTray(PuzzlePieceDrag drag) {
+    if (_completionReported || !_placement.returnPieceToTray(drag.pieceId)) {
+      return;
+    }
+    setState(() => _hintedPiece = null);
+    FeedbackService.tap();
   }
 
   void _reportSolved() {
@@ -418,16 +410,16 @@ class _JigsawPuzzleWidgetState extends State<JigsawPuzzleWidget> {
   }
 
   Widget _buildTargetSlot(int slot) {
-    final isPlaced = _placedPieces[slot] != null;
+    final piece = _placement.pieceAtSlot(slot);
+    final isPlaced = piece != null;
+    final isCorrect = _placement.isCorrectAtSlot(slot);
     final isHinted = _hintedPiece == slot;
-    final isWrong = _wrongSlot == slot;
+    final isWrong = isPlaced && !isCorrect;
 
-    return DragTarget<int>(
+    return DragTarget<PuzzlePieceDrag>(
       key: ValueKey('earth-slot-$slot'),
       onWillAcceptWithDetails: (details) =>
-          !_completionReported &&
-          !isPlaced &&
-          !_placedPieces.contains(details.data),
+          !_completionReported && details.data.sourceSlot != slot,
       onAcceptWithDetails: (details) => _handleDrop(slot, details.data),
       builder: (context, candidates, rejected) {
         final isHovering = candidates.isNotEmpty;
@@ -445,7 +437,7 @@ class _JigsawPuzzleWidgetState extends State<JigsawPuzzleWidget> {
                   ? const Color(0xFFFF7082)
                   : isHinted
                       ? AppColors.royalGold
-                      : isPlaced
+                      : isCorrect
                           ? Colors.white.withValues(alpha: .88)
                           : Colors.white.withValues(alpha: .42),
               width: isHinted || isWrong ? 2.4 : 1,
@@ -462,7 +454,28 @@ class _JigsawPuzzleWidgetState extends State<JigsawPuzzleWidget> {
           child: Stack(
             fit: StackFit.expand,
             children: [
-              _slotArtwork(slot, isPlaced, isHinted),
+              if (piece == null)
+                _slotArtwork(slot, false, isHinted, true)
+              else
+                LongPressDraggable<PuzzlePieceDrag>(
+                  key: ValueKey('earth-board-piece-$piece'),
+                  data: PuzzlePieceDrag(pieceId: piece, sourceSlot: slot),
+                  delay: const Duration(milliseconds: 250),
+                  maxSimultaneousDrags: 1,
+                  feedback: Material(
+                    color: Colors.transparent,
+                    child: SizedBox(
+                      width: 58,
+                      height: 52,
+                      child: _pieceArtwork(piece),
+                    ),
+                  ),
+                  childWhenDragging: Opacity(
+                    opacity: 0.2,
+                    child: _slotArtwork(piece, true, isHinted, isCorrect),
+                  ),
+                  child: _slotArtwork(piece, true, isHinted, isCorrect),
+                ),
               if (isHinted)
                 const Align(
                   alignment: Alignment.topRight,
@@ -475,7 +488,7 @@ class _JigsawPuzzleWidgetState extends State<JigsawPuzzleWidget> {
                     ),
                   ),
                 ),
-              if (isPlaced)
+              if (isCorrect)
                 const Align(
                   alignment: Alignment.bottomRight,
                   child: Padding(
@@ -484,6 +497,18 @@ class _JigsawPuzzleWidgetState extends State<JigsawPuzzleWidget> {
                       Icons.check_circle_rounded,
                       size: 14,
                       color: Color(0xFF9CF0AE),
+                    ),
+                  ),
+                ),
+              if (isWrong)
+                const Align(
+                  alignment: Alignment.bottomRight,
+                  child: Padding(
+                    padding: EdgeInsets.all(2),
+                    child: Icon(
+                      Icons.error_rounded,
+                      size: 14,
+                      color: Color(0xFFFF7082),
                     ),
                   ),
                 ),
@@ -504,93 +529,97 @@ class _JigsawPuzzleWidgetState extends State<JigsawPuzzleWidget> {
         borderRadius: BorderRadius.circular(14),
         border: Border.all(color: Colors.white.withValues(alpha: 0.14)),
       ),
-      child: Column(
-        children: [
-          Row(
-            children: [
-              const Icon(
-                Icons.touch_app_rounded,
-                color: AppColors.royalGold,
-                size: 13,
-              ),
-              const SizedBox(width: 4),
-              Expanded(
-                child: Text(
-                  'SWIPE TO SCROLL • HOLD A PIECE TO DRAG',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    color: Colors.white.withValues(alpha: 0.78),
-                    fontSize: compact ? 7 : 8,
-                    fontWeight: FontWeight.w900,
-                    letterSpacing: 0.35,
-                  ),
+      child: DragTarget<PuzzlePieceDrag>(
+        onWillAcceptWithDetails: (details) =>
+            !_completionReported && details.data.sourceSlot != null,
+        onAcceptWithDetails: (details) => _returnToTray(details.data),
+        builder: (context, candidates, rejected) => Column(
+          children: [
+            Row(
+              children: [
+                const Icon(
+                  Icons.touch_app_rounded,
+                  color: AppColors.royalGold,
+                  size: 13,
                 ),
-              ),
-              Text(
-                '${_level.pieceCount - _placedCount} left',
-                style: const TextStyle(
-                  color: Color(0xFFB8F1C4),
-                  fontSize: 8,
-                  fontWeight: FontWeight.w800,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 4),
-          Expanded(
-            child: GridView.builder(
-              key: const ValueKey('earth-picture-piece-tray'),
-              padding: EdgeInsets.zero,
-              primary: false,
-              physics: const BouncingScrollPhysics(
-                parent: AlwaysScrollableScrollPhysics(),
-              ),
-              dragStartBehavior: DragStartBehavior.start,
-              gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                crossAxisCount: trayColumns,
-                crossAxisSpacing: compact ? 4 : 6,
-                mainAxisSpacing: compact ? 4 : 6,
-                childAspectRatio: 1.12,
-              ),
-              itemCount: _level.pieceCount,
-              itemBuilder: (context, trayIndex) {
-                final piece = _trayOrder[trayIndex];
-                if (_placedPieces.contains(piece)) {
-                  return Opacity(
-                    opacity: 0.3,
-                    child: _pieceTile(piece, compact, isPlaced: true),
-                  );
-                }
-
-                final isHinted = _hintedPiece == piece;
-                final tile = _pieceTile(
-                  piece,
-                  compact,
-                  isHinted: isHinted,
-                );
-                return LongPressDraggable<int>(
-                  key: ValueKey('earth-piece-$piece'),
-                  data: piece,
-                  // A normal swipe scrolls the tray. Holding a piece starts drag.
-                  delay: const Duration(milliseconds: 250),
-                  maxSimultaneousDrags: 1,
-                  onDragStarted: FeedbackService.tap,
-                  feedback: Material(
-                    color: Colors.transparent,
-                    child: SizedBox(
-                      width: compact ? 50 : 58,
-                      height: compact ? 46 : 52,
-                      child: _pieceArtwork(piece),
+                const SizedBox(width: 4),
+                Expanded(
+                  child: Text(
+                    'SWIPE TO SCROLL • HOLD A PIECE TO DRAG',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      color: Colors.white.withValues(alpha: 0.78),
+                      fontSize: compact ? 7 : 8,
+                      fontWeight: FontWeight.w900,
+                      letterSpacing: 0.35,
                     ),
                   ),
-                  childWhenDragging: Opacity(opacity: 0.2, child: tile),
-                  child: tile,
-                );
-              },
+                ),
+                Text(
+                  '${_level.pieceCount - _placedCount} left',
+                  style: const TextStyle(
+                    color: Color(0xFFB8F1C4),
+                    fontSize: 8,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ],
             ),
-          ),
-        ],
+            const SizedBox(height: 4),
+            Expanded(
+              child: GridView.builder(
+                key: const ValueKey('earth-picture-piece-tray'),
+                padding: EdgeInsets.zero,
+                primary: false,
+                physics: const BouncingScrollPhysics(
+                  parent: AlwaysScrollableScrollPhysics(),
+                ),
+                dragStartBehavior: DragStartBehavior.start,
+                gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                  crossAxisCount: trayColumns,
+                  crossAxisSpacing: compact ? 4 : 6,
+                  mainAxisSpacing: compact ? 4 : 6,
+                  childAspectRatio: 1.12,
+                ),
+                itemCount: _level.pieceCount,
+                itemBuilder: (context, trayIndex) {
+                  final piece = _trayOrder[trayIndex];
+                  if (_placement.isPiecePlaced(piece)) {
+                    return Opacity(
+                      opacity: 0.3,
+                      child: _pieceTile(piece, compact, isPlaced: true),
+                    );
+                  }
+
+                  final isHinted = _hintedPiece == piece;
+                  final tile = _pieceTile(
+                    piece,
+                    compact,
+                    isHinted: isHinted,
+                  );
+                  return LongPressDraggable<PuzzlePieceDrag>(
+                    key: ValueKey('earth-piece-$piece'),
+                    data: PuzzlePieceDrag(pieceId: piece, sourceSlot: null),
+                    // A normal swipe scrolls the tray. Holding a piece starts drag.
+                    delay: const Duration(milliseconds: 250),
+                    maxSimultaneousDrags: 1,
+                    feedback: Material(
+                      color: Colors.transparent,
+                      child: SizedBox(
+                        width: compact ? 50 : 58,
+                        height: compact ? 46 : 52,
+                        child: _pieceArtwork(piece),
+                      ),
+                    ),
+                    childWhenDragging: Opacity(opacity: 0.2, child: tile),
+                    child: tile,
+                  );
+                },
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -652,16 +681,24 @@ class _JigsawPuzzleWidgetState extends State<JigsawPuzzleWidget> {
     );
   }
 
-  Widget _slotArtwork(int slot, bool isPlaced, bool isHinted) {
+  Widget _slotArtwork(
+    int piece,
+    bool isPlaced,
+    bool isHinted,
+    bool isCorrect,
+  ) {
     return EarthImageSegment(
       source: _image,
       stage: widget.stage,
       rows: _level.rows,
       columns: _level.columns,
-      pieceIndex: slot,
+      pieceIndex: piece,
       opacity: isPlaced ? 1 : 0.32,
-      outlineColor:
-          isHinted ? AppColors.royalGold : Colors.white.withValues(alpha: .6),
+      outlineColor: isPlaced && !isCorrect
+          ? const Color(0xFFFF7082)
+          : isHinted
+              ? AppColors.royalGold
+              : Colors.white.withValues(alpha: .6),
     );
   }
 }
@@ -692,5 +729,8 @@ _EarthLevel _earthLevelForStage(int stage) {
   if (stage <= _earthLevels.length) {
     return _earthLevels[(stage - 1).clamp(0, _earthLevels.length - 1)];
   }
-  return _EarthLevel('Nature Discovery $stage', 'VERY HARD', 5, 6);
+  final difficultyStep = (stage - _earthLevels.length - 1).clamp(0, 6);
+  final rows = 6 + difficultyStep ~/ 2;
+  final columns = rows + difficultyStep % 2;
+  return _EarthLevel('Nature Discovery $stage', 'VERY HARD', rows, columns);
 }

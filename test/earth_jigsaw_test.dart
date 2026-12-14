@@ -81,6 +81,7 @@ void main() {
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
 
+    const pieceCounts = {9: 36, 15: 81, 20: 81};
     for (final stage in [9, 15, 20]) {
       await tester.pumpWidget(
         MaterialApp(
@@ -99,9 +100,70 @@ void main() {
       );
       expect(find.text('EARTH • LEVEL $stage: Nature Discovery $stage'),
           findsOneWidget);
-      expect(find.text('0/30'), findsOneWidget);
+      expect(find.text('0/${pieceCounts[stage]}'), findsOneWidget);
       expect(tester.takeException(), isNull);
     }
+  });
+
+  testWidgets('incorrect Earth pieces stay placed and can be corrected',
+      (tester) async {
+    tester.view.physicalSize = const Size(420, 820);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: SizedBox(
+            width: 400,
+            height: 780,
+            child: JigsawPuzzleWidget(
+              stage: 1,
+              hintTrigger: 0,
+              onSolved: () {},
+            ),
+          ),
+        ),
+      ),
+    );
+
+    final pieceId = List<int>.generate(4, (index) => index).firstWhere(
+      (index) =>
+          find.byKey(ValueKey('earth-piece-$index')).evaluate().isNotEmpty,
+    );
+    final piece = find.byKey(ValueKey('earth-piece-$pieceId'));
+    final wrongSlot = find.byKey(ValueKey('earth-slot-${(pieceId + 1) % 4}'));
+    final pieceStart = tester.getCenter(piece);
+    final wrongTarget = tester.getCenter(wrongSlot);
+    final firstDrag = await tester.startGesture(pieceStart);
+    await tester.pump(const Duration(milliseconds: 300));
+    await firstDrag.moveTo(wrongTarget);
+    await tester.pump();
+    await firstDrag.up();
+    await tester.pumpAndSettle();
+
+    expect(find.text('1/4'), findsOneWidget);
+    expect(
+      find.byKey(ValueKey('earth-board-piece-$pieceId')),
+      findsOneWidget,
+    );
+    expect(find.byIcon(Icons.error_rounded), findsOneWidget);
+
+    final boardPiece = find.byKey(ValueKey('earth-board-piece-$pieceId'));
+    final boardStart = tester.getCenter(boardPiece);
+    final correctTarget =
+        tester.getCenter(find.byKey(ValueKey('earth-slot-$pieceId')));
+    final secondDrag = await tester.startGesture(boardStart);
+    await tester.pump(const Duration(milliseconds: 300));
+    await secondDrag.moveTo(correctTarget);
+    await tester.pump();
+    await secondDrag.up();
+    await tester.pumpAndSettle();
+
+    expect(find.text('1/4'), findsOneWidget);
+    expect(find.byIcon(Icons.error_rounded), findsNothing);
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('hint places the next piece and the remaining pieces still solve',

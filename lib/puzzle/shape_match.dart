@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:world_puzzle/puzzle/puzzle_placement.dart';
 import 'package:world_puzzle/service/feedback_service.dart';
 
 /// Mars Planet's eight-stage shape-building puzzle.
@@ -22,9 +23,7 @@ class ShapeMatchWidget extends StatefulWidget {
 }
 
 class _ShapeMatchWidgetState extends State<ShapeMatchWidget> {
-  late List<bool> _levelOneMatched;
-  late List<bool> _matched;
-  int? _wrongSlot;
+  late PuzzlePlacementState _placement;
   int? _hintedIndex;
   bool _reportedSolved = false;
 
@@ -34,17 +33,14 @@ class _ShapeMatchWidgetState extends State<ShapeMatchWidget> {
   @override
   void initState() {
     super.initState();
-    _matched = List<bool>.filled(_level.pieces.length, false);
-    _levelOneMatched = List<bool>.filled(_level.pieces.length, false);
+    _placement = PuzzlePlacementState(pieceCount: _level.pieces.length);
   }
 
   @override
   void didUpdateWidget(covariant ShapeMatchWidget oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.stage != widget.stage) {
-      _matched = List<bool>.filled(_level.pieces.length, false);
-      _levelOneMatched = List<bool>.filled(_level.pieces.length, false);
-      _wrongSlot = null;
+      _placement = PuzzlePlacementState(pieceCount: _level.pieces.length);
       _hintedIndex = null;
       _reportedSolved = false;
     }
@@ -54,51 +50,27 @@ class _ShapeMatchWidgetState extends State<ShapeMatchWidget> {
   void _useHint() {
     if (_reportedSolved) return;
     final next =
-        _isLevelOne ? _levelOneMatched.indexOf(false) : _matched.indexOf(false);
+        List<int>.generate(_level.pieces.length, (index) => index).firstWhere(
+      (piece) => !_placement.isPieceCorrect(piece),
+      orElse: () => -1,
+    );
     if (next < 0) return;
-    setState(() {
-      _hintedIndex = next;
-      _wrongSlot = null;
-    });
+    setState(() => _hintedIndex = next);
   }
 
-  void _completeLevelOne(int index) {
-    if (_levelOneMatched[index]) return;
-    setState(() {
-      _levelOneMatched[index] = true;
-      _hintedIndex = null;
-    });
-    FeedbackService.tap();
-    _checkSolved();
-  }
+  void _dropPiece(int slot, PuzzlePieceDrag drag) {
+    if (!_placement.movePiece(drag.pieceId, slot)) return;
+    setState(() => _hintedIndex = null);
+    if (_placement.isCorrectAtSlot(slot)) {
+      FeedbackService.tap();
+    } else {
+      FeedbackService.error();
+    }
 
-  void _completePiece(int index) {
-    if (_matched[index]) return;
-    setState(() {
-      _matched[index] = true;
-      _wrongSlot = null;
-      _hintedIndex = null;
-    });
-    FeedbackService.tap();
-    _checkSolved();
-  }
-
-  void _checkSolved() {
-    final complete = _isLevelOne
-        ? _levelOneMatched.every((value) => value)
-        : _matched.every((value) => value);
-    if (complete && !_reportedSolved) {
+    if (_placement.isComplete && !_reportedSolved) {
       _reportedSolved = true;
       widget.onSolved();
     }
-  }
-
-  void _showWrong(int index) {
-    setState(() => _wrongSlot = index);
-    FeedbackService.error();
-    Future<void>.delayed(const Duration(milliseconds: 500), () {
-      if (mounted && _wrongSlot == index) setState(() => _wrongSlot = null);
-    });
   }
 
   @override
@@ -161,9 +133,7 @@ class _ShapeMatchWidgetState extends State<ShapeMatchWidget> {
   }
 
   Widget _buildPuzzleHeading(bool compact) {
-    final done = _isLevelOne
-        ? _levelOneMatched.where((v) => v).length
-        : _matched.where((v) => v).length;
+    final done = _placement.correctCount;
     return Row(
       children: [
         Container(
@@ -237,69 +207,112 @@ class _ShapeMatchWidgetState extends State<ShapeMatchWidget> {
                     crossAxisCount: 2,
                     crossAxisSpacing: gap,
                     mainAxisSpacing: gap),
-                itemCount: _levelOneMatched.length,
+                itemCount: _placement.pieceCount,
                 itemBuilder: (context, index) {
-                  final piece = _level.pieces[index];
-                  final matched = _levelOneMatched[index];
+                  final expectedPiece = _level.pieces[index];
+                  final placedPiece = _placement.pieceAtSlot(index);
+                  final shownPiece = placedPiece == null
+                      ? expectedPiece
+                      : _level.pieces[placedPiece];
+                  final isCorrect = _placement.isCorrectAtSlot(index);
                   final hinted = _hintedIndex == index;
-                  return DragTarget<int>(
+                  return DragTarget<PuzzlePieceDrag>(
                     key: ValueKey('mars-slot-$index'),
-                    onWillAcceptWithDetails: (_) => !matched,
-                    onAcceptWithDetails: (details) {
-                      if (details.data == index) {
-                        _completeLevelOne(index);
-                      } else {
-                        _showWrong(index);
-                      }
-                    },
+                    onWillAcceptWithDetails: (details) =>
+                        details.data.sourceSlot != index,
+                    onAcceptWithDetails: (details) =>
+                        _dropPiece(index, details.data),
                     builder: (context, candidates, rejected) {
                       final hovering = candidates.isNotEmpty;
-                      final wrong = _wrongSlot == index;
+                      final isPlaced = placedPiece != null;
+                      final wrong = isPlaced && !isCorrect;
                       return AnimatedContainer(
                         duration: const Duration(milliseconds: 180),
                         decoration: BoxDecoration(
-                          color: matched
-                              ? piece.color.withValues(alpha: .18)
-                              : wrong
-                                  ? const Color(0xFFB83E55)
-                                      .withValues(alpha: .25)
-                                  : hovering
-                                      ? piece.color.withValues(alpha: .16)
+                          color: wrong
+                              ? const Color(0xFFB83E55).withValues(alpha: .25)
+                              : hovering
+                                  ? expectedPiece.color.withValues(alpha: .16)
+                                  : isCorrect
+                                      ? expectedPiece.color
+                                          .withValues(alpha: .18)
                                       : const Color(0xFF10182D),
                           borderRadius: BorderRadius.circular(15),
                           border: Border.all(
                             color: wrong
                                 ? const Color(0xFFFF7185)
-                                : matched || hovering
-                                    ? piece.color
+                                : isCorrect || hovering
+                                    ? expectedPiece.color
                                     : hinted
                                         ? const Color(0xFFFFD27A)
-                                        : piece.color.withValues(alpha: .48),
-                            width: matched || hovering || hinted || wrong
+                                        : expectedPiece.color
+                                            .withValues(alpha: .48),
+                            width: isCorrect || hovering || hinted || wrong
                                 ? 2.2
                                 : 1.2,
                           ),
-                          boxShadow: matched || hovering || hinted
+                          boxShadow: isCorrect || hovering || hinted
                               ? [
                                   BoxShadow(
                                     color: hinted
                                         ? const Color(0xFFFFD27A)
                                             .withValues(alpha: .3)
-                                        : piece.color.withValues(alpha: .22),
+                                        : expectedPiece.color
+                                            .withValues(alpha: .22),
                                     blurRadius: 10,
                                   ),
                                 ]
                               : null,
                         ),
-                        child: Center(
-                          child: _ShapeArtwork(
-                            kind: piece.kind,
-                            color: matched
-                                ? piece.color
-                                : piece.color.withValues(alpha: .30),
-                            size: compact ? 37 : 49,
-                            silhouette: !matched,
-                          ),
+                        child: Stack(
+                          fit: StackFit.expand,
+                          children: [
+                            if (placedPiece == null)
+                              Center(
+                                child: _ShapeArtwork(
+                                  kind: expectedPiece.kind,
+                                  color: expectedPiece.color
+                                      .withValues(alpha: .30),
+                                  size: compact ? 37 : 49,
+                                  silhouette: true,
+                                ),
+                              )
+                            else
+                              Draggable<PuzzlePieceDrag>(
+                                key: ValueKey('mars-board-piece-$placedPiece'),
+                                data: PuzzlePieceDrag(
+                                  pieceId: placedPiece,
+                                  sourceSlot: index,
+                                ),
+                                maxSimultaneousDrags: 1,
+                                feedback: Material(
+                                  color: Colors.transparent,
+                                  child: _trayPiece(shownPiece, compact,
+                                      enlarged: true),
+                                ),
+                                childWhenDragging: Opacity(
+                                  opacity: .2,
+                                  child: _ShapeArtwork(
+                                    kind: shownPiece.kind,
+                                    color: shownPiece.color,
+                                    size: compact ? 37 : 49,
+                                  ),
+                                ),
+                                child: Center(
+                                  child: _ShapeArtwork(
+                                    kind: shownPiece.kind,
+                                    color: shownPiece.color,
+                                    size: compact ? 37 : 49,
+                                  ),
+                                ),
+                              ),
+                            if (wrong)
+                              const Align(
+                                alignment: Alignment.topRight,
+                                child: Icon(Icons.error_rounded,
+                                    color: Color(0xFFFF7185), size: 18),
+                              ),
+                          ],
                         ),
                       );
                     },
@@ -316,12 +329,12 @@ class _ShapeMatchWidgetState extends State<ShapeMatchWidget> {
                 mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                 children: List.generate(_level.pieces.length, (index) {
                   final piece = _level.pieces[index];
-                  final matched = _levelOneMatched[index];
+                  final isPlaced = _placement.isPiecePlaced(index);
                   final hinted = _hintedIndex == index;
                   return Expanded(
                     child: Padding(
                       padding: const EdgeInsets.symmetric(vertical: 3),
-                      child: matched
+                      child: isPlaced
                           ? AnimatedContainer(
                               duration: const Duration(milliseconds: 160),
                               width: double.infinity,
@@ -331,16 +344,22 @@ class _ShapeMatchWidgetState extends State<ShapeMatchWidget> {
                                 border: Border.all(
                                     color: piece.color.withValues(alpha: .35)),
                               ),
-                              child: const Center(
-                                child: Icon(Icons.check_rounded,
-                                    color: Color(0xFF8DE6B1)),
+                              child: Center(
+                                child: Icon(
+                                  _placement.isPieceCorrect(index)
+                                      ? Icons.check_rounded
+                                      : Icons.error_rounded,
+                                  color: _placement.isPieceCorrect(index)
+                                      ? const Color(0xFF8DE6B1)
+                                      : const Color(0xFFFF7185),
+                                ),
                               ),
                             )
-                          : Draggable<int>(
+                          : Draggable<PuzzlePieceDrag>(
                               key: ValueKey('mars-piece-$index'),
-                              data: index,
+                              data: PuzzlePieceDrag(
+                                  pieceId: index, sourceSlot: null),
                               maxSimultaneousDrags: 1,
-                              onDragStarted: FeedbackService.tap,
                               feedback: Material(
                                 color: Colors.transparent,
                                 child: _trayPiece(piece, compact,
@@ -446,45 +465,42 @@ class _ShapeMatchWidgetState extends State<ShapeMatchWidget> {
   }
 
   Widget _buildDropSlot(_PuzzlePiece piece, int index, bool compact) {
-    final matched = _matched[index];
-    final wrong = _wrongSlot == index;
+    final placedPiece = _placement.pieceAtSlot(index);
+    final shownPiece = placedPiece == null ? piece : _level.pieces[placedPiece];
+    final isPlaced = placedPiece != null;
+    final isCorrect = _placement.isCorrectAtSlot(index);
+    final wrong = isPlaced && !isCorrect;
     final hinted = _hintedIndex == index;
-    return DragTarget<int>(
+    return DragTarget<PuzzlePieceDrag>(
       key: ValueKey('mars-slot-$index'),
-      onWillAcceptWithDetails: (_) => !matched,
-      onAcceptWithDetails: (details) {
-        if (details.data == index) {
-          _completePiece(index);
-        } else {
-          _showWrong(index);
-        }
-      },
+      onWillAcceptWithDetails: (details) => details.data.sourceSlot != index,
+      onAcceptWithDetails: (details) => _dropPiece(index, details.data),
       builder: (context, candidates, rejected) {
         final hovering = candidates.isNotEmpty;
         return AnimatedContainer(
           duration: const Duration(milliseconds: 170),
           padding: const EdgeInsets.all(5),
           decoration: BoxDecoration(
-            color: matched
-                ? piece.color.withValues(alpha: .18)
-                : (wrong
-                    ? const Color(0xFFB83E55).withValues(alpha: .25)
-                    : hovering
-                        ? piece.color.withValues(alpha: .16)
+            color: wrong
+                ? const Color(0xFFB83E55).withValues(alpha: .25)
+                : hovering
+                    ? piece.color.withValues(alpha: .16)
+                    : isCorrect
+                        ? piece.color.withValues(alpha: .18)
                         : hinted
                             ? const Color(0xFFFFD27A).withValues(alpha: .12)
-                            : const Color(0xFF20243A)),
+                            : const Color(0xFF20243A),
             borderRadius: BorderRadius.circular(15),
             border: Border.all(
                 color: wrong
                     ? const Color(0xFFFF7185)
                     : hinted
                         ? const Color(0xFFFFD27A)
-                        : matched || hovering
+                        : isCorrect || hovering
                             ? piece.color
                             : piece.color.withValues(alpha: .5),
-                width: matched || hovering || wrong || hinted ? 2 : 1.3),
-            boxShadow: hovering || matched || hinted
+                width: isCorrect || hovering || wrong || hinted ? 2 : 1.3),
+            boxShadow: hovering || isCorrect || hinted
                 ? [
                     BoxShadow(
                         color: hinted
@@ -496,27 +512,64 @@ class _ShapeMatchWidgetState extends State<ShapeMatchWidget> {
           ),
           child: Stack(
             children: [
-              Center(
+              if (!isPlaced)
+                Center(
                   child: _ShapeArtwork(
-                      kind: piece.kind,
-                      color: matched
-                          ? piece.color
-                          : piece.color.withValues(alpha: .25),
+                    kind: piece.kind,
+                    color: piece.color.withValues(alpha: .25),
+                    size: compact ? 35 : 45,
+                    silhouette: true,
+                  ),
+                )
+              else
+                Draggable<PuzzlePieceDrag>(
+                  key: ValueKey('mars-board-piece-$placedPiece'),
+                  data: PuzzlePieceDrag(
+                    pieceId: placedPiece,
+                    sourceSlot: index,
+                  ),
+                  maxSimultaneousDrags: 1,
+                  feedback: Material(
+                    color: Colors.transparent,
+                    child: _trayPiece(shownPiece, compact, enlarged: true),
+                  ),
+                  childWhenDragging: Opacity(
+                    opacity: .2,
+                    child: Center(
+                      child: _ShapeArtwork(
+                        kind: shownPiece.kind,
+                        color: shownPiece.color,
+                        size: compact ? 35 : 45,
+                      ),
+                    ),
+                  ),
+                  child: Center(
+                    child: _ShapeArtwork(
+                      kind: shownPiece.kind,
+                      color: shownPiece.color,
                       size: compact ? 35 : 45,
-                      silhouette: !matched)),
-              if (matched)
+                    ),
+                  ),
+                ),
+              if (isCorrect)
                 const Positioned(
                     right: 0,
                     top: 0,
                     child: Icon(Icons.check_circle_rounded,
                         color: Color(0xFF8DE6B1), size: 17)),
-              if (hovering && !matched)
+              if (wrong)
+                const Positioned(
+                    right: 0,
+                    top: 0,
+                    child: Icon(Icons.error_rounded,
+                        color: Color(0xFFFF7185), size: 17)),
+              if (hovering && !isPlaced)
                 const Positioned(
                     right: 0,
                     top: 0,
                     child: Icon(Icons.add_circle_rounded,
                         color: Color(0xFFFFD27A), size: 16)),
-              if (hinted && !matched)
+              if (hinted && !isCorrect)
                 const Positioned(
                     right: 0,
                     top: 0,
@@ -585,20 +638,26 @@ class _ShapeMatchWidgetState extends State<ShapeMatchWidget> {
               children: List.generate(_level.pieces.length, (index) {
                 final piece = _level.pieces[index];
                 final hinted = _hintedIndex == index;
-                if (_matched[index]) {
+                if (_placement.isPiecePlaced(index)) {
                   return _trayPiece(piece, compact,
                       dense: dense,
-                      child: const Icon(Icons.check_rounded,
-                          color: Color(0xFF8DE6B1), size: 18));
+                      child: Icon(
+                        _placement.isPieceCorrect(index)
+                            ? Icons.check_rounded
+                            : Icons.error_rounded,
+                        color: _placement.isPieceCorrect(index)
+                            ? const Color(0xFF8DE6B1)
+                            : const Color(0xFFFF7185),
+                        size: 18,
+                      ));
                 }
                 return Stack(
                   clipBehavior: Clip.none,
                   children: [
-                    Draggable<int>(
+                    Draggable<PuzzlePieceDrag>(
                       key: ValueKey('mars-piece-$index'),
-                      data: index,
+                      data: PuzzlePieceDrag(pieceId: index, sourceSlot: null),
                       maxSimultaneousDrags: 1,
-                      onDragStarted: FeedbackService.tap,
                       feedback: Material(
                           color: Colors.transparent,
                           child: _trayPiece(piece, compact,

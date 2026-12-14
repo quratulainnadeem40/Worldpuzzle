@@ -3,6 +3,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:world_puzzle/puzzle/path_hint_rules.dart';
+import 'package:world_puzzle/puzzle/puzzle_placement.dart';
 import 'package:world_puzzle/service/feedback_service.dart';
 
 class CrystalKingdomStage extends StatefulWidget {
@@ -219,9 +220,8 @@ class _CrystalCastleJigsawState extends State<_CrystalCastleJigsaw> {
   static const _columns = 3;
   static const _trayOrder = [8, 2, 6, 1, 7, 3, 5, 0, 4];
 
-  late List<int?> _placed;
+  late PuzzlePlacementState _placement;
   int? _hintedSlot;
-  int? _wrongSlot;
   bool _completed = false;
 
   @override
@@ -239,40 +239,41 @@ class _CrystalCastleJigsawState extends State<_CrystalCastleJigsaw> {
   }
 
   void _reset() {
-    _placed = List<int?>.filled(_rows * _columns, null);
+    _placement = PuzzlePlacementState(pieceCount: _rows * _columns);
     _hintedSlot = null;
-    _wrongSlot = null;
     _completed = false;
   }
 
   void _showHint() {
     if (_completed) return;
-    final next = _placed.indexWhere((piece) => piece == null);
+    final next =
+        List<int>.generate(_rows * _columns, (index) => index).firstWhere(
+      (piece) => !_placement.isPieceCorrect(piece),
+      orElse: () => -1,
+    );
     if (next >= 0) setState(() => _hintedSlot = next);
   }
 
-  void _drop(int slot, int piece) {
-    if (_completed || _placed[slot] != null || _placed.contains(piece)) {
-      return;
-    }
+  void _drop(int slot, PuzzlePieceDrag drag) {
+    if (_completed || !_placement.movePiece(drag.pieceId, slot)) return;
     widget.onHintProgress?.call();
-    if (slot != piece) {
-      setState(() => _wrongSlot = slot);
-      unawaited(FeedbackService.error());
-      Future<void>.delayed(const Duration(milliseconds: 450), () {
-        if (mounted && _wrongSlot == slot) setState(() => _wrongSlot = null);
-      });
-      return;
-    }
-
     setState(() {
-      _placed[slot] = piece;
       _hintedSlot = null;
-      _wrongSlot = null;
-      _completed = _placed.every((piece) => piece != null);
+      _completed = _placement.isComplete;
     });
-    unawaited(FeedbackService.tap());
+    if (_placement.isCorrectAtSlot(slot)) {
+      unawaited(FeedbackService.tap());
+    } else {
+      unawaited(FeedbackService.error());
+    }
     if (_completed) widget.onSolved();
+  }
+
+  void _returnToTray(PuzzlePieceDrag drag) {
+    if (_completed || !_placement.returnPieceToTray(drag.pieceId)) return;
+    widget.onHintProgress?.call();
+    setState(() => _hintedSlot = null);
+    unawaited(FeedbackService.tap());
   }
 
   @override
@@ -313,42 +314,102 @@ class _CrystalCastleJigsawState extends State<_CrystalCastleJigsaw> {
                         childAspectRatio: 4 / 3,
                       ),
                       itemCount: _rows * _columns,
-                      itemBuilder: (context, slot) => DragTarget<int>(
+                      itemBuilder: (context, slot) =>
+                          DragTarget<PuzzlePieceDrag>(
                         key: ValueKey('crystal-jigsaw-slot-$slot'),
                         onWillAcceptWithDetails: (details) =>
-                            !_completed &&
-                            _placed[slot] == null &&
-                            !_placed.contains(details.data),
+                            !_completed && details.data.sourceSlot != slot,
                         onAcceptWithDetails: (details) =>
                             _drop(slot, details.data),
                         builder: (context, candidates, rejected) {
-                          final isPlaced = _placed[slot] == slot;
+                          final piece = _placement.pieceAtSlot(slot);
+                          final isPlaced = piece != null;
+                          final isCorrect = _placement.isCorrectAtSlot(slot);
                           final isHint = _hintedSlot == slot;
-                          final isWrong = _wrongSlot == slot;
+                          final isWrong = isPlaced && !isCorrect;
                           return AnimatedContainer(
                             duration: const Duration(milliseconds: 160),
                             clipBehavior: Clip.antiAlias,
                             decoration: BoxDecoration(
                               color: isWrong
-                                  ? const Color(0xFF762C5A)
+                                  ? const Color(0xFF9A2E54)
                                   : candidates.isNotEmpty
                                       ? const Color(0xFF443C7D)
                                       : const Color(0xFF1A1D48),
                               borderRadius: BorderRadius.circular(6),
                               border: Border.all(
-                                color: isHint
-                                    ? const Color(0xFFFFD66B)
-                                    : const Color(0xFF94D8FF)
-                                        .withValues(alpha: .62),
-                                width: isHint ? 2 : 1,
+                                color: isWrong
+                                    ? const Color(0xFFFF7082)
+                                    : isHint
+                                        ? const Color(0xFFFFD66B)
+                                        : const Color(0xFF94D8FF)
+                                            .withValues(alpha: .62),
+                                width: isHint || isWrong ? 2 : 1,
                               ),
                             ),
-                            child: CustomPaint(
-                              painter: _CrystalCastleTilePainter(
-                                row: slot ~/ _columns,
-                                column: slot % _columns,
-                                opacity: isPlaced ? 1 : .25,
-                              ),
+                            child: Stack(
+                              fit: StackFit.expand,
+                              children: [
+                                if (piece == null)
+                                  CustomPaint(
+                                    painter: _CrystalCastleTilePainter(
+                                      row: slot ~/ _columns,
+                                      column: slot % _columns,
+                                      opacity: .25,
+                                    ),
+                                  )
+                                else
+                                  Draggable<PuzzlePieceDrag>(
+                                    key: ValueKey(
+                                        'crystal-jigsaw-board-piece-$piece'),
+                                    data: PuzzlePieceDrag(
+                                      pieceId: piece,
+                                      sourceSlot: slot,
+                                    ),
+                                    maxSimultaneousDrags: 1,
+                                    feedback: Material(
+                                      color: Colors.transparent,
+                                      child: _castlePiece(
+                                        piece,
+                                        62,
+                                        highlighted: true,
+                                      ),
+                                    ),
+                                    childWhenDragging: Opacity(
+                                      opacity: .2,
+                                      child: CustomPaint(
+                                        painter: _CrystalCastleTilePainter(
+                                          row: piece ~/ _columns,
+                                          column: piece % _columns,
+                                        ),
+                                      ),
+                                    ),
+                                    child: CustomPaint(
+                                      painter: _CrystalCastleTilePainter(
+                                        row: piece ~/ _columns,
+                                        column: piece % _columns,
+                                      ),
+                                    ),
+                                  ),
+                                if (isCorrect)
+                                  const Align(
+                                    alignment: Alignment.bottomRight,
+                                    child: Icon(
+                                      Icons.check_circle_rounded,
+                                      color: Color(0xFF9CF0AE),
+                                      size: 15,
+                                    ),
+                                  ),
+                                if (isWrong)
+                                  const Align(
+                                    alignment: Alignment.bottomRight,
+                                    child: Icon(
+                                      Icons.error_rounded,
+                                      color: Color(0xFFFF7082),
+                                      size: 15,
+                                    ),
+                                  ),
+                              ],
                             ),
                           );
                         },
@@ -370,31 +431,39 @@ class _CrystalCastleJigsawState extends State<_CrystalCastleJigsaw> {
             const SizedBox(height: 6),
             SizedBox(
               height: 66,
-              child: ListView(
-                scrollDirection: Axis.horizontal,
-                children: [
-                  for (final piece in _trayOrder)
-                    if (!_placed.contains(piece))
-                      Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 3),
-                        child: Draggable<int>(
-                          data: piece,
-                          feedback: Material(
-                            color: Colors.transparent,
-                            child: _castlePiece(piece, 62, highlighted: true),
-                          ),
-                          childWhenDragging: Opacity(
-                            opacity: .2,
-                            child: _castlePiece(piece, 62),
-                          ),
-                          child: _castlePiece(
-                            piece,
-                            62,
-                            highlighted: _hintedSlot == piece,
+              child: DragTarget<PuzzlePieceDrag>(
+                onWillAcceptWithDetails: (details) =>
+                    !_completed && details.data.sourceSlot != null,
+                onAcceptWithDetails: (details) => _returnToTray(details.data),
+                builder: (context, candidates, rejected) => ListView(
+                  scrollDirection: Axis.horizontal,
+                  children: [
+                    for (final piece in _trayOrder)
+                      if (!_placement.isPiecePlaced(piece))
+                        Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 3),
+                          child: Draggable<PuzzlePieceDrag>(
+                            data: PuzzlePieceDrag(
+                              pieceId: piece,
+                              sourceSlot: null,
+                            ),
+                            feedback: Material(
+                              color: Colors.transparent,
+                              child: _castlePiece(piece, 62, highlighted: true),
+                            ),
+                            childWhenDragging: Opacity(
+                              opacity: .2,
+                              child: _castlePiece(piece, 62),
+                            ),
+                            child: _castlePiece(
+                              piece,
+                              62,
+                              highlighted: _hintedSlot == piece,
+                            ),
                           ),
                         ),
-                      ),
-                ],
+                  ],
+                ),
               ),
             ),
           ],
