@@ -76,7 +76,7 @@ void main() {
       'Crystal Logic',
     ];
 
-    for (final stage in [1, 2, 3, 4, 5, 6, 7, 8, 9, 100]) {
+    for (var stage = 1; stage <= 8; stage++) {
       await tester.pumpWidget(
         MaterialApp(
           home: Scaffold(
@@ -222,7 +222,7 @@ void main() {
     for (final size in sizes) {
       tester.view.physicalSize = size;
       tester.view.devicePixelRatio = 1;
-      for (var stage = 1; stage <= 8; stage++) {
+      for (final stage in [1, 2, 3, 4, 5, 6, 7, 8, 9, 100]) {
         await tester.pumpWidget(
           MaterialApp(
             home: Scaffold(
@@ -372,7 +372,7 @@ void main() {
 
     expect(state.coins, initialCoins + 360);
     expect(state.gems, initialGems + 30);
-    expect(find.text('PLANET COMPLETE!'), findsOneWidget);
+    expect(find.text('PUZZLE COMPLETE!'), findsOneWidget);
     await tester.pump(const Duration(seconds: 2));
     expect(state.coins, initialCoins + 360);
     expect(state.gems, initialGems + 30);
