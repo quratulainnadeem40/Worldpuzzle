@@ -1,7 +1,8 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:world_puzzle/core/theme.dart';
 import 'package:world_puzzle/model/game_model.dart';
-import 'package:world_puzzle/screens/eight_planet_screen.dart';
 import 'package:world_puzzle/puzzle/crystal_slide_widget.dart';
 import 'package:world_puzzle/puzzle/galaxy_number_widget.dart';
 import 'package:world_puzzle/puzzle/jigsaw_puzzle_widget.dart';
@@ -38,24 +39,32 @@ class _GameplayScreenState extends State<GameplayScreen> {
   bool _completionProcessed = false;
   bool _hintRequestInFlight = false;
   bool _crystalHintPending = false;
+  bool _jungleEditing = false;
   bool _isNavigating = false;
   int _rewardCoins = 0;
   int _rewardGems = 0;
+  bool _milestoneRewardGranted = false;
 
-  void _openEightPlanets() {
-    if (!mounted) return;
-
-    Navigator.of(context, rootNavigator: true).pushAndRemoveUntil(
-      MaterialPageRoute<void>(
-        builder: (_) => const EightPlanetsScreen(),
-      ),
-      (route) => route.isFirst,
-    );
+  @override
+  void initState() {
+    super.initState();
+    final state = GameState.instance;
+    if (widget.planet.id == kMarsPlanetId &&
+        state.isInitialized &&
+        !state.marsLevelConfigurations.containsKey(widget.stage)) {
+      unawaited(
+        state.saveMarsLevelConfiguration(
+          widget.stage,
+          marsLevelConfigurationJson(widget.stage),
+        ),
+      );
+    }
   }
 
   Future<void> _handleSolved() async {
     if (_completionProcessed || !mounted) return;
     _completionProcessed = true;
+    _jungleEditing = false;
 
     final revealEarthPicture = widget.planet.mechanic == PuzzleMechanic.jigsaw;
     if (revealEarthPicture) {
@@ -66,11 +75,18 @@ class _GameplayScreenState extends State<GameplayScreen> {
     final key = '${widget.planet.id}_${widget.stage}';
     final isFirstClear = (state.stageStars[key] ?? 0) == 0;
     await state.recordStageWin(widget.planet.id, widget.stage, 3);
+    final receivedMilestoneReward = widget.planet.id == kMarsPlanetId &&
+            widget.stage == kMarsPlanetUnlockRequirement
+        ? await state.claimMarsLevel15MilestoneReward()
+        : false;
     if (!mounted) return;
 
     setState(() {
-      _rewardCoins = isFirstClear ? 120 : 0;
+      _rewardCoins =
+          (isFirstClear ? 120 : 0) +
+              (receivedMilestoneReward ? kMarsLevel15MilestoneRewardCoins : 0);
       _rewardGems = isFirstClear ? 10 : 0;
+      _milestoneRewardGranted = receivedMilestoneReward;
       _solved = true;
       _showCompletionOverlay = !revealEarthPicture;
     });
@@ -84,6 +100,12 @@ class _GameplayScreenState extends State<GameplayScreen> {
   }
 
   Future<void> _triggerHint() async {
+    if (_jungleEditing) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Disconnect a path before using a hint.')),
+      );
+      return;
+    }
     if (_solved ||
         _completionProcessed ||
         _hintRequestInFlight ||
@@ -120,6 +142,7 @@ class _GameplayScreenState extends State<GameplayScreen> {
     setState(() {
       _solved = false;
       _crystalHintPending = false;
+      _jungleEditing = false;
       _showCompletionOverlay = false;
       _completionProcessed = false;
       _resetSeed++;
@@ -141,7 +164,12 @@ class _GameplayScreenState extends State<GameplayScreen> {
     }
     _isNavigating = true;
     FeedbackService.tap();
-    if (widget.stage < 8) {
+    final finalStage = widget.planet.id == kEarthPlanetId
+        ? widget.stage == kEarthPlanetUnlockRequirement
+        : widget.planet.id == kMarsPlanetId
+            ? false
+            : widget.stage == kDefaultPlanetLevelCount;
+    if (!finalStage) {
       Navigator.of(context).pushReplacement(
         MaterialPageRoute(
           builder: (_) => GameplayScreen(
@@ -205,6 +233,7 @@ class _GameplayScreenState extends State<GameplayScreen> {
           stage: widget.stage,
           hintTrigger: _hintTrigger,
           onSolved: _handleSolved,
+          onPathDisconnected: _handleJunglePathDisconnected,
         );
       case PuzzleMechanic.galaxyNumber:
         return GalaxyNumberWidget(
@@ -226,6 +255,23 @@ class _GameplayScreenState extends State<GameplayScreen> {
           },
         );
     }
+  }
+
+  void _editJungleConnections() {
+    if (!mounted || widget.planet.mechanic != PuzzleMechanic.junglePath) return;
+    setState(() {
+      _solved = false;
+      _completionProcessed = false;
+      _jungleEditing = true;
+      _showCompletionOverlay = false;
+      _rewardCoins = 0;
+      _rewardGems = 0;
+    });
+  }
+
+  void _handleJunglePathDisconnected() {
+    if (!mounted || !_jungleEditing) return;
+    setState(() => _jungleEditing = false);
   }
 
   Widget _buildMarsScreen() {
@@ -294,7 +340,7 @@ class _GameplayScreenState extends State<GameplayScreen> {
         ArcadeButton(
           padding: EdgeInsets.all(compact ? 8 : 10),
           borderRadius: 15,
-          onTap: _openEightPlanets,
+          onTap: () => Navigator.of(context).pop(),
           child: const Icon(Icons.arrow_back_rounded, size: 20),
         ),
         SizedBox(width: compact ? 8 : 11),
@@ -336,9 +382,19 @@ class _GameplayScreenState extends State<GameplayScreen> {
           builder: (_, __) => Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              _marsWalletPill('🪙', GameState.instance.coins, compact),
+              _marsWalletPill(
+                Icons.monetization_on_rounded,
+                GameState.instance.coins,
+                compact,
+                const Color(0xFFFFC857),
+              ),
               const SizedBox(width: 5),
-              _marsWalletPill('💎', GameState.instance.gems, compact),
+              _marsWalletPill(
+                Icons.diamond_rounded,
+                GameState.instance.gems,
+                compact,
+                const Color(0xFF91D8FF),
+              ),
             ],
           ),
         ),
@@ -346,25 +402,41 @@ class _GameplayScreenState extends State<GameplayScreen> {
     );
   }
 
-  Widget _marsWalletPill(String symbol, int value, bool compact) {
+  Widget _marsWalletPill(
+    IconData icon,
+    int value,
+    bool compact,
+    Color color,
+  ) {
     return Container(
       padding: EdgeInsets.symmetric(
           horizontal: compact ? 7 : 9, vertical: compact ? 6 : 8),
       decoration: BoxDecoration(
         color: const Color(0xFF10162B).withValues(alpha: .9),
         borderRadius: BorderRadius.circular(14),
-        border:
-            Border.all(color: const Color(0xFFFFC66D).withValues(alpha: .65)),
+        border: Border.all(color: color.withValues(alpha: .65)),
       ),
-      child: Text('$symbol $value',
-          style: TextStyle(
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: compact ? 12 : 14, color: color),
+          const SizedBox(width: 4),
+          Text(
+            '$value',
+            style: TextStyle(
               fontSize: compact ? 9 : 11,
               fontWeight: FontWeight.w900,
-              color: Colors.white)),
+              color: Colors.white,
+            ),
+          ),
+        ],
+      ),
     );
   }
 
   Widget _buildMarsLevelProgress(bool compact) {
+    final completedStages =
+        GameState.instance.getPlanetCompletedStages(kMarsPlanetId);
     return Container(
       padding: EdgeInsets.symmetric(horizontal: 12, vertical: compact ? 7 : 9),
       decoration: BoxDecoration(
@@ -387,7 +459,9 @@ class _GameplayScreenState extends State<GameplayScreen> {
             child: ClipRRect(
               borderRadius: BorderRadius.circular(10),
               child: LinearProgressIndicator(
-                value: widget.stage / 8,
+                value: (completedStages /
+                        planetUnlockRequirement(kMarsPlanetId))
+                    .clamp(0.0, 1.0),
                 minHeight: compact ? 6 : 8,
                 backgroundColor: Colors.white.withValues(alpha: .12),
                 valueColor: const AlwaysStoppedAnimation(Color(0xFFFFA45B)),
@@ -395,7 +469,7 @@ class _GameplayScreenState extends State<GameplayScreen> {
             ),
           ),
           const SizedBox(width: 9),
-          Text('${widget.stage}/8',
+          Text('$completedStages/${planetUnlockRequirement(kMarsPlanetId)}',
               style: const TextStyle(
                   color: Color(0xFFFFD27A),
                   fontWeight: FontWeight.w900,
@@ -410,11 +484,21 @@ class _GameplayScreenState extends State<GameplayScreen> {
     final secondary = widget.planet.gradientColors.length > 1
         ? widget.planet.gradientColors[1]
         : primary;
-    final isFinalLevel = widget.stage == 8;
+    final isFinalLevel = widget.planet.id == kEarthPlanetId
+        ? widget.stage == kEarthPlanetUnlockRequirement
+        : widget.planet.id == kMarsPlanetId
+            ? false
+            : widget.stage == kDefaultPlanetLevelCount;
     final nextPlanet = isFinalLevel
         ? GameState.instance.nextPlanetAfter(widget.planet.id)
         : null;
+    final marsMilestonePlanet = widget.planet.id == kMarsPlanetId &&
+            widget.stage == kMarsPlanetUnlockRequirement
+        ? GameState.instance.nextPlanetAfter(kMarsPlanetId)
+        : null;
     final canAdvancePlanet = nextPlanet != null && widget.onNextPlanet != null;
+    final regularRewardCoins = _rewardCoins -
+        (_milestoneRewardGranted ? kMarsLevel15MilestoneRewardCoins : 0);
 
     return Positioned.fill(
       child: Material(
@@ -459,7 +543,7 @@ class _GameplayScreenState extends State<GameplayScreen> {
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       Icon(
-                        isFinalLevel
+                        isFinalLevel || marsMilestonePlanet != null
                             ? Icons.emoji_events_rounded
                             : Icons.celebration_rounded,
                         color: AppColors.royalGold,
@@ -467,7 +551,11 @@ class _GameplayScreenState extends State<GameplayScreen> {
                       ),
                       const SizedBox(height: 5),
                       Text(
-                        isFinalLevel ? 'PLANET COMPLETE!' : 'PUZZLE COMPLETE!',
+                        marsMilestonePlanet != null
+                            ? 'CONGRATULATIONS!'
+                            : isFinalLevel
+                                ? 'PLANET COMPLETE!'
+                                : 'PUZZLE COMPLETE!',
                         textAlign: TextAlign.center,
                         style: TextStyle(
                           color: AppColors.success,
@@ -498,21 +586,28 @@ class _GameplayScreenState extends State<GameplayScreen> {
                       ),
                       const SizedBox(height: 7),
                       Text(
-                        canAdvancePlanet
-                            ? 'Amazing work! ${nextPlanet.name} is now unlocked.'
-                            : isFinalLevel
-                                ? 'Amazing work, explorer! You finished all 8 levels.'
-                                : 'Amazing work! Your next challenge is ready.',
+                        marsMilestonePlanet != null
+                            ? '${marsMilestonePlanet.name} is unlocked! Mars challenges continue.'
+                            : canAdvancePlanet
+                                ? 'Amazing work! ${nextPlanet.name} is now unlocked.'
+                                : isFinalLevel
+                                    ? 'Amazing work, explorer! You finished all ${planetUnlockRequirement(widget.planet.id)} levels.'
+                                    : 'Amazing work! Your next challenge is ready.',
                         textAlign: TextAlign.center,
                         style: const TextStyle(
                           color: Colors.white70,
                           fontWeight: FontWeight.w600,
                         ),
                       ),
+                      if (widget.planet.id == kMarsPlanetId &&
+                          widget.stage == kMarsPlanetUnlockRequirement) ...[
+                        SizedBox(height: compact ? 10 : 14),
+                        _buildMarsMilestoneReward(compact),
+                      ],
                       SizedBox(height: compact ? 9 : 12),
                       Text(
-                        _rewardCoins > 0 || _rewardGems > 0
-                            ? '+$_rewardCoins Coins'
+                        regularRewardCoins > 0 || _rewardGems > 0
+                            ? '+$regularRewardCoins Coins'
                                 '${_rewardGems > 0 ? '  •  +$_rewardGems Gems' : ''}'
                             : 'First-clear rewards already collected.',
                         textAlign: TextAlign.center,
@@ -522,26 +617,61 @@ class _GameplayScreenState extends State<GameplayScreen> {
                         ),
                       ),
                       SizedBox(height: compact ? 12 : 16),
-                      ArcadeButton(
-                        gradient: const [
-                          AppColors.playGreenTop,
-                          AppColors.playGreenBot,
-                        ],
-                        borderColor: Colors.white,
-                        onTap: _goNext,
-                        child: Text(
-                          canAdvancePlanet
-                              ? 'NEXT PLANET  ▶'
-                              : isFinalLevel
-                                  ? 'BACK TO PLANET MAP'
-                                  : 'NEXT LEVEL  ▶',
-                          textAlign: TextAlign.center,
-                          style: TextStyle(
-                            fontWeight: FontWeight.w900,
-                            fontSize: compact ? 13 : 15,
+                      if (marsMilestonePlanet != null) ...[
+                        ArcadeButton(
+                          gradient: const [
+                            AppColors.playGreenTop,
+                            AppColors.playGreenBot,
+                          ],
+                          borderColor: Colors.white,
+                          onTap: () => _openUnlockedPlanet(marsMilestonePlanet),
+                          child: Text(
+                            'OPEN ${marsMilestonePlanet.name.toUpperCase()}  ▶',
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              fontWeight: FontWeight.w900,
+                              fontSize: compact ? 13 : 15,
+                            ),
                           ),
                         ),
-                      ),
+                        const SizedBox(height: 8),
+                        ArcadeButton(
+                          gradient: const [
+                            Color(0xFF70412F),
+                            Color(0xFF3F2531),
+                          ],
+                          borderColor: const Color(0xFFFFB36F),
+                          onTap: _goNext,
+                          child: Text(
+                            'CONTINUE MARS  ▶',
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              fontWeight: FontWeight.w900,
+                              fontSize: compact ? 12 : 14,
+                            ),
+                          ),
+                        ),
+                      ] else
+                        ArcadeButton(
+                          gradient: const [
+                            AppColors.playGreenTop,
+                            AppColors.playGreenBot,
+                          ],
+                          borderColor: Colors.white,
+                          onTap: _goNext,
+                          child: Text(
+                            canAdvancePlanet
+                                ? 'NEXT PLANET  ▶'
+                                : isFinalLevel
+                                    ? 'BACK TO PLANET MAP'
+                                    : 'NEXT LEVEL  ▶',
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              fontWeight: FontWeight.w900,
+                              fontSize: compact ? 13 : 15,
+                            ),
+                          ),
+                        ),
                     ],
                   ),
                 ),
@@ -549,6 +679,106 @@ class _GameplayScreenState extends State<GameplayScreen> {
             ),
           ),
         ),
+      ),
+    );
+  }
+
+  Widget _buildMarsMilestoneReward(bool compact) {
+    return Container(
+      width: double.infinity,
+      padding: EdgeInsets.symmetric(
+        horizontal: compact ? 12 : 16,
+        vertical: compact ? 10 : 12,
+      ),
+      decoration: BoxDecoration(
+        color: const Color(0xFF30233B),
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: AppColors.royalGold.withValues(alpha: .8)),
+        boxShadow: [
+          BoxShadow(
+            color: AppColors.royalGold.withValues(alpha: .16),
+            blurRadius: 16,
+          ),
+        ],
+      ),
+      child: Column(
+        children: [
+          const Text(
+            'LEVEL 15 SPECIAL REWARD',
+            style: TextStyle(
+              color: AppColors.royalGold,
+              fontSize: 11,
+              fontWeight: FontWeight.w900,
+              letterSpacing: .7,
+            ),
+          ),
+          const SizedBox(height: 5),
+          if (_milestoneRewardGranted)
+            TweenAnimationBuilder<double>(
+              tween: Tween(begin: 0, end: 1),
+              duration: const Duration(milliseconds: 900),
+              curve: Curves.easeOutBack,
+              builder: (context, progress, _) => Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Transform.scale(
+                    scale: .65 + progress * .35,
+                    child: const Icon(
+                      Icons.monetization_on_rounded,
+                      color: Color(0xFFFFC857),
+                      size: 25,
+                    ),
+                  ),
+                  const SizedBox(width: 7),
+                  Text(
+                    '+${(kMarsLevel15MilestoneRewardCoins * progress).round()} COINS',
+                    style: const TextStyle(
+                      color: Color(0xFFFFD978),
+                      fontSize: 17,
+                      fontWeight: FontWeight.w900,
+                    ),
+                  ),
+                ],
+              ),
+            )
+          else
+            const Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(
+                  Icons.monetization_on_rounded,
+                  color: Color(0xFFFFC857),
+                  size: 23,
+                ),
+                SizedBox(width: 7),
+                Text(
+                  '1,500 COINS • ALREADY CLAIMED',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    color: Color(0xFFFFD978),
+                    fontSize: 13,
+                    fontWeight: FontWeight.w900,
+                  ),
+                ),
+              ],
+            ),
+        ],
+      ),
+    );
+  }
+
+  void _openUnlockedPlanet(PlanetConfig planet) {
+    if (!_solved || !_completionProcessed || _isNavigating) return;
+    _isNavigating = true;
+    FeedbackService.tap();
+    if (widget.onNextPlanet != null) {
+      widget.onNextPlanet!(planet);
+      return;
+    }
+
+    Navigator.of(context).pushReplacement(
+      MaterialPageRoute<void>(
+        builder: (_) => GameplayScreen(planet: planet, stage: 1),
       ),
     );
   }
@@ -612,12 +842,25 @@ class _GameplayScreenState extends State<GameplayScreen> {
   }
 
   String _marsDifficulty(int stage) {
-    if (stage <= 1) return 'VERY EASY';
-    if (stage <= 3) return 'EASY';
-    if (stage <= 5) return 'MEDIUM';
-    if (stage == 6) return 'MEDIUM-HARD';
-    if (stage == 7) return 'HARD';
-    return 'FINAL CHALLENGE';
+    return marsDifficultyForStage(stage);
+  }
+
+  Widget _walletValue(IconData icon, int value, Color color) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(icon, color: color, size: 13),
+        const SizedBox(width: 3),
+        Text(
+          '$value',
+          style: const TextStyle(
+            fontSize: 10,
+            fontWeight: FontWeight.w800,
+            color: Colors.white,
+          ),
+        ),
+      ],
+    );
   }
 
   @override
@@ -688,7 +931,7 @@ class _GameplayScreenState extends State<GameplayScreen> {
                         ArcadeButton(
                           padding: const EdgeInsets.all(7),
                           borderRadius: 14,
-                          onTap: _openEightPlanets,
+                          onTap: () => Navigator.of(context).pop(),
                           child: const Icon(Icons.arrow_back_rounded, size: 18),
                         ),
                         const SizedBox(width: 8),
@@ -761,13 +1004,34 @@ class _GameplayScreenState extends State<GameplayScreen> {
                                   border:
                                       Border.all(color: AppColors.royalGold),
                                 ),
-                                child: Text(
-                                  '💡 ${GameState.instance.hints}   🪙 ${GameState.instance.coins}'
-                                  '${widget.planet.mechanic == PuzzleMechanic.symbols || widget.planet.mechanic == PuzzleMechanic.crystalSlide || widget.planet.mechanic == PuzzleMechanic.junglePath ? '   💎 ${GameState.instance.gems}' : ''}',
-                                  style: const TextStyle(
-                                    fontSize: 11,
-                                    fontWeight: FontWeight.w800,
-                                  ),
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    _walletValue(
+                                      Icons.lightbulb_rounded,
+                                      GameState.instance.hints,
+                                      AppColors.royalGold,
+                                    ),
+                                    const SizedBox(width: 8),
+                                    _walletValue(
+                                      Icons.monetization_on_rounded,
+                                      GameState.instance.coins,
+                                      const Color(0xFFFFC857),
+                                    ),
+                                    if (widget.planet.mechanic ==
+                                            PuzzleMechanic.symbols ||
+                                        widget.planet.mechanic ==
+                                            PuzzleMechanic.crystalSlide ||
+                                        widget.planet.mechanic ==
+                                            PuzzleMechanic.junglePath) ...[
+                                      const SizedBox(width: 8),
+                                      _walletValue(
+                                        Icons.diamond_rounded,
+                                        GameState.instance.gems,
+                                        const Color(0xFFD8A7FF),
+                                      ),
+                                    ],
+                                  ],
                                 ),
                               ),
                             ),
@@ -982,8 +1246,11 @@ class _GameplayScreenState extends State<GameplayScreen> {
         ? '${widget.planet.name} is locked'
         : 'Level ${widget.stage} is locked';
     final message = !planetUnlocked
-        ? 'Complete all 8 levels on $requiredPlanet to unlock this planet.'
-        : widget.stage > 1 && widget.stage <= 8
+        ? 'Complete all ${planetUnlockRequirement(planetIndex > 0 ? kPlanets[planetIndex - 1].id : widget.planet.id)} levels on $requiredPlanet to unlock this planet.'
+        : widget.stage > 1 &&
+                (widget.planet.id == kEarthPlanetId ||
+                    widget.planet.id == kMarsPlanetId ||
+                    widget.stage <= kDefaultPlanetLevelCount)
             ? 'Complete Level ${widget.stage - 1} first to unlock Level ${widget.stage}.'
             : 'This level is not available.';
 
