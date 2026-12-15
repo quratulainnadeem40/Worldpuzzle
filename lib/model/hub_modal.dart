@@ -5,7 +5,7 @@ import 'package:world_puzzle/model/game_model.dart'
     show kAchievements, kPlanets, kRewards;
 import 'package:world_puzzle/service/feedback_service.dart';
 import 'package:world_puzzle/service/storage_service.dart';
-import '../../widgets/arcade_button.dart';
+import '../widgets/arcade_button.dart';
 
 Future<void> showHubModal(BuildContext context, Widget child) {
   return showDialog(
@@ -268,7 +268,7 @@ class RewardsModal extends StatelessWidget {
           title: 'Explorer Rewards',
           icon: Icons.card_giftcard_rounded,
           widthFactor: 0.86,
-          heightFactor: 0.86,
+          heightFactor: 0.76,
           backgroundColors: const [Color(0xFF1E293B), Color(0xFF101A2D)],
           child: Column(
             children: [
@@ -513,7 +513,7 @@ class DailyBonusModal extends StatelessWidget {
           title: '7-Day Daily Bonus',
           icon: Icons.calendar_month_rounded,
           widthFactor: 0.92,
-          heightFactor: 0.86,
+          heightFactor: 0.48,
           backgroundColors: const [Color(0xFF091440), Color(0xFF030A28)],
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -787,12 +787,21 @@ class _ProfileEditModalState extends State<ProfileEditModal> {
   }
 
   @override
+  void dispose() {
+    _ctrl.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     return _ArcadeModalFrame(
       title: 'Astronaut Profile',
       icon: Icons.person_rounded,
+      widthFactor: 0.86,
+      heightFactor: 0.44,
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
+        mainAxisSize: MainAxisSize.min,
         children: [
           TextField(
             controller: _ctrl,
@@ -834,7 +843,7 @@ class SettingsModal extends StatelessWidget {
           title: 'Game Settings',
           icon: Icons.settings_rounded,
           widthFactor: 0.86,
-          heightFactor: 0.82,
+          heightFactor: 0.78,
           backgroundColors: const [Color(0xFF1E293B), Color(0xFF111827)],
           child: Column(
             children: [

@@ -252,6 +252,17 @@ class _ProfileChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final activePlanet = kPlanets.firstWhere(
+      (planet) =>
+          planet.id == state.selectedPlanetId && state.isPlanetUnlocked(planet.id),
+      orElse: () => kPlanets.firstWhere(
+        (planet) => state.isPlanetUnlocked(planet.id),
+        orElse: () => kPlanets.first,
+      ),
+    );
+    final currentPlanetLevel = state.playerLevel;
+    final progress = state.levelProgress.clamp(0.0, 1.0).toDouble();
+
     return GestureDetector(
       onTap: () {
         FeedbackService.tap();
@@ -300,35 +311,44 @@ class _ProfileChip extends StatelessWidget {
                 mainAxisAlignment: MainAxisAlignment.center,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    state.playerName,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontSize: 10,
-                      height: 1,
-                      fontWeight: FontWeight.w900,
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerLeft,
+                    child: Text(
+                      state.playerName,
+                      maxLines: 1,
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 10,
+                        height: 1,
+                        fontWeight: FontWeight.w900,
+                      ),
                     ),
                   ),
                   const SizedBox(height: 2),
-                  Text(
-                    '★ Lv. ${state.playerLevel}',
-                    style: const TextStyle(
-                      color: Color(0xFFFFD43B),
-                      fontSize: 9,
-                      height: 1,
-                      fontWeight: FontWeight.w900,
+                  const SizedBox(height: 3),
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerLeft,
+                    child: Text(
+                      '${activePlanet.name}  ·  Level $currentPlanetLevel',
+                      maxLines: 1,
+                      style: const TextStyle(
+                        color: Color(0xFFFFD43B),
+                        fontSize: 9,
+                        height: 1,
+                        fontWeight: FontWeight.w800,
+                      ),
                     ),
                   ),
-                  const SizedBox(height: 2),
+                  const SizedBox(height: 4),
                   ClipRRect(
                     borderRadius: BorderRadius.circular(8),
-                    child: const LinearProgressIndicator(
-                      value: .68,
-                      minHeight: 4,
-                      backgroundColor: Color(0xFF020817),
-                      valueColor: AlwaysStoppedAnimation(
+                    child: LinearProgressIndicator(
+                      value: progress,
+                      minHeight: 3,
+                      backgroundColor: const Color(0xFF020817),
+                      valueColor: const AlwaysStoppedAnimation(
                         Color(0xFFFFC21C),
                       ),
                     ),

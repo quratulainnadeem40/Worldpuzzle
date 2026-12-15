@@ -564,6 +564,7 @@ class _DailyBonusModalState extends State<DailyBonusModal> {
               maxWidth: 480,
               maxHeight: MediaQuery.sizeOf(context).height * 0.86,
             ),
+            height: MediaQuery.sizeOf(context).height * 0.48,
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
               gradient: const LinearGradient(
