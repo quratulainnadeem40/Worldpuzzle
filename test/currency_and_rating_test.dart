@@ -81,6 +81,7 @@ void main() {
     expect(state.activeGameplay, progress);
 
     await state.recordStageWin(1, 3, 2);
+    await state.flushGameplayProgress();
     expect(state.activeGameplay, isNull);
     await state.init();
     expect(state.activeGameplay, isNull);
@@ -142,6 +143,7 @@ void main() {
       findsOneWidget,
     );
     expect(find.textContaining('+90 Coins'), findsOneWidget);
+    await tester.runAsync(state.flushGameplayProgress);
   });
 
   testWidgets('startup offers resume and returns directly to saved gameplay',
@@ -166,7 +168,10 @@ void main() {
       'hintUses': 1,
       'elapsedMilliseconds': 12000,
       'completionProcessed': false,
-      'puzzleState': {},
+      'puzzleState': {
+        'slots': [0, null, null, null],
+        'completed': false,
+      },
     });
     await tester.pumpWidget(const MaterialApp(home: MainHubScreen()));
     await tester.pump();
@@ -181,6 +186,9 @@ void main() {
     expect(state.activeGameplay?['stage'], 1);
     expect(state.activeGameplay?['mistakes'], 2);
     expect(state.activeGameplay?['attempts'], 3);
+    expect(find.byKey(const ValueKey('earth-board-piece-0')), findsOneWidget);
+    expect(find.byKey(const ValueKey('earth-piece-0')), findsNothing);
     expect(tester.takeException(), isNull);
+    await tester.runAsync(state.flushGameplayProgress);
   });
 }

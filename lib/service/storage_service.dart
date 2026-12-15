@@ -56,7 +56,7 @@ class GameState extends ChangeNotifier with WidgetsBindingObserver {
   bool ratedApp = false;
   Map<String, dynamic>? _activeGameplay;
   String? _activeGameplayJson;
-  Future<void> _gameplaySaveQueue = Future<void>.value();
+  Future<void>? _gameplaySaveQueue;
 
   Map<String, int> stageStars = {};
   Map<int, String> marsLevelConfigurations = {};
@@ -68,6 +68,8 @@ class GameState extends ChangeNotifier with WidgetsBindingObserver {
   Set<int> ownedSuits = {0};
 
   Future<void> init() async {
+    final pendingGameplayWrite = _gameplaySaveQueue;
+    if (pendingGameplayWrite != null) await pendingGameplayWrite;
     _prefs = await SharedPreferences.getInstance();
     _activeGameplay = null;
     _activeGameplayJson = null;
@@ -240,35 +242,56 @@ class GameState extends ChangeNotifier with WidgetsBindingObserver {
           _activeGameplay?['stage'] == stage) {
         return clearGameplayProgress();
       }
-      return _gameplaySaveQueue;
+      return _gameplaySaveQueue ?? Future<void>.value();
     }
     final encoded = jsonEncode(progress);
     _activeGameplayJson = encoded;
     _activeGameplay = Map<String, dynamic>.from(
       jsonDecode(encoded) as Map<String, dynamic>,
     );
-    _gameplaySaveQueue = _gameplaySaveQueue.then((_) async {
+    return _queueGameplayWrite(() async {
       await _prefs.setString(_activeGameplayKey, encoded);
     });
-    return _gameplaySaveQueue;
   }
 
   Future<void> clearGameplayProgress() {
     _activeGameplay = null;
     _activeGameplayJson = null;
-    _gameplaySaveQueue = _gameplaySaveQueue.then((_) async {
+    return _queueGameplayWrite(() async {
       await _prefs.remove(_activeGameplayKey);
     });
-    return _gameplaySaveQueue;
   }
 
   Future<void> flushGameplayProgress() {
     final encoded = _activeGameplayJson;
-    if (encoded == null || !_initialized) return _gameplaySaveQueue;
-    _gameplaySaveQueue = _gameplaySaveQueue.then((_) async {
+    if (encoded == null || !_initialized) {
+      return _gameplaySaveQueue ?? Future<void>.value();
+    }
+    return _queueGameplayWrite(() async {
       await _prefs.setString(_activeGameplayKey, encoded);
     });
-    return _gameplaySaveQueue;
+  }
+
+  Future<void> _queueGameplayWrite(Future<void> Function() write) {
+    final pendingWrite = _gameplaySaveQueue;
+    final completer = Completer<void>();
+    final completion = completer.future;
+    _gameplaySaveQueue = completion;
+
+    unawaited(() async {
+      try {
+        if (pendingWrite != null) await pendingWrite;
+        await write();
+        completer.complete();
+      } catch (error, stackTrace) {
+        completer.completeError(error, stackTrace);
+      } finally {
+        if (identical(_gameplaySaveQueue, completion)) {
+          _gameplaySaveQueue = null;
+        }
+      }
+    }());
+    return completion;
   }
 
   Future<void> saveMarsLevelConfiguration(
@@ -758,11 +781,9 @@ class GameState extends ChangeNotifier with WidgetsBindingObserver {
   }
 
   Future<void> resetAllProgress() async {
-    debugPrint('reset progress: waiting for gameplay writes');
-    await _gameplaySaveQueue;
-    debugPrint('reset progress: clearing preferences');
+    final pendingGameplayWrite = _gameplaySaveQueue;
+    if (pendingGameplayWrite != null) await pendingGameplayWrite;
     await _prefs.clear();
-    debugPrint('reset progress: preferences cleared');
     _activeGameplay = null;
     _activeGameplayJson = null;
 

@@ -30,8 +30,6 @@ void main() {
         const MaterialApp(home: RewardsAndMoreScreen()),
       );
       await tester.pumpAndSettle();
-      // ignore: avoid_print
-      print('step: home rendered');
       expect(tester.takeException(), isNull);
 
       for (final title in cardTitles) {
@@ -61,27 +59,15 @@ void main() {
       SharedPreferences.setMockInitialValues({});
       final state = GameState.instance;
       await state.init();
-      // ignore: avoid_print
-      print('step: init complete');
       await state.resetAllProgress();
-      // ignore: avoid_print
-      print('step: reset complete');
       await state.recordStageWin(1, 1, 1);
-      // ignore: avoid_print
-      print('step: win complete');
-      // ignore: avoid_print
-      print('step: state initialized');
 
       await tester.pumpWidget(
         const MaterialApp(home: RewardsAndMoreScreen()),
       );
-      // ignore: avoid_print
-      print('step: pump widget done');
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
       expect(find.text('1'), findsNWidgets(3));
-      // ignore: avoid_print
-      print('step: full interaction home rendered');
 
       await tester.tap(find.text('Achievements').first);
       await tester.pumpAndSettle();
@@ -142,8 +128,6 @@ void main() {
 
       await state.recordStageWin(1, 2, 3);
       await state.recordStageWin(1, 3, 3);
-      // ignore: avoid_print
-      print('step: before suits');
       await tester.ensureVisible(find.text('Explorer Suits').first);
       await tester.tap(find.text('Explorer Suits').first);
       await tester.pumpAndSettle();
@@ -258,7 +242,7 @@ void main() {
     expect(state.dailyBonusNotificationCount, 0);
   });
 
-  testWidgets('hub daily bonus cards wrap and show only the claimed day',
+  testWidgets('hub daily bonus cards scroll and show the claimed day',
       (tester) async {
     tester.view.physicalSize = const Size(320, 480);
     tester.view.devicePixelRatio = 1;
@@ -287,7 +271,10 @@ void main() {
     );
     await tester.tap(find.text('Open daily bonus'));
     await tester.pumpAndSettle();
-    expect(find.text('Day 7'), findsOneWidget);
+    expect(find.text('Day 1'), findsOneWidget);
+    await tester.drag(find.byType(ListView).last, const Offset(-1000, 0));
+    await tester.pumpAndSettle();
+    expect(find.text('Day 7 ★'), findsOneWidget);
     expect(tester.takeException(), isNull);
 
     await tester.ensureVisible(find.text('Claim Day 1 Bonus!'));
@@ -297,6 +284,8 @@ void main() {
     expect(state.dailyStreakDay, 2);
     expect(state.dailyBonusNotificationCount, 0);
     expect(find.text('Come Back Tomorrow ✓'), findsOneWidget);
+    await tester.drag(find.byType(ListView).last, const Offset(1000, 0));
+    await tester.pumpAndSettle();
     expect(find.byIcon(Icons.check_rounded), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
