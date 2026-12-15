@@ -3,6 +3,26 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:world_puzzle/puzzle/earth_image_catalog.dart';
 
+Widget _buildEarthAssetImage(
+  String assetPath,
+  EarthPuzzleImageSource source, {
+  double opacity = 1,
+}) {
+  return Opacity(
+    opacity: opacity,
+    child: Image.asset(
+      assetPath,
+      fit: BoxFit.cover,
+      gaplessPlayback: true,
+      errorBuilder: (context, error, stackTrace) {
+        return CustomPaint(
+          painter: EarthPicturePainter(source),
+        );
+      },
+    ),
+  );
+}
+
 class EarthPicturePreview extends StatelessWidget {
   final int stage;
 
@@ -12,7 +32,7 @@ class EarthPicturePreview extends StatelessWidget {
   Widget build(BuildContext context) {
     final image = EarthImageCatalog.forLevel(stage);
     if (image.assetPath != null) {
-      return Image.asset(image.assetPath!, fit: BoxFit.cover);
+      return _buildEarthAssetImage(image.assetPath!, image);
     }
     return CustomPaint(painter: EarthPicturePainter(image));
   }
@@ -232,12 +252,10 @@ class EarthImageSegment extends StatelessWidget {
                   top: -row * size.height,
                   width: size.width * columns,
                   height: size.height * rows,
-                  child: Opacity(
+                  child: _buildEarthAssetImage(
+                    source.assetPath!,
+                    source,
                     opacity: opacity,
-                    child: Image.asset(
-                      source.assetPath!,
-                      fit: BoxFit.cover,
-                    ),
                   ),
                 ),
               ],

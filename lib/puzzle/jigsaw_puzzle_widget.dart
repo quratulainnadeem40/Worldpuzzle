@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/gestures.dart';
@@ -124,7 +125,7 @@ class _JigsawPuzzleWidgetState extends State<JigsawPuzzleWidget> {
 
     _placement.movePiece(nextPiece, nextPiece);
     setState(() => _hintedPiece = null);
-    FeedbackService.tap();
+    unawaited(FeedbackService.hint());
     _saveState();
 
     if (_placement.isComplete) {
@@ -142,11 +143,12 @@ class _JigsawPuzzleWidgetState extends State<JigsawPuzzleWidget> {
       _hintedPiece = null;
     });
     _saveState();
+    unawaited(FeedbackService.place());
     if (_placement.isCorrectAtSlot(slot)) {
-      FeedbackService.tap();
+      unawaited(FeedbackService.success());
     } else {
       widget.onMistake?.call();
-      FeedbackService.error();
+      unawaited(FeedbackService.error());
     }
 
     if (_placement.isComplete) _reportSolved();
@@ -158,13 +160,14 @@ class _JigsawPuzzleWidgetState extends State<JigsawPuzzleWidget> {
     }
     setState(() => _hintedPiece = null);
     _saveState();
-    FeedbackService.tap();
+    unawaited(FeedbackService.place());
   }
 
   void _reportSolved() {
     if (_completionReported) return;
     setState(() => _completionReported = true);
     _saveState();
+    unawaited(FeedbackService.levelComplete());
     widget.onSolved();
   }
 
@@ -273,7 +276,13 @@ class _JigsawPuzzleWidgetState extends State<JigsawPuzzleWidget> {
                 _image.assetPath == null ? EarthPicturePainter(_image) : null,
             child: _image.assetPath == null
                 ? const SizedBox.expand()
-                : Image.asset(_image.assetPath!, fit: BoxFit.cover),
+                : Image.asset(
+                    _image.assetPath!,
+                    fit: BoxFit.cover,
+                    gaplessPlayback: true,
+                    errorBuilder: (context, error, stackTrace) =>
+                        CustomPaint(painter: EarthPicturePainter(_image)),
+                  ),
           ),
         ),
       ),
@@ -338,7 +347,7 @@ class _JigsawPuzzleWidgetState extends State<JigsawPuzzleWidget> {
               ),
               const SizedBox(height: 3),
               Text(
-                '${_level.difficulty}  •  Hold a piece and drag it to its place',
+                '${_level.difficulty}  •  Drag a piece to its matching slot',
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
@@ -499,11 +508,12 @@ class _JigsawPuzzleWidgetState extends State<JigsawPuzzleWidget> {
               if (piece == null)
                 _slotArtwork(slot, false, isHinted, true)
               else
-                LongPressDraggable<PuzzlePieceDrag>(
+                Draggable<PuzzlePieceDrag>(
                   key: ValueKey('earth-board-piece-$piece'),
                   data: PuzzlePieceDrag(pieceId: piece, sourceSlot: slot),
-                  delay: const Duration(milliseconds: 250),
                   maxSimultaneousDrags: 1,
+                  dragAnchorStrategy: pointerDragAnchorStrategy,
+                  onDragStarted: () => unawaited(FeedbackService.pickup()),
                   feedback: Material(
                     color: Colors.transparent,
                     child: SizedBox(
@@ -587,7 +597,7 @@ class _JigsawPuzzleWidgetState extends State<JigsawPuzzleWidget> {
                 const SizedBox(width: 4),
                 Expanded(
                   child: Text(
-                    'SWIPE TO SCROLL • HOLD A PIECE TO DRAG',
+                    'SWIPE TO SCROLL • DRAG A PIECE TO PLACE',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
@@ -640,12 +650,12 @@ class _JigsawPuzzleWidgetState extends State<JigsawPuzzleWidget> {
                     compact,
                     isHinted: isHinted,
                   );
-                  return LongPressDraggable<PuzzlePieceDrag>(
+                  return Draggable<PuzzlePieceDrag>(
                     key: ValueKey('earth-piece-$piece'),
                     data: PuzzlePieceDrag(pieceId: piece, sourceSlot: null),
-                    // A normal swipe scrolls the tray. Holding a piece starts drag.
-                    delay: const Duration(milliseconds: 250),
                     maxSimultaneousDrags: 1,
+                    dragAnchorStrategy: pointerDragAnchorStrategy,
+                    onDragStarted: () => unawaited(FeedbackService.pickup()),
                     feedback: Material(
                       color: Colors.transparent,
                       child: SizedBox(

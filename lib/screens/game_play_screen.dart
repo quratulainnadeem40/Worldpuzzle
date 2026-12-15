@@ -34,6 +34,8 @@ class GameplayScreen extends StatefulWidget {
 
 class _GameplayScreenState extends State<GameplayScreen>
     with WidgetsBindingObserver {
+  static const int _hintCoinPrice = kDefaultHintCoinCost;
+
   int _resetSeed = 0;
   int _hintTrigger = 0;
   bool _solved = false;
@@ -52,6 +54,7 @@ class _GameplayScreenState extends State<GameplayScreen>
   final Stopwatch _levelStopwatch = Stopwatch();
   int _attempts = 0;
   int _hintUses = 0;
+  int _freeHintsLeft = kFreeHintsPerGame;
   int _elapsedBeforeResume = 0;
   Map<String, dynamic> _puzzleState = {};
   bool _restoreCompletedLevel = false;
@@ -70,6 +73,10 @@ class _GameplayScreenState extends State<GameplayScreen>
         _mistakes = (saved['mistakes'] as int?) ?? 0;
         _attempts = (saved['attempts'] as int?) ?? 1;
         _hintUses = (saved['hintUses'] as int?) ?? 0;
+        final savedFreeHints = saved['freeHintsLeft'];
+        _freeHintsLeft = savedFreeHints is int
+            ? savedFreeHints.clamp(0, kFreeHintsPerGame)
+            : (kFreeHintsPerGame - _hintUses).clamp(0, kFreeHintsPerGame);
         _elapsedBeforeResume = (saved['elapsedMilliseconds'] as int?) ?? 0;
         final puzzleState = saved['puzzleState'];
         if (puzzleState is Map<String, dynamic>) {
@@ -77,8 +84,21 @@ class _GameplayScreenState extends State<GameplayScreen>
         }
         _restoreCompletedLevel =
             saved['completionProcessed'] == true || _savedPuzzleIsComplete;
+        state.prepareGameSession(
+          planetId: widget.planet.id,
+          stage: widget.stage,
+          restoredFreeHints: _freeHintsLeft,
+          forceReset: false,
+        );
       } else {
         _attempts = 1;
+        _freeHintsLeft = kFreeHintsPerGame;
+        state.prepareGameSession(
+          planetId: widget.planet.id,
+          stage: widget.stage,
+          restoredFreeHints: kFreeHintsPerGame,
+          forceReset: true,
+        );
       }
       if (state.levelConfiguration(widget.planet.id, widget.stage) == null) {
         final configuration =
@@ -148,6 +168,7 @@ class _GameplayScreenState extends State<GameplayScreen>
         'mistakes': _mistakes,
         'attempts': _attempts,
         'hintUses': _hintUses,
+        'freeHintsLeft': _freeHintsLeft,
         'elapsedMilliseconds':
             _elapsedBeforeResume + _levelStopwatch.elapsedMilliseconds,
         'completionProcessed': _completionProcessed,
@@ -230,7 +251,10 @@ class _GameplayScreenState extends State<GameplayScreen>
       _solved = true;
       _showCompletionOverlay = !revealEarthPicture;
     });
-    await FeedbackService.success();
+    if (reward.coins > 0) {
+      await FeedbackService.coin();
+    }
+    await FeedbackService.levelComplete();
 
     if (revealEarthPicture) {
       await Future<void>.delayed(const Duration(milliseconds: 1500));
@@ -274,64 +298,169 @@ class _GameplayScreenState extends State<GameplayScreen>
           details: {'coins': kPlanetMilestoneRewardCoins},
         ),
       );
+      await FeedbackService.coin();
       await FeedbackService.success();
     } finally {
       if (mounted) setState(() => _milestoneClaimInFlight = false);
     }
   }
 
-  Future<void> _triggerHint() async {
+  bool _canRequestHint() {
     if (_jungleEditing) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Disconnect a path before using a hint.')),
       );
-      return;
+      return false;
     }
     if (_solved ||
         _completionProcessed ||
         _hintRequestInFlight ||
         (widget.planet.mechanic == PuzzleMechanic.crystalSlide &&
             _crystalHintPending)) {
+      return false;
+    }
+    return true;
+  }
+
+  Future<void> _applyGrantedHint() async {
+    if (_solved || _completionProcessed) return;
+    _hintUses++;
+    unawaited(
+      GameState.instance.recordAnalyticsEvent(
+        event: 'hint_used',
+        planetId: widget.planet.id,
+        stage: widget.stage,
+        difficulty: difficultyLabelForStage(widget.stage),
+        details: {'hintNumber': _hintUses},
+      ),
+    );
+    await FeedbackService.hint();
+    if (!mounted) return;
+    setState(() {
+      if (widget.planet.mechanic == PuzzleMechanic.crystalSlide) {
+        _crystalHintPending = true;
+      }
+      _hintTrigger++;
+    });
+    _saveProgress();
+  }
+
+  Future<void> _triggerHint() async {
+    if (!_canRequestHint()) return;
+    if (_freeHintsLeft <= 0) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'All 3 free hints used. Tap BUY below the hint icon to buy with coins.',
+          ),
+        ),
+      );
       return;
     }
+
     setState(() => _hintRequestInFlight = true);
     try {
-      final ok = await GameState.instance.useHint();
-      if (!mounted) return;
-      if (!ok) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Need 100 Coins or 1 Hint for a clue!')),
-        );
-        return;
-      }
-      if (!_solved && !_completionProcessed) {
-        _hintUses++;
-        unawaited(
-          GameState.instance.recordAnalyticsEvent(
-            event: 'hint_used',
-            planetId: widget.planet.id,
-            stage: widget.stage,
-            difficulty: difficultyLabelForStage(widget.stage),
-            details: {'hintNumber': _hintUses},
-          ),
-        );
-        setState(() {
-          if (widget.planet.mechanic == PuzzleMechanic.crystalSlide) {
-            _crystalHintPending = true;
-          }
-          _hintTrigger++;
-        });
-        _saveProgress();
-      }
+      final consumed = await GameState.instance.consumeGameFreeHint();
+      if (!mounted || !consumed) return;
+      setState(() {
+        _freeHintsLeft = GameState.instance.gameFreeHintsRemaining;
+      });
+      _saveProgress();
+      await _applyGrantedHint();
     } finally {
       if (mounted) setState(() => _hintRequestInFlight = false);
     }
+  }
+
+  Future<void> _buyHint() async {
+    if (!_canRequestHint()) return;
+    final state = GameState.instance;
+    if (state.coins < _hintCoinPrice) {
+      await FeedbackService.error();
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            'Insufficient coins! You have ${state.coins} coins, but $_hintCoinPrice coins are required.',
+          ),
+        ),
+      );
+      return;
+    }
+
+    setState(() => _hintRequestInFlight = true);
+    try {
+      final purchased = await state.buyHintWithCoins(coinCost: _hintCoinPrice);
+      if (!mounted) return;
+      if (!purchased) {
+        await FeedbackService.error();
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              'Insufficient coins! You have ${state.coins} coins, but $_hintCoinPrice coins are required.',
+            ),
+          ),
+        );
+        return;
+      }
+      await FeedbackService.coin();
+      await _applyGrantedHint();
+    } finally {
+      if (mounted) setState(() => _hintRequestInFlight = false);
+    }
+  }
+
+  Widget _buildBuyHintButton(int coins) {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(
+          'Balance: $coins coins',
+          style: const TextStyle(
+            fontSize: 10,
+            fontWeight: FontWeight.w700,
+            color: Colors.white70,
+          ),
+        ),
+        const SizedBox(height: 3),
+        SizedBox(
+          height: 26,
+          child: ElevatedButton(
+            style: ElevatedButton.styleFrom(
+              backgroundColor: Colors.green.shade600,
+              foregroundColor: Colors.white,
+              padding: const EdgeInsets.symmetric(horizontal: 10),
+              minimumSize: Size.zero,
+              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(8),
+              ),
+            ),
+            onPressed: _buyHint,
+            child: const Text(
+              'BUY • $_hintCoinPrice',
+              style: TextStyle(
+                fontSize: 11,
+                fontWeight: FontWeight.w900,
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
   }
 
   void _triggerReset() {
     if (_solved || _completionProcessed || _hintRequestInFlight) return;
     FeedbackService.tap();
     _attempts++;
+    _freeHintsLeft = kFreeHintsPerGame;
+    GameState.instance.prepareGameSession(
+      planetId: widget.planet.id,
+      stage: widget.stage,
+      restoredFreeHints: kFreeHintsPerGame,
+      forceReset: true,
+    );
     _elapsedBeforeResume = 0;
     _levelStopwatch
       ..reset()
@@ -1202,26 +1331,62 @@ class _GameplayScreenState extends State<GameplayScreen>
   }
 
   Widget _buildMarsControls(bool compact) {
-    return Row(
-      children: [
-        Expanded(
-            child: _marsActionButton('HINT', Icons.lightbulb_rounded,
-                const Color(0xFFFFC857), _triggerHint, compact)),
-        SizedBox(width: compact ? 7 : 10),
-        Expanded(
-            child: _marsActionButton('RESET', Icons.refresh_rounded,
-                const Color(0xFF68D9FF), _triggerReset, compact)),
-        SizedBox(width: compact ? 7 : 10),
-        Expanded(
-          child: _marsActionButton(
-              'NEXT',
-              Icons.arrow_forward_rounded,
-              _solved ? const Color(0xFF79E5A8) : const Color(0xFF77819E),
-              _goNext,
-              compact,
-              enabled: _solved),
-        ),
-      ],
+    return AnimatedBuilder(
+      animation: GameState.instance,
+      builder: (context, _) {
+        final coins = GameState.instance.coins;
+        return Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      _marsActionButton(
+                        'HINT ($_freeHintsLeft)',
+                        Icons.lightbulb_rounded,
+                        const Color(0xFFFFC857),
+                        _triggerHint,
+                        compact,
+                      ),
+                      if (_freeHintsLeft == 0) ...[
+                        const SizedBox(height: 4),
+                        _buildBuyHintButton(coins),
+                      ],
+                    ],
+                  ),
+                ),
+                SizedBox(width: compact ? 7 : 10),
+                Expanded(
+                  child: _marsActionButton(
+                    'RESET',
+                    Icons.refresh_rounded,
+                    const Color(0xFF68D9FF),
+                    _triggerReset,
+                    compact,
+                  ),
+                ),
+                SizedBox(width: compact ? 7 : 10),
+                Expanded(
+                  child: _marsActionButton(
+                    'NEXT',
+                    Icons.arrow_forward_rounded,
+                    _solved
+                        ? const Color(0xFF79E5A8)
+                        : const Color(0xFF77819E),
+                    _goNext,
+                    compact,
+                    enabled: _solved,
+                  ),
+                ),
+              ],
+            ),
+          ],
+        );
+      },
     );
   }
 
@@ -1435,7 +1600,7 @@ class _GameplayScreenState extends State<GameplayScreen>
                                   children: [
                                     _walletValue(
                                       Icons.lightbulb_rounded,
-                                      GameState.instance.hints,
+                                      _freeHintsLeft,
                                       AppColors.royalGold,
                                     ),
                                     const SizedBox(width: 8),
@@ -1558,99 +1723,115 @@ class _GameplayScreenState extends State<GameplayScreen>
 
                     // HINT / RESET / NEXT CONTROLS
                     if (!_solved)
-                      FittedBox(
-                        fit: BoxFit.scaleDown,
-                        child: Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            ArcadeButton(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 14,
-                                vertical: 6,
-                              ),
-                              onTap: _triggerHint,
-                              child: const Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Icon(
-                                    Icons.lightbulb_rounded,
-                                    color: AppColors.royalGold,
-                                    size: 18,
-                                  ),
-                                  SizedBox(width: 4),
-                                  Text(
-                                    'Hint',
-                                    style: TextStyle(
-                                      fontSize: 12,
-                                      fontWeight: FontWeight.w800,
+                      AnimatedBuilder(
+                        animation: GameState.instance,
+                        builder: (context, _) {
+                          final coins = GameState.instance.coins;
+                          return FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Row(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Column(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    ArcadeButton(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 14,
+                                        vertical: 6,
+                                      ),
+                                      onTap: _triggerHint,
+                                      child: Row(
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          const Icon(
+                                            Icons.lightbulb_rounded,
+                                            color: AppColors.royalGold,
+                                            size: 18,
+                                          ),
+                                          const SizedBox(width: 4),
+                                          Text(
+                                            'Hint ($_freeHintsLeft)',
+                                            style: const TextStyle(
+                                              fontSize: 12,
+                                              fontWeight: FontWeight.w800,
+                                            ),
+                                          ),
+                                        ],
+                                      ),
                                     ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                            const SizedBox(width: 12),
-                            ArcadeButton(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 14,
-                                vertical: 6,
-                              ),
-                              onTap: _triggerReset,
-                              child: const Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Icon(
-                                    Icons.refresh_rounded,
-                                    color: Color(0xFF38BDF8),
-                                    size: 18,
-                                  ),
-                                  SizedBox(width: 4),
-                                  Text(
-                                    'Reset',
-                                    style: TextStyle(
-                                      fontSize: 12,
-                                      fontWeight: FontWeight.w800,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                            const SizedBox(width: 12),
-                            ArcadeButton(
-                              gradient: _solved
-                                  ? const [
-                                      AppColors.playGreenTop,
-                                      AppColors.playGreenBot,
-                                    ]
-                                  : const [
-                                      Color(0xFF2B6CB0),
-                                      Color(0xFF132D63)
+                                    if (_freeHintsLeft == 0) ...[
+                                      const SizedBox(height: 4),
+                                      _buildBuyHintButton(coins),
                                     ],
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 14,
-                                vertical: 6,
-                              ),
-                              onTap: _goNext,
-                              child: const Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Icon(
-                                    Icons.arrow_forward_rounded,
-                                    color: AppColors.royalGold,
-                                    size: 18,
+                                  ],
+                                ),
+                                const SizedBox(width: 12),
+                                ArcadeButton(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 14,
+                                    vertical: 6,
                                   ),
-                                  SizedBox(width: 4),
-                                  Text(
-                                    'Next',
-                                    style: TextStyle(
-                                      fontSize: 12,
-                                      fontWeight: FontWeight.w800,
-                                    ),
+                                  onTap: _triggerReset,
+                                  child: const Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Icon(
+                                        Icons.refresh_rounded,
+                                        color: Color(0xFF38BDF8),
+                                        size: 18,
+                                      ),
+                                      SizedBox(width: 4),
+                                      Text(
+                                        'Reset',
+                                        style: TextStyle(
+                                          fontSize: 12,
+                                          fontWeight: FontWeight.w800,
+                                        ),
+                                      ),
+                                    ],
                                   ),
-                                ],
-                              ),
+                                ),
+                                const SizedBox(width: 12),
+                                ArcadeButton(
+                                  gradient: _solved
+                                      ? const [
+                                          AppColors.playGreenTop,
+                                          AppColors.playGreenBot,
+                                        ]
+                                      : const [
+                                          Color(0xFF2B6CB0),
+                                          Color(0xFF132D63)
+                                        ],
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 14,
+                                    vertical: 6,
+                                  ),
+                                  onTap: _goNext,
+                                  child: const Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Icon(
+                                        Icons.arrow_forward_rounded,
+                                        color: AppColors.royalGold,
+                                        size: 18,
+                                      ),
+                                      SizedBox(width: 4),
+                                      Text(
+                                        'Next',
+                                        style: TextStyle(
+                                          fontSize: 12,
+                                          fontWeight: FontWeight.w800,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ],
                             ),
-                          ],
-                        ),
+                          );
+                        },
                       ),
                   ],
                 ),

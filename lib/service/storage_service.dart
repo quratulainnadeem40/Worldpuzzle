@@ -20,6 +20,8 @@ const String kMarsLevel15MilestoneRewardId = 'mars_level_15_milestone';
 const int kMarsLevel15MilestoneRewardCoins = 1500;
 const int kPlanetMilestoneRewardCoins = 1500;
 const int kMaximumStoredAnalyticsEvents = 1000;
+const int kFreeHintsPerGame = 3;
+const int kDefaultHintCoinCost = 50;
 const String _activeGameplayKey = 'activeGameplay';
 
 String planetMilestoneRewardId(int planetId) => planetId == kMarsPlanetId
@@ -58,6 +60,10 @@ class GameState extends ChangeNotifier with WidgetsBindingObserver {
   String? _activeGameplayJson;
   Future<void>? _gameplaySaveQueue;
 
+  String? _activeGameSessionKey;
+  int _gameFreeHintsRemaining = kFreeHintsPerGame;
+  bool _hintTransactionInProgress = false;
+
   Map<String, int> stageStars = {};
   Map<int, String> marsLevelConfigurations = {};
   Map<String, String> levelConfigurations = {};
@@ -66,6 +72,53 @@ class GameState extends ChangeNotifier with WidgetsBindingObserver {
   Set<String> unlockedAchievements = {};
   Set<String> claimedRewards = {};
   Set<int> ownedSuits = {0};
+
+  int get gameFreeHintsRemaining => _gameFreeHintsRemaining;
+
+  void prepareGameSession({
+    required int planetId,
+    required int stage,
+    int? restoredFreeHints,
+    bool forceReset = false,
+  }) {
+    final sessionKey = '${planetId}_$stage';
+    if (forceReset || _activeGameSessionKey != sessionKey) {
+      _activeGameSessionKey = sessionKey;
+      _gameFreeHintsRemaining =
+          (restoredFreeHints ?? kFreeHintsPerGame).clamp(0, kFreeHintsPerGame);
+      notifyListeners();
+    } else if (restoredFreeHints != null) {
+      _gameFreeHintsRemaining = restoredFreeHints.clamp(0, kFreeHintsPerGame);
+      notifyListeners();
+    }
+  }
+
+  Future<bool> consumeGameFreeHint() async {
+    if (_hintTransactionInProgress) return false;
+    if (_gameFreeHintsRemaining <= 0) return false;
+    _hintTransactionInProgress = true;
+    try {
+      _gameFreeHintsRemaining--;
+      notifyListeners();
+      return true;
+    } finally {
+      _hintTransactionInProgress = false;
+    }
+  }
+
+  Future<bool> buyHintWithCoins({int coinCost = kDefaultHintCoinCost}) async {
+    if (_hintTransactionInProgress) return false;
+    if (coinCost < 0 || coins < coinCost) return false;
+    _hintTransactionInProgress = true;
+    try {
+      coins -= coinCost;
+      if (coins < 0) coins = 0;
+      await _save();
+      return true;
+    } finally {
+      _hintTransactionInProgress = false;
+    }
+  }
 
   Future<void> init() async {
     final pendingGameplayWrite = _gameplaySaveQueue;
@@ -463,10 +516,12 @@ class GameState extends ChangeNotifier with WidgetsBindingObserver {
 
   bool _hasCompletedPlanetUnlockStages(int planetId) {
     final requirement = planetUnlockRequirement(planetId);
-    return List<bool>.generate(
-      requirement,
-      (index) => (stageStars['${planetId}_${index + 1}'] ?? 0) > 0,
-    ).every((completed) => completed);
+    for (var stage = 1; stage <= requirement; stage++) {
+      if ((stageStars['${planetId}_$stage'] ?? 0) <= 0) {
+        return false;
+      }
+    }
+    return true;
   }
 
   bool isStageUnlocked(int planetId, int stage) {
@@ -578,7 +633,6 @@ class GameState extends ChangeNotifier with WidgetsBindingObserver {
     }
   }
 
-  // Each card owns an independent count derived only from its own data.
   int get achievementsNotificationCount => kAchievements.where((item) {
         return isAchievementUnlocked(item.id) &&
             !claimedAchievements.contains(item.id);
@@ -656,18 +710,9 @@ class GameState extends ChangeNotifier with WidgetsBindingObserver {
   }
 
   Future<bool> useHint() async {
-    if (hints > 0) {
-      hints--;
-      await _save();
-      return true;
+    if (_gameFreeHintsRemaining > 0) {
+      return consumeGameFreeHint();
     }
-
-    if (coins >= 100) {
-      coins -= 100;
-      await _save();
-      return true;
-    }
-
     return false;
   }
 
@@ -680,7 +725,6 @@ class GameState extends ChangeNotifier with WidgetsBindingObserver {
     int? unlockSuit,
   }) async {
     if (coins < coinCost || gems < gemCost) return;
-    // A suit is a one-time purchase. Repeated taps must not charge twice.
     if (unlockSuit != null && ownedSuits.contains(unlockSuit)) return;
 
     coins = coins - coinCost + addCoins;
@@ -705,8 +749,6 @@ class GameState extends ChangeNotifier with WidgetsBindingObserver {
   Future<bool> claimDailyBonus() async {
     refreshDailyBonusAvailability(notify: false);
     final today = _todayKey(DateTime.now());
-    // The saved claim date is the single source of truth. This avoids a stale
-    // in-memory flag blocking a legitimate claim after midnight.
     if (lastDailyClaimDate == today) return false;
 
     lastDailyClaimDate = today;
@@ -786,6 +828,8 @@ class GameState extends ChangeNotifier with WidgetsBindingObserver {
     await _prefs.clear();
     _activeGameplay = null;
     _activeGameplayJson = null;
+    _activeGameSessionKey = null;
+    _gameFreeHintsRemaining = kFreeHintsPerGame;
 
     stageStars.clear();
     marsLevelConfigurations.clear();
