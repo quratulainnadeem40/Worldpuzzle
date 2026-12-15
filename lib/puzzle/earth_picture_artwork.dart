@@ -13,6 +13,9 @@ Widget _buildEarthAssetImage(
     child: Image.asset(
       assetPath,
       fit: BoxFit.cover,
+      filterQuality: FilterQuality.high,
+      cacheWidth: 1600,
+      cacheHeight: 1200,
       gaplessPlayback: true,
       errorBuilder: (context, error, stackTrace) {
         return CustomPaint(

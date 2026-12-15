@@ -279,6 +279,9 @@ class _JigsawPuzzleWidgetState extends State<JigsawPuzzleWidget> {
                 : Image.asset(
                     _image.assetPath!,
                     fit: BoxFit.cover,
+                    filterQuality: FilterQuality.high,
+                    cacheWidth: 1600,
+                    cacheHeight: 1200,
                     gaplessPlayback: true,
                     errorBuilder: (context, error, stackTrace) =>
                         CustomPaint(painter: EarthPicturePainter(_image)),

@@ -14,7 +14,11 @@ void main() {
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
 
-    SharedPreferences.setMockInitialValues({'hints': 4});
+    SharedPreferences.setMockInitialValues({
+      'hints': 4,
+      'coins': 50,
+      'gems': 0,
+    });
     await GameState.instance.init();
     final oldSoundEnabled = FeedbackService.soundEnabled;
     final oldVibrationEnabled = FeedbackService.vibrationEnabled;
@@ -33,10 +37,10 @@ void main() {
     await tester.pumpAndSettle();
 
     for (var hint = 0; hint < 3; hint++) {
-      await tester.tap(find.text('Hint'));
+      await tester.tap(find.textContaining('Hint'));
       await tester.pumpAndSettle();
     }
-    await tester.tap(find.text('Hint'));
+    await tester.tap(find.textContaining('BUY'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 420));
     await tester.pump();

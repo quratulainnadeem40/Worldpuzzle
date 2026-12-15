@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 import 'dart:convert';
 import 'dart:ui' as ui;
+import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -9,6 +10,29 @@ import 'package:world_puzzle/puzzle/earth_picture_artwork.dart';
 import 'package:world_puzzle/puzzle/jigsaw_puzzle_widget.dart';
 
 void main() {
+  test('every Earth catalog level has a valid 4:3 photographic asset',
+      () async {
+    for (final source in EarthImageCatalog.images) {
+      final assetPath = source.assetPath;
+      expect(assetPath, isNotNull, reason: source.title);
+
+      final file = File(assetPath!);
+      expect(await file.exists(), isTrue, reason: assetPath);
+      expect(await file.length(), greaterThan(20 * 1024), reason: assetPath);
+
+      final codec = await ui.instantiateImageCodec(await file.readAsBytes());
+      addTearDown(codec.dispose);
+      final frame = await codec.getNextFrame();
+      addTearDown(frame.image.dispose);
+      expect(frame.image.width / frame.image.height, closeTo(4 / 3, 0.01),
+          reason: assetPath);
+    }
+
+    for (final level in [26, 100, 101]) {
+      expect(EarthImageCatalog.forLevel(level).assetPath, isNotNull);
+    }
+  });
+
   test('Earth image assignments remain unique and stable beyond Level 25', () {
     final assignments = List.generate(
       EarthImageCatalog.images.length,
