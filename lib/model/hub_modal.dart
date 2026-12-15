@@ -115,7 +115,7 @@ class _RewardDetailCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.all(12),
+      padding: const EdgeInsets.all(11),
       decoration: BoxDecoration(
         color: const Color(0xFF0B1833),
         borderRadius: BorderRadius.circular(16),
@@ -268,7 +268,7 @@ class RewardsModal extends StatelessWidget {
           title: 'Explorer Rewards',
           icon: Icons.card_giftcard_rounded,
           widthFactor: 0.86,
-          heightFactor: 0.76,
+          heightFactor: 0.70,
           backgroundColors: const [Color(0xFF1E293B), Color(0xFF101A2D)],
           child: Column(
             children: [
@@ -284,8 +284,10 @@ class RewardsModal extends StatelessWidget {
               ),
               const SizedBox(height: 8),
               Expanded(
-                child: ListView.builder(
+                child: ListView.separated(
+                  padding: const EdgeInsets.only(bottom: 4),
                   itemCount: kRewards.length,
+                  separatorBuilder: (_, __) => const SizedBox(height: 8),
                   itemBuilder: (_, index) {
                     final item = kRewards[index];
                     final unlocked = state.totalStars >= item.targetStars;
@@ -728,6 +730,8 @@ class _RateUsModalState extends State<RateUsModal> {
     return _ArcadeModalFrame(
       title: 'Rate World Puzzle',
       icon: Icons.star_rounded,
+      widthFactor: 0.86,
+      heightFactor: 0.46,
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
@@ -794,37 +798,107 @@ class _ProfileEditModalState extends State<ProfileEditModal> {
 
   @override
   Widget build(BuildContext context) {
-    return _ArcadeModalFrame(
-      title: 'Astronaut Profile',
-      icon: Icons.person_rounded,
-      widthFactor: 0.86,
-      heightFactor: 0.44,
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          TextField(
-            controller: _ctrl,
-            decoration: InputDecoration(
-              labelText: 'Explorer Nickname',
-              filled: true,
-              fillColor: Colors.black38,
-              border:
-                  OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
-            ),
+    return AnimatedBuilder(
+      animation: GameState.instance,
+      builder: (context, _) {
+        final state = GameState.instance;
+        final activePlanet = kPlanets.firstWhere(
+          (planet) =>
+              planet.id == state.selectedPlanetId &&
+              state.isPlanetUnlocked(planet.id),
+          orElse: () => kPlanets.firstWhere(
+            (planet) => state.isPlanetUnlocked(planet.id),
+            orElse: () => kPlanets.first,
           ),
-          const SizedBox(height: 16),
-          ArcadeButton(
-            gradient: const [AppColors.playGreenTop, AppColors.playGreenBot],
-            onTap: () {
-              GameState.instance.updateProfileName(_ctrl.text);
-              Navigator.of(context).pop();
-            },
-            child: const Text('Save Profile',
-                style: TextStyle(fontWeight: FontWeight.w900)),
+        );
+
+        return _ArcadeModalFrame(
+          title: 'Player Profile',
+          icon: Icons.person_rounded,
+          widthFactor: 0.86,
+          heightFactor: 0.48,
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextField(
+                controller: _ctrl,
+                textInputAction: TextInputAction.done,
+                decoration: InputDecoration(
+                  labelText: 'Player Name',
+                  filled: true,
+                  fillColor: Colors.black38,
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 14),
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 12,
+                ),
+                decoration: BoxDecoration(
+                  color: Colors.black.withValues(alpha: 0.20),
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: Colors.white12),
+                ),
+                child: Row(
+                  children: [
+                    Icon(
+                      activePlanet.emblem,
+                      color: activePlanet.glowColor,
+                      size: 21,
+                    ),
+                    const SizedBox(width: 9),
+                    Expanded(
+                      child: Text(
+                        activePlanet.name,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontWeight: FontWeight.w800,
+                          fontSize: 14,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    const Icon(
+                      Icons.stars_rounded,
+                      color: AppColors.royalGold,
+                      size: 19,
+                    ),
+                    const SizedBox(width: 5),
+                    Text(
+                      'Level ${state.playerLevel}',
+                      style: const TextStyle(
+                        color: AppColors.royalGold,
+                        fontWeight: FontWeight.w900,
+                        fontSize: 14,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 16),
+              ArcadeButton(
+                gradient: const [AppColors.playGreenTop, AppColors.playGreenBot],
+                onTap: () async {
+                  await state.updateProfileName(_ctrl.text);
+                  if (context.mounted) Navigator.of(context).pop();
+                },
+                child: const Text(
+                  'Save Profile',
+                  style: TextStyle(fontWeight: FontWeight.w900),
+                ),
+              ),
+            ],
           ),
-        ],
-      ),
+        );
+      },
     );
   }
 }
@@ -843,21 +917,27 @@ class SettingsModal extends StatelessWidget {
           title: 'Game Settings',
           icon: Icons.settings_rounded,
           widthFactor: 0.86,
-          heightFactor: 0.78,
+          // Settings contains only two toggles and one action. Keep the
+          // dialog content-sized instead of stretching it to most of the
+          // screen height.
+          heightFactor: 0.46,
           backgroundColors: const [Color(0xFF1E293B), Color(0xFF111827)],
           child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            mainAxisSize: MainAxisSize.min,
             children: [
               _SettingsToggle(
                 title: 'Sound Effects',
                 value: FeedbackService.soundEnabled,
                 onChanged: state.toggleSound,
               ),
+              const SizedBox(height: 4),
               _SettingsToggle(
                 title: 'Haptic Vibration',
                 value: FeedbackService.vibrationEnabled,
                 onChanged: state.toggleVibration,
               ),
-              const Spacer(),
+              const SizedBox(height: 22),
               ArcadeButton(
                 gradient: const [Color(0xFFEF4444), Color(0xFF991B1B)],
                 onTap: () async {

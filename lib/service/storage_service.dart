@@ -46,8 +46,8 @@ class GameState extends ChangeNotifier with WidgetsBindingObserver {
   late SharedPreferences _prefs;
 
   String playerName = 'Player_Abdullah';
-  int playerLevel = 5;
-  double levelProgress = 0.68;
+  int playerLevel = 1;
+  double levelProgress = 0.0;
   int coins = 0;
   int gems = 0;
   int hints = 3;
@@ -128,8 +128,8 @@ class GameState extends ChangeNotifier with WidgetsBindingObserver {
     _activeGameplayJson = null;
 
     playerName = _prefs.getString('playerName') ?? 'Player_Abdullah';
-    playerLevel = _prefs.getInt('playerLevel') ?? 5;
-    levelProgress = _prefs.getDouble('levelProgress') ?? 0.68;
+    playerLevel = _prefs.getInt('playerLevel') ?? 1;
+    levelProgress = _prefs.getDouble('levelProgress') ?? 0.0;
     coins = _prefs.getInt('coins') ?? 0;
     gems = _prefs.getInt('gems') ?? 0;
     hints = _prefs.getInt('hints') ?? 3;
@@ -841,8 +841,8 @@ class GameState extends ChangeNotifier with WidgetsBindingObserver {
     ownedSuits = {0};
 
     playerName = 'Player_Abdullah';
-    playerLevel = 5;
-    levelProgress = 0.68;
+    playerLevel = 1;
+    levelProgress = 0.0;
     coins = 0;
     gems = 0;
     hints = 3;

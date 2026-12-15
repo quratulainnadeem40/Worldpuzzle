@@ -565,7 +565,7 @@ class _DailyBonusModalState extends State<DailyBonusModal> {
               maxHeight: MediaQuery.sizeOf(context).height * 0.86,
             ),
             height: MediaQuery.sizeOf(context).height * 0.48,
-            padding: const EdgeInsets.all(16),
+            padding: const EdgeInsets.all(14),
             decoration: BoxDecoration(
               gradient: const LinearGradient(
                 begin: Alignment.topCenter,
@@ -887,7 +887,7 @@ class ShopModal extends StatelessWidget {
           child: Container(
             constraints: BoxConstraints(
               maxWidth: 480,
-              maxHeight: MediaQuery.of(context).size.height * 0.78,
+              maxHeight: MediaQuery.of(context).size.height * 0.74,
             ),
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
@@ -1002,9 +1002,9 @@ class ShopModal extends StatelessWidget {
                     ],
                   ),
                 ),
-                const SizedBox(height: 12),
+                const SizedBox(height: 10),
                 const Divider(color: Color(0xFF27DFFF), height: 1),
-                const SizedBox(height: 12),
+                const SizedBox(height: 10),
                 Flexible(
                   child: ListView.separated(
                     shrinkWrap: true,
@@ -1253,7 +1253,7 @@ class _ExplorerSuitsModalState extends State<ExplorerSuitsModal> {
               maxHeight: MediaQuery.of(context).size.height * 0.78,
             ),
             width: MediaQuery.sizeOf(context).width * 0.92,
-            height: MediaQuery.sizeOf(context).height * 0.78,
+            height: MediaQuery.sizeOf(context).height * 0.74,
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
               gradient: const LinearGradient(
@@ -1326,6 +1326,7 @@ class _ExplorerSuitsModalState extends State<ExplorerSuitsModal> {
                   child: ListView(
                     shrinkWrap: true,
                     physics: const BouncingScrollPhysics(),
+                    padding: const EdgeInsets.fromLTRB(1, 2, 1, 6),
                     children: [
                       Container(
                         padding: const EdgeInsets.all(13),
@@ -1409,15 +1410,15 @@ class _ExplorerSuitsModalState extends State<ExplorerSuitsModal> {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Row(
-                                crossAxisAlignment: CrossAxisAlignment.start,
+                                crossAxisAlignment: CrossAxisAlignment.center,
                                 children: [
                                   Container(
-                                    width: 46,
-                                    height: 46,
+                                    width: 44,
+                                    height: 44,
                                     decoration: BoxDecoration(
                                       color:
                                           suit.accent.withValues(alpha: 0.16),
-                                      borderRadius: BorderRadius.circular(14),
+                                      borderRadius: BorderRadius.circular(13),
                                       border: Border.all(
                                         color:
                                             suit.accent.withValues(alpha: 0.45),
@@ -1426,42 +1427,40 @@ class _ExplorerSuitsModalState extends State<ExplorerSuitsModal> {
                                     child: Icon(
                                       Icons.shield_moon_rounded,
                                       color: suit.accent,
-                                      size: 24,
+                                      size: 23,
                                     ),
                                   ),
-                                  const SizedBox(width: 12),
+                                  const SizedBox(width: 11),
                                   Expanded(
                                     child: Column(
                                       crossAxisAlignment:
                                           CrossAxisAlignment.start,
+                                      mainAxisSize: MainAxisSize.min,
                                       children: [
                                         Text(
                                           suit.name,
                                           softWrap: true,
                                           style: const TextStyle(
-                                            fontSize: 13.5,
+                                            fontSize: 13,
                                             fontWeight: FontWeight.w800,
                                             color: Colors.white,
                                           ),
                                         ),
-                                        const SizedBox(height: 3),
+                                        const SizedBox(height: 4),
                                         Text(
                                           suit.tagline,
                                           softWrap: true,
                                           style: const TextStyle(
-                                            fontSize: 11,
+                                            fontSize: 10.5,
+                                            height: 1.25,
                                             color: Color(0xFFBDEFFF),
                                           ),
                                         ),
                                       ],
                                     ),
                                   ),
-                                ],
-                              ),
-                              const SizedBox(height: 10),
-                              Align(
-                                alignment: Alignment.centerRight,
-                                child: ArcadeButton(
+                                  const SizedBox(width: 8),
+                                  ArcadeButton(
                                   padding: const EdgeInsets.symmetric(
                                     horizontal: 12,
                                     vertical: 8,
@@ -1492,7 +1491,8 @@ class _ExplorerSuitsModalState extends State<ExplorerSuitsModal> {
                                           : Colors.white,
                                     ),
                                   ),
-                                ),
+                                  ),
+                                ],
                               ),
                             ],
                           ),
