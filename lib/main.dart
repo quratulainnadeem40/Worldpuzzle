@@ -1,5 +1,6 @@
 
 import 'package:flutter/material.dart';
+import 'package:world_puzzle/service/app_route_observer.dart';
 import 'package:flutter/services.dart';
 import 'package:world_puzzle/core/theme.dart';
 import 'package:world_puzzle/screens/spalsh_screen.dart';
@@ -29,6 +30,7 @@ class WorldPuzzleApp extends StatelessWidget {
       title: 'World Puzzle',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.darkArcadeTheme,
+      navigatorObservers: [appRouteObserver],
       home: const SplashScreen(),
     );
   }

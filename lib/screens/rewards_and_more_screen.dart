@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:world_puzzle/core/theme.dart';
 import 'package:world_puzzle/model/hub_modal.dart';
+import 'package:world_puzzle/service/feedback_service.dart';
 import 'package:world_puzzle/service/storage_service.dart';
 import 'package:world_puzzle/widgets/arcade_button.dart';
 
@@ -685,7 +686,12 @@ class _DailyBonusModalState extends State<DailyBonusModal> {
                                 return GestureDetector(
                                   onTap: isCurrent
                                       ? () async {
-                                          await state.claimDailyBonus();
+                                          final claimed =
+                                              await state.claimDailyBonus();
+                                          if (claimed) {
+                                            await FeedbackService.coin();
+                                            await FeedbackService.gem();
+                                          }
                                         }
                                       : null,
                                   child: Container(
@@ -814,7 +820,11 @@ class _DailyBonusModalState extends State<DailyBonusModal> {
                         borderRadius: 16,
                         onTap: () async {
                           if (!state.dailyClaimedToday) {
-                            await state.claimDailyBonus();
+                            final claimed = await state.claimDailyBonus();
+                            if (claimed) {
+                              await FeedbackService.coin();
+                              await FeedbackService.gem();
+                            }
                           } else {
                             Navigator.of(context).pop();
                           }

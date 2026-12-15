@@ -1,8 +1,11 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:world_puzzle/core/theme.dart';
 import 'package:world_puzzle/model/game_model.dart';
 import 'package:world_puzzle/screens/eight_planet_screen.dart';
 import 'package:world_puzzle/screens/game_play_screen.dart';
+import 'package:world_puzzle/service/audio_manager.dart';
 import 'package:world_puzzle/service/feedback_service.dart';
 import 'package:world_puzzle/service/storage_service.dart';
 import 'package:world_puzzle/widgets/arcade_button.dart';
@@ -31,6 +34,7 @@ class _LevelMapScreenState extends State<LevelMapScreen> {
   @override
   void initState() {
     super.initState();
+    unawaited(AudioManager.instance.playPlanetMusic(widget.planet.id));
     GameState.instance.recordAnalyticsEvent(
       event: 'planet_opened',
       planetId: widget.planet.id,

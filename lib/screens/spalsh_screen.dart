@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:world_puzzle/core/theme.dart';
 import 'package:world_puzzle/screens/home_screen.dart';
 import 'package:world_puzzle/service/storage_service.dart';
+import 'package:world_puzzle/service/audio_manager.dart';
 
 class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key});
@@ -45,6 +46,7 @@ class _SplashScreenState extends State<SplashScreen>
 
     // Initialize game data
     await GameState.instance.init();
+    await AudioManager.instance.initialize();
 
     // Wait until initial progress animation finishes
     await progressAnimation;

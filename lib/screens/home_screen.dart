@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math';
 
 import 'package:flutter/material.dart';
@@ -9,9 +10,11 @@ import 'package:world_puzzle/screens/game_play_screen.dart';
 import 'package:world_puzzle/screens/level_map_screen.dart';
 
 import 'package:world_puzzle/screens/rewards_and_more_screen.dart';
+import 'package:world_puzzle/service/audio_manager.dart';
 import 'package:world_puzzle/service/feedback_service.dart';
 import 'package:world_puzzle/service/storage_service.dart';
 import 'package:world_puzzle/widgets/arcade_button.dart';
+import 'package:world_puzzle/service/app_route_observer.dart';
 
 class MainHubScreen extends StatefulWidget {
   const MainHubScreen({super.key});
@@ -20,11 +23,39 @@ class MainHubScreen extends StatefulWidget {
   State<MainHubScreen> createState() => _MainHubScreenState();
 }
 
-class _MainHubScreenState extends State<MainHubScreen> {
+class _MainHubScreenState extends State<MainHubScreen> with RouteAware {
+  ModalRoute<dynamic>? _route;
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) => _offerResume());
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final route = ModalRoute.of(context);
+    if (route != _route) {
+      if (_route != null) appRouteObserver.unsubscribe(this);
+      _route = route;
+      if (route != null) appRouteObserver.subscribe(this, route);
+    }
+  }
+
+  @override
+  void didPush() {
+    unawaited(AudioManager.instance.playHomeMusic());
+  }
+
+  @override
+  void didPopNext() {
+    unawaited(AudioManager.instance.playHomeMusic());
+  }
+
+  @override
+  void dispose() {
+    appRouteObserver.unsubscribe(this);
+    super.dispose();
   }
 
   Future<void> _offerResume() async {

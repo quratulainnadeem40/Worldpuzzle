@@ -12,6 +12,7 @@ import 'package:world_puzzle/puzzle/magic_symbol_widget.dart';
 import 'package:world_puzzle/puzzle/math_puzzle_widget.dart';
 import 'package:world_puzzle/puzzle/maze_puzzle_widget.dart';
 import 'package:world_puzzle/puzzle/shape_match.dart';
+import 'package:world_puzzle/service/audio_manager.dart';
 import 'package:world_puzzle/service/feedback_service.dart';
 import 'package:world_puzzle/service/storage_service.dart';
 import 'package:world_puzzle/widgets/arcade_button.dart';
@@ -62,6 +63,7 @@ class _GameplayScreenState extends State<GameplayScreen>
   @override
   void initState() {
     super.initState();
+    unawaited(AudioManager.instance.playPlanetMusic(widget.planet.id));
     WidgetsBinding.instance.addObserver(this);
     final state = GameState.instance;
     if (state.isInitialized) {
@@ -253,6 +255,12 @@ class _GameplayScreenState extends State<GameplayScreen>
     });
     if (reward.coins > 0) {
       await FeedbackService.coin();
+    }
+    if (reward.gems > 0) {
+      await FeedbackService.gem();
+    }
+    if (starsEarned > 0) {
+      await FeedbackService.star();
     }
     await FeedbackService.levelComplete();
 

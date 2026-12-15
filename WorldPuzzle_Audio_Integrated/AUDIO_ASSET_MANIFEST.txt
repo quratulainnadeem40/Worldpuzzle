@@ -1,0 +1,31 @@
+﻿BACKGROUND MUSIC (MP3):
+assets/audio/bgm/home_menu.mp3
+assets/audio/bgm/planet_earth.mp3
+assets/audio/bgm/planet_mars.mp3
+assets/audio/bgm/planet_ice.mp3
+assets/audio/bgm/planet_desert.mp3
+assets/audio/bgm/planet_magic.mp3
+assets/audio/bgm/planet_jungle.mp3
+assets/audio/bgm/planet_galaxy.mp3
+assets/audio/bgm/planet_crystal.mp3
+
+SOUND EFFECTS (WAV):
+assets/audio/sfx/ui_click.wav
+assets/audio/sfx/ui_navigation.wav
+assets/audio/sfx/planet_select.wav
+assets/audio/sfx/level_select.wav
+assets/audio/sfx/puzzle_pickup.wav
+assets/audio/sfx/puzzle_place.wav
+assets/audio/sfx/answer_correct.wav
+assets/audio/sfx/answer_wrong.wav
+assets/audio/sfx/puzzle_complete.wav
+assets/audio/sfx/level_unlock.wav
+assets/audio/sfx/star_reward.wav
+assets/audio/sfx/coin_collect.wav
+assets/audio/sfx/gem_collect.wav
+assets/audio/sfx/hint_use.wav
+assets/audio/sfx/achievement_unlock.wav
+assets/audio/sfx/reward_claim.wav
+assets/audio/sfx/shop_purchase.wav
+assets/audio/sfx/daily_bonus.wav
+assets/audio/sfx/game_victory.wav

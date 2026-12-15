@@ -1,5 +1,8 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
+import 'package:world_puzzle/service/audio_manager.dart';
 
 class FeedbackService {
   static bool soundEnabled = true;
@@ -23,13 +26,29 @@ class FeedbackService {
   static Future<void> _playSystemSound(
     SystemSoundType type,
     String key,
-  ) async {
-    if (!soundEnabled || !_canPlay(key)) return;
-    try {
-      await SystemSound.play(type);
-    } catch (e) {
-      debugPrint('FeedbackService sound error ($key): $e');
-    }
+  ) {
+    if (!soundEnabled || !_canPlay(key)) return Future<void>.value();
+
+    final filename = switch (key) {
+      'tap' => 'ui_click.wav',
+      'pickup' => 'puzzle_pickup.wav',
+      'place' => 'puzzle_place.wav',
+      'success' => 'answer_correct.wav',
+      'coin' => 'coin_collect.wav',
+      'hint' => 'hint_use.wav',
+      'error' => 'answer_wrong.wav',
+      _ => 'ui_click.wav',
+    };
+
+    // Do not await clip completion: gameplay feedback must remain responsive.
+    unawaited(AudioManager.instance.playSfx(filename));
+    return Future<void>.value();
+  }
+
+  static Future<void> _playNamedSound(String filename, String key) {
+    if (!soundEnabled || !_canPlay(key)) return Future<void>.value();
+    unawaited(AudioManager.instance.playSfx(filename));
+    return Future<void>.value();
   }
 
   static Future<void> _vibrate(
@@ -77,7 +96,18 @@ class FeedbackService {
   }
 
   static Future<void> levelComplete() async {
-    await success();
+    await _playNamedSound('puzzle_complete.wav', 'level_complete');
+    if (vibrationEnabled &&
+        _canPlay('vib_level_complete',
+            minGap: const Duration(milliseconds: 140))) {
+      try {
+        await HapticFeedback.mediumImpact();
+        await Future.delayed(const Duration(milliseconds: 90));
+        await HapticFeedback.heavyImpact();
+      } catch (e) {
+        debugPrint('FeedbackService level-complete haptic error: $e');
+      }
+    }
   }
 
   static Future<void> coin() async {
@@ -88,6 +118,22 @@ class FeedbackService {
   static Future<void> hint() async {
     await _playSystemSound(SystemSoundType.click, 'hint');
     await _vibrate(HapticFeedback.mediumImpact, 'hint');
+  }
+
+
+  static Future<void> gem() async {
+    await _playNamedSound('gem_collect.wav', 'gem');
+    await _vibrate(HapticFeedback.lightImpact, 'gem');
+  }
+
+  static Future<void> star() async {
+    await _playNamedSound('star_reward.wav', 'star');
+    await _vibrate(HapticFeedback.mediumImpact, 'star');
+  }
+
+  static Future<void> rewardClaim() async {
+    await _playNamedSound('reward_claim.wav', 'reward_claim');
+    await _vibrate(HapticFeedback.mediumImpact, 'reward_claim');
   }
 
   static Future<void> error() async {

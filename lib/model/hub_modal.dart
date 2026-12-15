@@ -1,8 +1,11 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:world_puzzle/core/theme.dart';
 import 'package:world_puzzle/model/game_model.dart'
     show kAchievements, kPlanets, kRewards;
+import 'package:world_puzzle/service/audio_manager.dart';
 import 'package:world_puzzle/service/feedback_service.dart';
 import 'package:world_puzzle/service/storage_service.dart';
 import '../widgets/arcade_button.dart';
@@ -231,7 +234,9 @@ class AchievementsModal extends StatelessWidget {
                               AppColors.playGreenBot,
                             ],
                             onTap: () async {
-                              await state.claimAchievement(item.id);
+                              final claimed =
+                                  await state.claimAchievement(item.id);
+                              if (claimed) await FeedbackService.rewardClaim();
                             },
                             child: const Text(
                               'Claim',
@@ -315,7 +320,11 @@ class RewardsModal extends StatelessWidget {
                                     AppColors.playGreenBot,
                                   ],
                                   onTap: () async {
-                                    await state.claimReward(item.id);
+                                    final claimed =
+                                        await state.claimReward(item.id);
+                                    if (claimed) {
+                                      await FeedbackService.rewardClaim();
+                                    }
                                   },
                                   child: const Text(
                                     'Claim',
@@ -903,7 +912,7 @@ class _ProfileEditModalState extends State<ProfileEditModal> {
   }
 }
 
-// 8. SETTINGS SCREEN (Sound, Vibration & Reset Progress)
+// 8. SETTINGS SCREEN (Music, Sound, Vibration & Reset Progress)
 class SettingsModal extends StatelessWidget {
   const SettingsModal({super.key});
 
@@ -917,40 +926,140 @@ class SettingsModal extends StatelessWidget {
           title: 'Game Settings',
           icon: Icons.settings_rounded,
           widthFactor: 0.86,
-          // Settings contains only two toggles and one action. Keep the
-          // dialog content-sized instead of stretching it to most of the
-          // screen height.
-          heightFactor: 0.46,
+          heightFactor: 0.84,
           backgroundColors: const [Color(0xFF1E293B), Color(0xFF111827)],
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              _SettingsToggle(
-                title: 'Sound Effects',
-                value: FeedbackService.soundEnabled,
-                onChanged: state.toggleSound,
-              ),
-              const SizedBox(height: 4),
-              _SettingsToggle(
-                title: 'Haptic Vibration',
-                value: FeedbackService.vibrationEnabled,
-                onChanged: state.toggleVibration,
-              ),
-              const SizedBox(height: 22),
-              ArcadeButton(
-                gradient: const [Color(0xFFEF4444), Color(0xFF991B1B)],
-                onTap: () async {
-                  await state.resetAllProgress();
-                  if (context.mounted) Navigator.of(context).pop();
-                },
-                child: const Text('Reset All Progress',
-                    style: TextStyle(fontWeight: FontWeight.w800)),
-              ),
-            ],
+          child: StatefulBuilder(
+            builder: (context, setAudioState) {
+              final audio = AudioManager.instance;
+              return SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    _SettingsToggle(
+                      title: 'Background Music',
+                      value: audio.musicEnabled,
+                      onChanged: (enabled) {
+                        unawaited(
+                          audio.setMusicEnabled(enabled).then((_) {
+                            if (context.mounted) setAudioState(() {});
+                          }),
+                        );
+                      },
+                    ),
+                    _SettingsVolumeControl(
+                      title: 'Music Volume',
+                      value: audio.musicVolume,
+                      onChanged: (value) {
+                        unawaited(
+                          audio.setMusicVolume(value).then((_) {
+                            if (context.mounted) setAudioState(() {});
+                          }),
+                        );
+                      },
+                    ),
+                    const SizedBox(height: 5),
+                    _SettingsToggle(
+                      title: 'Sound Effects',
+                      value: FeedbackService.soundEnabled,
+                      onChanged: (enabled) async {
+                        await state.toggleSound(enabled);
+                        setAudioState(() {});
+                      },
+                    ),
+                    _SettingsVolumeControl(
+                      title: 'SFX Volume',
+                      value: audio.sfxVolume,
+                      onChanged: (value) {
+                        unawaited(
+                          audio.setSfxVolume(value).then((_) {
+                            if (context.mounted) setAudioState(() {});
+                          }),
+                        );
+                      },
+                    ),
+                    const SizedBox(height: 5),
+                    _SettingsToggle(
+                      title: 'Haptic Vibration',
+                      value: FeedbackService.vibrationEnabled,
+                      onChanged: (enabled) async {
+                        await state.toggleVibration(enabled);
+                        setAudioState(() {});
+                      },
+                    ),
+                    const SizedBox(height: 14),
+                    ArcadeButton(
+                      gradient: const [Color(0xFFEF4444), Color(0xFF991B1B)],
+                      onTap: () async {
+                        await state.resetAllProgress();
+                        if (context.mounted) Navigator.of(context).pop();
+                      },
+                      child: const Text(
+                        'Reset All Progress',
+                        style: TextStyle(fontWeight: FontWeight.w800),
+                      ),
+                    ),
+                  ],
+                ),
+              );
+            },
           ),
         );
       },
+    );
+  }
+}
+
+class _SettingsVolumeControl extends StatelessWidget {
+  final String title;
+  final double value;
+  final ValueChanged<double> onChanged;
+
+  const _SettingsVolumeControl({
+    required this.title,
+    required this.value,
+    required this.onChanged,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final normalized = value.clamp(0.0, 1.0).toDouble();
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(12, 0, 12, 2),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  title,
+                  style: const TextStyle(
+                    color: Color(0xFFD4E5F5),
+                    fontSize: 13,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+              Text(
+                '${(normalized * 100).round()}%',
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 12,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+            ],
+          ),
+          Slider(
+            value: normalized,
+            min: 0,
+            max: 1,
+            onChanged: onChanged,
+            activeColor: const Color(0xFF7655E8),
+            inactiveColor: Colors.white24,
+          ),
+        ],
+      ),
     );
   }
 }

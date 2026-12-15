@@ -14,6 +14,7 @@ import 'package:world_puzzle/model/game_model.dart'
         PlanetConfig,
         planetSupportsUnlimitedLevels,
         planetUnlockRequirement;
+import 'audio_manager.dart';
 import 'feedback_service.dart';
 
 const String kMarsLevel15MilestoneRewardId = 'mars_level_15_milestone';
@@ -814,6 +815,7 @@ class GameState extends ChangeNotifier with WidgetsBindingObserver {
 
   Future<void> toggleSound(bool val) async {
     FeedbackService.soundEnabled = val;
+    await AudioManager.instance.setSfxEnabled(val);
     await _save();
   }
 
