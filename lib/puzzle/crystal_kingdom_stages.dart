@@ -4,20 +4,27 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:world_puzzle/puzzle/path_hint_rules.dart';
 import 'package:world_puzzle/puzzle/puzzle_placement.dart';
+import 'package:world_puzzle/puzzle/puzzle_snapshot.dart';
 import 'package:world_puzzle/service/feedback_service.dart';
 
 class CrystalKingdomStage extends StatefulWidget {
   final int stage;
   final int hintTrigger;
   final VoidCallback onSolved;
+  final VoidCallback? onMistake;
   final VoidCallback? onHintProgress;
+  final Map<String, dynamic>? initialState;
+  final ValueChanged<Map<String, dynamic>>? onStateChanged;
 
   const CrystalKingdomStage({
     super.key,
     required this.stage,
     required this.hintTrigger,
     required this.onSolved,
+    this.onMistake,
     this.onHintProgress,
+    this.initialState,
+    this.onStateChanged,
   });
 
   @override
@@ -38,6 +45,16 @@ class _CrystalKingdomStageState extends State<CrystalKingdomStage> {
     ),
     ('Crystal Logic', 'HARD', 'Solve three patterns to unlock the chamber.'),
   ];
+
+  Map<String, dynamic>? _stageSnapshot(int stage) {
+    if (widget.initialState?['subStage'] != stage) return null;
+    final value = widget.initialState?['state'];
+    return value is Map<String, dynamic> ? value : null;
+  }
+
+  void _saveStage(int stage, Map<String, dynamic> state) {
+    widget.onStateChanged?.call({'subStage': stage, 'state': state});
+  }
 
   @override
   void didUpdateWidget(covariant CrystalKingdomStage oldWidget) {
@@ -85,43 +102,64 @@ class _CrystalKingdomStageState extends State<CrystalKingdomStage> {
         return _CrystalCastleJigsaw(
           hintTrigger: widget.hintTrigger,
           onSolved: widget.onSolved,
+          onMistake: widget.onMistake,
           onHintProgress: widget.onHintProgress,
+          initialState: _stageSnapshot(1),
+          onStateChanged: (state) => _saveStage(1, state),
         );
       case 2:
         return _CrystalMaze(
           hintTrigger: widget.hintTrigger,
           onSolved: widget.onSolved,
+          onMistake: widget.onMistake,
           onHintProgress: widget.onHintProgress,
+          initialState: _stageSnapshot(2),
+          onStateChanged: (state) => _saveStage(2, state),
         );
       case 3:
         return _CrystalSlidingPuzzle(
           hintTrigger: widget.hintTrigger,
           onSolved: widget.onSolved,
+          onMistake: widget.onMistake,
           onHintProgress: widget.onHintProgress,
+          initialState: _stageSnapshot(3),
+          onStateChanged: (state) => _saveStage(3, state),
         );
       case 4:
         return _CrystalMemoryPuzzle(
           hintTrigger: widget.hintTrigger,
           onSolved: widget.onSolved,
+          onMistake: widget.onMistake,
           onHintProgress: widget.onHintProgress,
+          initialState: _stageSnapshot(4),
+          onStateChanged: (state) => _saveStage(4, state),
         );
       case 5:
         return _CrystalMatchThreePuzzle(
           hintTrigger: widget.hintTrigger,
           onSolved: widget.onSolved,
+          onMistake: widget.onMistake,
           onHintProgress: widget.onHintProgress,
+          initialState: _stageSnapshot(5),
+          onStateChanged: (state) => _saveStage(5, state),
         );
       case 6:
         return _CrystalEnergyConnection(
           hintTrigger: widget.hintTrigger,
           onSolved: widget.onSolved,
+          onMistake: widget.onMistake,
           onHintProgress: widget.onHintProgress,
+          initialState: _stageSnapshot(6),
+          onStateChanged: (state) => _saveStage(6, state),
         );
       default:
         return _CrystalLogicPuzzle(
           hintTrigger: widget.hintTrigger,
           onSolved: widget.onSolved,
+          onMistake: widget.onMistake,
           onHintProgress: widget.onHintProgress,
+          initialState: _stageSnapshot(7),
+          onStateChanged: (state) => _saveStage(7, state),
         );
     }
   }
@@ -203,12 +241,18 @@ class _CrystalMissionHeader extends StatelessWidget {
 class _CrystalCastleJigsaw extends StatefulWidget {
   final int hintTrigger;
   final VoidCallback onSolved;
+  final VoidCallback? onMistake;
   final VoidCallback? onHintProgress;
+  final Map<String, dynamic>? initialState;
+  final ValueChanged<Map<String, dynamic>>? onStateChanged;
 
   const _CrystalCastleJigsaw({
     required this.hintTrigger,
     required this.onSolved,
+    this.onMistake,
     this.onHintProgress,
+    this.initialState,
+    this.onStateChanged,
   });
 
   @override
@@ -228,6 +272,14 @@ class _CrystalCastleJigsawState extends State<_CrystalCastleJigsaw> {
   void initState() {
     super.initState();
     _reset();
+    final slots = snapshotSlots(widget.initialState, 'slots', _rows * _columns);
+    if (slots != null) {
+      _placement = PuzzlePlacementState.fromSlots(
+        pieceCount: _rows * _columns,
+        slotsByPiece: slots,
+      );
+      _completed = _placement.isComplete;
+    }
   }
 
   @override
@@ -251,7 +303,10 @@ class _CrystalCastleJigsawState extends State<_CrystalCastleJigsaw> {
       (piece) => !_placement.isPieceCorrect(piece),
       orElse: () => -1,
     );
-    if (next >= 0) setState(() => _hintedSlot = next);
+    if (next >= 0) {
+      setState(() => _hintedSlot = next);
+      _saveState();
+    }
   }
 
   void _drop(int slot, PuzzlePieceDrag drag) {
@@ -261,9 +316,11 @@ class _CrystalCastleJigsawState extends State<_CrystalCastleJigsaw> {
       _hintedSlot = null;
       _completed = _placement.isComplete;
     });
+    _saveState();
     if (_placement.isCorrectAtSlot(slot)) {
       unawaited(FeedbackService.tap());
     } else {
+      widget.onMistake?.call();
       unawaited(FeedbackService.error());
     }
     if (_completed) widget.onSolved();
@@ -273,7 +330,15 @@ class _CrystalCastleJigsawState extends State<_CrystalCastleJigsaw> {
     if (_completed || !_placement.returnPieceToTray(drag.pieceId)) return;
     widget.onHintProgress?.call();
     setState(() => _hintedSlot = null);
+    _saveState();
     unawaited(FeedbackService.tap());
+  }
+
+  void _saveState() {
+    widget.onStateChanged?.call({
+      'slots': _placement.slotsByPiece,
+      'completed': _placement.isComplete,
+    });
   }
 
   @override
@@ -628,12 +693,18 @@ class _CrystalCastleTilePainter extends CustomPainter {
 class _CrystalMaze extends StatefulWidget {
   final int hintTrigger;
   final VoidCallback onSolved;
+  final VoidCallback? onMistake;
   final VoidCallback? onHintProgress;
+  final Map<String, dynamic>? initialState;
+  final ValueChanged<Map<String, dynamic>>? onStateChanged;
 
   const _CrystalMaze({
     required this.hintTrigger,
     required this.onSolved,
+    this.onMistake,
     this.onHintProgress,
+    this.initialState,
+    this.onStateChanged,
   });
 
   @override
@@ -659,6 +730,34 @@ class _CrystalMazeState extends State<_CrystalMaze> {
   final Set<int> _collected = {};
   bool _completed = false;
   Offset? _swipeStart;
+
+  @override
+  void initState() {
+    super.initState();
+    final player = snapshotInt(widget.initialState, 'player');
+    final collected = snapshotInts(widget.initialState, 'collected');
+    if (player != null &&
+        player >= 0 &&
+        player < _maze.length * _maze.length &&
+        _maze[player ~/ 7][player % 7] == 0) {
+      _player = player;
+      if (collected != null &&
+          collected.every((cell) => _shards.contains(cell))) {
+        _collected.addAll(collected);
+      }
+      _moves = snapshotInt(widget.initialState, 'moves') ?? 0;
+      _completed = snapshotBool(widget.initialState, 'completed') ?? false;
+    }
+  }
+
+  void _saveState() {
+    widget.onStateChanged?.call({
+      'player': _player,
+      'moves': _moves,
+      'collected': _collected.toList(),
+      'completed': _completed,
+    });
+  }
 
   @override
   void didUpdateWidget(covariant _CrystalMaze oldWidget) {
@@ -708,6 +807,7 @@ class _CrystalMazeState extends State<_CrystalMaze> {
     final row = _player ~/ 7 + rowDelta;
     final col = _player % 7 + colDelta;
     if (row < 0 || row >= 7 || col < 0 || col >= 7 || _maze[row][col] == 1) {
+      widget.onMistake?.call();
       unawaited(FeedbackService.error());
       return;
     }
@@ -721,6 +821,7 @@ class _CrystalMazeState extends State<_CrystalMaze> {
       if (_shards.contains(next)) _collected.add(next);
       _completed = next == _goal && _collected.length == _shards.length;
     });
+    _saveState();
     if (_completed) widget.onSolved();
   }
 
@@ -879,12 +980,18 @@ class _CrystalDirectionControls extends StatelessWidget {
 class _CrystalSlidingPuzzle extends StatefulWidget {
   final int hintTrigger;
   final VoidCallback onSolved;
+  final VoidCallback? onMistake;
   final VoidCallback? onHintProgress;
+  final Map<String, dynamic>? initialState;
+  final ValueChanged<Map<String, dynamic>>? onStateChanged;
 
   const _CrystalSlidingPuzzle({
     required this.hintTrigger,
     required this.onSolved,
+    this.onMistake,
     this.onHintProgress,
+    this.initialState,
+    this.onStateChanged,
   });
 
   @override
@@ -902,6 +1009,22 @@ class _CrystalSlidingPuzzleState extends State<_CrystalSlidingPuzzle> {
   void initState() {
     super.initState();
     _tiles = [1, 2, 3, 4, 5, 6, 0, 7, 8];
+    final tiles = snapshotInts(widget.initialState, 'tiles', length: 9);
+    if (tiles != null &&
+        tiles.toSet().length == 9 &&
+        tiles.toSet().containsAll(_goal)) {
+      _tiles = tiles;
+      _moves = snapshotInt(widget.initialState, 'moves') ?? 0;
+      _completed = snapshotBool(widget.initialState, 'completed') ?? false;
+    }
+  }
+
+  void _saveState() {
+    widget.onStateChanged?.call({
+      'tiles': _tiles,
+      'moves': _moves,
+      'completed': _completed,
+    });
   }
 
   @override
@@ -928,6 +1051,7 @@ class _CrystalSlidingPuzzleState extends State<_CrystalSlidingPuzzle> {
         (index ~/ 3 == blank ~/ 3 && (index % 3 - blank % 3).abs() == 1) ||
             (index % 3 == blank % 3 && (index ~/ 3 - blank ~/ 3).abs() == 1);
     if (!adjacent) {
+      widget.onMistake?.call();
       unawaited(FeedbackService.error());
       return;
     }
@@ -940,6 +1064,7 @@ class _CrystalSlidingPuzzleState extends State<_CrystalSlidingPuzzle> {
       _hintedTile = null;
       _completed = _tiles.toString() == _goal.toString();
     });
+    _saveState();
     unawaited(FeedbackService.tap());
     if (_completed) widget.onSolved();
   }
@@ -1058,12 +1183,18 @@ class _CrystalSlidingPuzzleState extends State<_CrystalSlidingPuzzle> {
 class _CrystalMemoryPuzzle extends StatefulWidget {
   final int hintTrigger;
   final VoidCallback onSolved;
+  final VoidCallback? onMistake;
   final VoidCallback? onHintProgress;
+  final Map<String, dynamic>? initialState;
+  final ValueChanged<Map<String, dynamic>>? onStateChanged;
 
   const _CrystalMemoryPuzzle({
     required this.hintTrigger,
     required this.onSolved,
+    this.onMistake,
     this.onHintProgress,
+    this.initialState,
+    this.onStateChanged,
   });
 
   @override
@@ -1093,6 +1224,38 @@ class _CrystalMemoryPuzzleState extends State<_CrystalMemoryPuzzle> {
   int _moves = 0;
   bool _locked = false;
   bool _completed = false;
+
+  @override
+  void initState() {
+    super.initState();
+    final revealed = snapshotInts(widget.initialState, 'revealed');
+    final matched = snapshotInts(widget.initialState, 'matched');
+    if (revealed != null &&
+        revealed.length <= 2 &&
+        revealed.every((face) => face >= 0 && face < _faces.length)) {
+      _revealed.addAll(revealed);
+    }
+    if (matched != null &&
+        matched.every((face) => face >= 0 && face < _faces.length)) {
+      _matched.addAll(matched);
+    }
+    _moves = snapshotInt(widget.initialState, 'moves') ?? 0;
+    _completed = snapshotBool(widget.initialState, 'completed') ?? false;
+    if (_revealed.length == 2 &&
+        _faces[_revealed.first] != _faces[_revealed.last]) {
+      _locked = true;
+      _scheduleFlipTimer();
+    }
+  }
+
+  void _saveState() {
+    widget.onStateChanged?.call({
+      'revealed': _revealed.toList(),
+      'matched': _matched.toList(),
+      'moves': _moves,
+      'completed': _completed,
+    });
+  }
 
   @override
   void didUpdateWidget(covariant _CrystalMemoryPuzzle oldWidget) {
@@ -1134,7 +1297,10 @@ class _CrystalMemoryPuzzleState extends State<_CrystalMemoryPuzzle> {
       _hintedFace = null;
       _revealed.add(index);
     });
-    if (_revealed.length < 2) return;
+    if (_revealed.length < 2) {
+      _saveState();
+      return;
+    }
 
     _moves++;
     final pair = _revealed.toList(growable: false);
@@ -1144,12 +1310,19 @@ class _CrystalMemoryPuzzleState extends State<_CrystalMemoryPuzzle> {
         _revealed.clear();
         _completed = _matched.length == _faces.length;
       });
+      _saveState();
       if (_completed) widget.onSolved();
       return;
     }
 
     setState(() => _locked = true);
+    widget.onMistake?.call();
     unawaited(FeedbackService.error());
+    _saveState();
+    _scheduleFlipTimer();
+  }
+
+  void _scheduleFlipTimer() {
     _flipTimer?.cancel();
     _flipTimer = Timer(const Duration(milliseconds: 650), () {
       if (!mounted) return;
@@ -1157,6 +1330,7 @@ class _CrystalMemoryPuzzleState extends State<_CrystalMemoryPuzzle> {
         _revealed.clear();
         _locked = false;
       });
+      _saveState();
     });
   }
 
@@ -1249,12 +1423,18 @@ class _CrystalMemoryPuzzleState extends State<_CrystalMemoryPuzzle> {
 class _CrystalMatchThreePuzzle extends StatefulWidget {
   final int hintTrigger;
   final VoidCallback onSolved;
+  final VoidCallback? onMistake;
   final VoidCallback? onHintProgress;
+  final Map<String, dynamic>? initialState;
+  final ValueChanged<Map<String, dynamic>>? onStateChanged;
 
   const _CrystalMatchThreePuzzle({
     required this.hintTrigger,
     required this.onSolved,
+    this.onMistake,
     this.onHintProgress,
+    this.initialState,
+    this.onStateChanged,
   });
 
   @override
@@ -1367,6 +1547,46 @@ class _CrystalMatchThreePuzzleState extends State<_CrystalMatchThreePuzzle> {
   void initState() {
     super.initState();
     _board = List<int?>.from(_templates.first);
+    final savedBoard = widget.initialState?['board'];
+    if (savedBoard is List &&
+        savedBoard.length == 25 &&
+        savedBoard.every(
+          (value) => value == null || value is int && value >= 0 && value < 4,
+        )) {
+      _board = savedBoard.cast<int?>();
+      _score = snapshotInt(widget.initialState, 'score') ?? 0;
+      _moves = snapshotInt(widget.initialState, 'moves') ?? 0;
+      _refillSeed = snapshotInt(widget.initialState, 'refillSeed') ?? 0;
+      final selected = snapshotInt(widget.initialState, 'selected');
+      if (selected != null && selected >= 0 && selected < _board.length) {
+        _selected = selected;
+      }
+      final matched = snapshotInts(widget.initialState, 'matchedCells');
+      if (matched != null &&
+          matched.every((cell) => cell >= 0 && cell < _board.length)) {
+        _matchedCells = matched.toSet();
+      }
+      _resolving = snapshotBool(widget.initialState, 'resolving') ?? false;
+      _completed = snapshotBool(widget.initialState, 'completed') ?? false;
+      if (_resolving) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted) unawaited(_finishMatch(_matchedCells));
+        });
+      }
+    }
+  }
+
+  void _saveState() {
+    widget.onStateChanged?.call({
+      'board': _board,
+      'selected': _selected,
+      'score': _score,
+      'moves': _moves,
+      'refillSeed': _refillSeed,
+      'matchedCells': _matchedCells.toList(),
+      'resolving': _resolving,
+      'completed': _completed,
+    });
   }
 
   @override
@@ -1452,10 +1672,12 @@ class _CrystalMatchThreePuzzleState extends State<_CrystalMatchThreePuzzle> {
         _selected = index;
         _hintSwap = null;
       });
+      _saveState();
       return;
     }
     if (_selected == index) {
       setState(() => _selected = null);
+      _saveState();
       return;
     }
 
@@ -1465,6 +1687,7 @@ class _CrystalMatchThreePuzzleState extends State<_CrystalMatchThreePuzzle> {
             (first % 5 == index % 5 && (first ~/ 5 - index ~/ 5).abs() == 1);
     if (!adjacent) {
       setState(() => _selected = index);
+      _saveState();
       return;
     }
 
@@ -1474,6 +1697,8 @@ class _CrystalMatchThreePuzzleState extends State<_CrystalMatchThreePuzzle> {
     widget.onHintProgress?.call();
     if (matches.isEmpty) {
       setState(() => _selected = null);
+      _saveState();
+      widget.onMistake?.call();
       unawaited(FeedbackService.error());
       return;
     }
@@ -1488,6 +1713,7 @@ class _CrystalMatchThreePuzzleState extends State<_CrystalMatchThreePuzzle> {
       _moves++;
       _resolving = true;
     });
+    _saveState();
     unawaited(_finishMatch(matches));
   }
 
@@ -1510,6 +1736,7 @@ class _CrystalMatchThreePuzzleState extends State<_CrystalMatchThreePuzzle> {
         _board = List<int?>.from(_templates[_moves % _templates.length]);
       }
     });
+    _saveState();
     if (solved) widget.onSolved();
   }
 
@@ -1632,12 +1859,18 @@ class _CrystalMatchThreePuzzleState extends State<_CrystalMatchThreePuzzle> {
 class _CrystalEnergyConnection extends StatefulWidget {
   final int hintTrigger;
   final VoidCallback onSolved;
+  final VoidCallback? onMistake;
   final VoidCallback? onHintProgress;
+  final Map<String, dynamic>? initialState;
+  final ValueChanged<Map<String, dynamic>>? onStateChanged;
 
   const _CrystalEnergyConnection({
     required this.hintTrigger,
     required this.onSolved,
+    this.onMistake,
     this.onHintProgress,
+    this.initialState,
+    this.onStateChanged,
   });
 
   @override
@@ -1675,6 +1908,51 @@ class _CrystalEnergyConnectionState extends State<_CrystalEnergyConnection> {
   int? _hintCell;
   bool _completed = false;
   Size _boardSize = Size.zero;
+
+  @override
+  void initState() {
+    super.initState();
+    final paths = widget.initialState?['completedPaths'];
+    if (paths is Map) {
+      for (final entry in paths.entries) {
+        final pair = int.tryParse(entry.key.toString());
+        final path = entry.value;
+        if (pair != null &&
+            pair >= 0 &&
+            pair < _routes.length &&
+            path is List &&
+            path.every((cell) => cell is int && cell >= 0 && cell < 36)) {
+          _completedPaths[pair] = path.cast<int>();
+        }
+      }
+    }
+    final activePair = snapshotInt(widget.initialState, 'activePair');
+    final activePath = snapshotInts(widget.initialState, 'activePath');
+    if (activePair != null &&
+        activePair >= 0 &&
+        activePair < _routes.length &&
+        activePath != null &&
+        activePath.isNotEmpty &&
+        activePath.every((cell) => cell >= 0 && cell < 36)) {
+      _activePair = activePair;
+      _activePath.addAll(activePath);
+      final route = _routes[activePair];
+      _activeGoal = _activePath.first == route.start ? route.goal : route.start;
+    }
+    _completed = _completedPaths.length == _routes.length;
+  }
+
+  void _saveState() {
+    widget.onStateChanged?.call({
+      'completedPaths': {
+        for (final entry in _completedPaths.entries)
+          entry.key.toString(): entry.value,
+      },
+      'activePair': _activePair,
+      'activePath': _activePath,
+      'completed': _completed,
+    });
+  }
 
   @override
   void didUpdateWidget(covariant _CrystalEnergyConnection oldWidget) {
@@ -1737,6 +2015,7 @@ class _CrystalEnergyConnectionState extends State<_CrystalEnergyConnection> {
         ..add(cell);
       _hintCell = null;
     });
+    _saveState();
     unawaited(FeedbackService.tap());
   }
 
@@ -1751,6 +2030,7 @@ class _CrystalEnergyConnectionState extends State<_CrystalEnergyConnection> {
     if (cell == _activePath.last) return;
     if (_activePath.length > 1 && cell == _activePath[_activePath.length - 2]) {
       setState(() => _activePath.removeLast());
+      _saveState();
       widget.onHintProgress?.call();
       return;
     }
@@ -1772,6 +2052,7 @@ class _CrystalEnergyConnectionState extends State<_CrystalEnergyConnection> {
         occupied ||
         endpointOfOtherPair ||
         _activePath.contains(cell)) {
+      widget.onMistake?.call();
       unawaited(FeedbackService.error());
       return;
     }
@@ -1781,6 +2062,7 @@ class _CrystalEnergyConnectionState extends State<_CrystalEnergyConnection> {
       _activePath.add(cell);
       _hintCell = null;
     });
+    _saveState();
 
     if (cell == _activeGoal) {
       final path = List<int>.unmodifiable(_activePath);
@@ -1792,6 +2074,7 @@ class _CrystalEnergyConnectionState extends State<_CrystalEnergyConnection> {
         _activePath.clear();
         _completed = _completedPaths.length == _routes.length;
       });
+      _saveState();
       unawaited(FeedbackService.success());
       if (_completed) widget.onSolved();
     }
@@ -1799,6 +2082,7 @@ class _CrystalEnergyConnectionState extends State<_CrystalEnergyConnection> {
 
   void _end() {
     if (_activePair == null) return;
+    _saveState();
     setState(() {
       _activePair = null;
       _activeGoal = null;
@@ -2016,12 +2300,18 @@ class _EnergyBoardPainter extends CustomPainter {
 class _CrystalLogicPuzzle extends StatefulWidget {
   final int hintTrigger;
   final VoidCallback onSolved;
+  final VoidCallback? onMistake;
   final VoidCallback? onHintProgress;
+  final Map<String, dynamic>? initialState;
+  final ValueChanged<Map<String, dynamic>>? onStateChanged;
 
   const _CrystalLogicPuzzle({
     required this.hintTrigger,
     required this.onSolved,
+    this.onMistake,
     this.onHintProgress,
+    this.initialState,
+    this.onStateChanged,
   });
 
   @override
@@ -2055,6 +2345,23 @@ class _CrystalLogicPuzzleState extends State<_CrystalLogicPuzzle> {
   bool _completed = false;
 
   @override
+  void initState() {
+    super.initState();
+    final question = snapshotInt(widget.initialState, 'question');
+    if (question != null && question >= 0 && question <= _questions.length) {
+      _question = question;
+    }
+    _completed = snapshotBool(widget.initialState, 'completed') ?? false;
+  }
+
+  void _saveState() {
+    widget.onStateChanged?.call({
+      'question': _question,
+      'completed': _completed,
+    });
+  }
+
+  @override
   void didUpdateWidget(covariant _CrystalLogicPuzzle oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (widget.hintTrigger != oldWidget.hintTrigger) {
@@ -2066,6 +2373,7 @@ class _CrystalLogicPuzzleState extends State<_CrystalLogicPuzzle> {
     if (_completed) return;
     widget.onHintProgress?.call();
     if (value != _questions[_question].answer) {
+      widget.onMistake?.call();
       unawaited(FeedbackService.error());
       setState(() => _hintedAnswer = null);
       return;
@@ -2077,6 +2385,7 @@ class _CrystalLogicPuzzleState extends State<_CrystalLogicPuzzle> {
       _question++;
       _completed = _question == _questions.length;
     });
+    _saveState();
     if (_completed) widget.onSolved();
   }
 

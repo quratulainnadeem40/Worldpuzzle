@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:world_puzzle/core/theme.dart';
+import 'package:world_puzzle/puzzle/puzzle_snapshot.dart';
 import 'package:world_puzzle/service/feedback_service.dart';
 
 import '../../widgets/arcade_button.dart';
@@ -117,12 +118,18 @@ class MathPuzzleWidget extends StatefulWidget {
   final int stage;
   final int hintTrigger;
   final VoidCallback onSolved;
+  final VoidCallback? onMistake;
+  final Map<String, dynamic>? initialState;
+  final ValueChanged<Map<String, dynamic>>? onStateChanged;
 
   const MathPuzzleWidget({
     super.key,
     required this.stage,
     required this.hintTrigger,
     required this.onSolved,
+    this.onMistake,
+    this.initialState,
+    this.onStateChanged,
   });
 
   @override
@@ -144,6 +151,25 @@ class _MathPuzzleWidgetState extends State<MathPuzzleWidget> {
     super.initState();
     _questions = mathQuestionsForStage(widget.stage);
     _shuffleChoices();
+    final questionIndex = snapshotInt(widget.initialState, 'questionIndex');
+    final savedChoices = snapshotInts(
+      widget.initialState,
+      'choices',
+      length: _choices.length,
+    );
+    if (questionIndex != null &&
+        questionIndex >= 0 &&
+        questionIndex < _questions.length) {
+      _questionIndex = questionIndex;
+      _shuffleChoices();
+    }
+    if (savedChoices != null &&
+        savedChoices.toSet().length == savedChoices.length &&
+        savedChoices.toSet().containsAll(_question.choices)) {
+      _choices = savedChoices;
+    }
+    _selected = snapshotInt(widget.initialState, 'selected');
+    _completed = snapshotBool(widget.initialState, 'completed') ?? false;
   }
 
   @override
@@ -167,6 +193,8 @@ class _MathPuzzleWidgetState extends State<MathPuzzleWidget> {
         _selected = value;
         _hintedChoice = null;
       });
+      _saveState();
+      widget.onMistake?.call();
       FeedbackService.error();
       return;
     }
@@ -177,6 +205,7 @@ class _MathPuzzleWidgetState extends State<MathPuzzleWidget> {
         _completed = true;
         _hintedChoice = null;
       });
+      _saveState();
       widget.onSolved();
       return;
     }
@@ -187,7 +216,17 @@ class _MathPuzzleWidgetState extends State<MathPuzzleWidget> {
       _hintedChoice = null;
       _shuffleChoices();
     });
+    _saveState();
     FeedbackService.tap();
+  }
+
+  void _saveState() {
+    widget.onStateChanged?.call({
+      'questionIndex': _questionIndex,
+      'choices': _choices,
+      'selected': _selected,
+      'completed': _completed,
+    });
   }
 
   @override

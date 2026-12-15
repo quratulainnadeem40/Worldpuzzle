@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:world_puzzle/core/theme.dart';
 import 'package:world_puzzle/model/game_model.dart'
-    show kAchievements, kRewards;
+    show kAchievements, kPlanets, kRewards;
 import 'package:world_puzzle/service/feedback_service.dart';
 import 'package:world_puzzle/service/storage_service.dart';
 import '../../widgets/arcade_button.dart';
@@ -12,7 +12,7 @@ Future<void> showHubModal(BuildContext context, Widget child) {
     context: context,
     builder: (_) => Dialog(
       backgroundColor: Colors.transparent,
-      insetPadding: const EdgeInsets.symmetric(horizontal: 28, vertical: 16),
+      insetPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 16),
       child: child,
     ),
   );
@@ -22,27 +22,37 @@ class _ArcadeModalFrame extends StatelessWidget {
   final String title;
   final IconData icon;
   final Widget child;
+  final double widthFactor;
+  final double heightFactor;
+  final List<Color> backgroundColors;
 
   const _ArcadeModalFrame({
     required this.title,
     required this.icon,
     required this.child,
+    this.widthFactor = 0.86,
+    this.heightFactor = 0.86,
+    this.backgroundColors = const [Color(0xFF1E293B), Color(0xFF0F172A)],
   });
 
   @override
   Widget build(BuildContext context) {
-    final screenHeight = MediaQuery.sizeOf(context).height;
+    final screenSize = MediaQuery.sizeOf(context);
+    final width = (screenSize.width * widthFactor).clamp(0.0, 480.0).toDouble();
+    final height = screenSize.height * heightFactor;
     return Container(
       constraints: BoxConstraints(
-        maxWidth: 480,
-        maxHeight: screenHeight * 0.86,
+        maxWidth: width,
+        maxHeight: height,
       ),
+      width: width,
+      height: height,
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        gradient: const LinearGradient(
+        gradient: LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
-          colors: [Color(0xFF1E293B), Color(0xFF0F172A)],
+          colors: backgroundColors,
         ),
         borderRadius: BorderRadius.circular(24),
         border: Border.all(color: const Color(0xFF38BDF8), width: 2.5),
@@ -257,6 +267,9 @@ class RewardsModal extends StatelessWidget {
         return _ArcadeModalFrame(
           title: 'Explorer Rewards',
           icon: Icons.card_giftcard_rounded,
+          widthFactor: 0.86,
+          heightFactor: 0.86,
+          backgroundColors: const [Color(0xFF1E293B), Color(0xFF101A2D)],
           child: Column(
             children: [
               Align(
@@ -499,84 +512,162 @@ class DailyBonusModal extends StatelessWidget {
         return _ArcadeModalFrame(
           title: '7-Day Daily Bonus',
           icon: Icons.calendar_month_rounded,
-          child: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Wrap(
-                  alignment: WrapAlignment.center,
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: List.generate(7, (i) {
-                    final day = i + 1;
-                    final claimed = day < currentDay || day == claimedDay;
-                    final active = day == currentDay && !claimedToday;
-                    return Container(
-                      padding: const EdgeInsets.all(8),
-                      decoration: BoxDecoration(
-                        color: claimed
-                            ? const Color(0xFF0B3B2B)
-                            : active
-                                ? AppColors.mysticPurple
-                                : Colors.black38,
-                        borderRadius: BorderRadius.circular(12),
-                        border: Border.all(
-                          color: claimed
-                              ? AppColors.success
-                              : active
-                                  ? AppColors.royalGold
-                                  : Colors.white24,
-                          width: 2,
-                        ),
+          widthFactor: 0.92,
+          heightFactor: 0.86,
+          backgroundColors: const [Color(0xFF091440), Color(0xFF030A28)],
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              SizedBox(
+                height: 126,
+                child: Stack(
+                  alignment: Alignment.center,
+                  children: [
+                    Positioned(
+                      left: 0,
+                      right: 0,
+                      child: Container(
+                        height: 4,
+                        color: const Color(0xFF07547A),
                       ),
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Text('Day $day',
-                              style: const TextStyle(
-                                  fontSize: 10, fontWeight: FontWeight.w800)),
-                          Stack(
-                            alignment: Alignment.center,
+                    ),
+                    ListView.separated(
+                      scrollDirection: Axis.horizontal,
+                      physics: const BouncingScrollPhysics(),
+                      itemCount: 7,
+                      separatorBuilder: (_, __) => const SizedBox(width: 9),
+                      itemBuilder: (_, index) {
+                        final day = index + 1;
+                        final claimed = day < currentDay || day == claimedDay;
+                        final active = day == currentDay && !claimedToday;
+                        return Container(
+                          width: 78,
+                          margin: const EdgeInsets.symmetric(vertical: 7),
+                          decoration: BoxDecoration(
+                            gradient: LinearGradient(
+                              begin: Alignment.topCenter,
+                              end: Alignment.bottomCenter,
+                              colors: claimed
+                                  ? const [
+                                      Color(0xFF064B39),
+                                      Color(0xFF062C2A),
+                                    ]
+                                  : const [
+                                      Color(0xFF0A214C),
+                                      Color(0xFF071432),
+                                    ],
+                            ),
+                            borderRadius: BorderRadius.circular(15),
+                            border: Border.all(
+                              color: claimed
+                                  ? const Color(0xFF30D59B)
+                                  : active
+                                      ? const Color(0xFFFFD638)
+                                      : const Color(0xFF0D527E),
+                              width: 1.4,
+                            ),
+                          ),
+                          child: Column(
+                            mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                             children: [
-                              const Icon(Icons.monetization_on,
-                                  color: AppColors.royalGold, size: 18),
+                              Text(
+                                day == 7 ? 'Day 7 ★' : 'Day $day',
+                                style: TextStyle(
+                                  color: claimed
+                                      ? const Color(0xFF35E6A3)
+                                      : const Color(0xFFBDEFFF),
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w900,
+                                ),
+                              ),
                               if (claimed)
                                 Container(
-                                  padding: const EdgeInsets.all(1),
+                                  width: 28,
+                                  height: 28,
                                   decoration: const BoxDecoration(
-                                    color: Color(0xFF08C94E),
+                                    color: Color(0xFF18CA72),
                                     shape: BoxShape.circle,
                                   ),
                                   child: const Icon(
                                     Icons.check_rounded,
                                     color: Colors.white,
-                                    size: 10,
+                                    size: 19,
                                   ),
+                                )
+                              else
+                                const Icon(
+                                  Icons.monetization_on_rounded,
+                                  color: Color(0xFFFFD638),
+                                  size: 28,
                                 ),
+                              Text(
+                                '${day * 200}',
+                                style: const TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w900,
+                                ),
+                              ),
                             ],
                           ),
-                          Text('${day * 200}',
-                              style: const TextStyle(fontSize: 10)),
+                        );
+                      },
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 14),
+              SizedBox(
+                height: 44,
+                child: Material(
+                  color: Colors.transparent,
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(18),
+                    onTap: () => state.claimDailyBonus(),
+                    child: Ink(
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          colors: claimedToday
+                              ? const [
+                                  Color(0xFF245A8C),
+                                  Color(0xFF152C64),
+                                ]
+                              : const [
+                                  Color(0xFF246CB4),
+                                  Color(0xFF15366F),
+                                ],
+                        ),
+                        borderRadius: BorderRadius.circular(18),
+                        border: Border.all(
+                          color: claimedToday
+                              ? const Color(0xFF5EB5EF)
+                              : const Color(0xFF58C9FF),
+                          width: 2,
+                        ),
+                        boxShadow: const [
+                          BoxShadow(
+                            color: Color(0x6655CFFF),
+                            blurRadius: 12,
+                          ),
                         ],
                       ),
-                    );
-                  }),
-                ),
-                const SizedBox(height: 18),
-                ArcadeButton(
-                  gradient: state.dailyClaimedToday
-                      ? const [Colors.grey, Colors.blueGrey]
-                      : const [AppColors.playGreenTop, AppColors.playGreenBot],
-                  onTap: () => state.claimDailyBonus(),
-                  child: Text(
-                    claimedToday
-                        ? 'Come Back Tomorrow ✓'
-                        : 'Claim Day $currentDay Bonus!',
-                    style: const TextStyle(fontWeight: FontWeight.w900),
+                      child: Center(
+                        child: Text(
+                          claimedToday
+                              ? 'Come Back Tomorrow ✓'
+                              : 'Claim Day $currentDay Bonus!',
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontWeight: FontWeight.w900,
+                            fontSize: 13,
+                          ),
+                        ),
+                      ),
+                    ),
                   ),
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
         );
       },
@@ -742,19 +833,20 @@ class SettingsModal extends StatelessWidget {
         return _ArcadeModalFrame(
           title: 'Game Settings',
           icon: Icons.settings_rounded,
+          widthFactor: 0.86,
+          heightFactor: 0.82,
+          backgroundColors: const [Color(0xFF1E293B), Color(0xFF111827)],
           child: Column(
             children: [
-              SwitchListTile(
-                title: const Text('Sound Effects',
-                    style: TextStyle(fontWeight: FontWeight.w800)),
+              _SettingsToggle(
+                title: 'Sound Effects',
                 value: FeedbackService.soundEnabled,
-                onChanged: (v) => state.toggleSound(v),
+                onChanged: state.toggleSound,
               ),
-              SwitchListTile(
-                title: const Text('Haptic Vibration',
-                    style: TextStyle(fontWeight: FontWeight.w800)),
+              _SettingsToggle(
+                title: 'Haptic Vibration',
                 value: FeedbackService.vibrationEnabled,
-                onChanged: (v) => state.toggleVibration(v),
+                onChanged: state.toggleVibration,
               ),
               const Spacer(),
               ArcadeButton(
@@ -770,6 +862,118 @@ class SettingsModal extends StatelessWidget {
           ),
         );
       },
+    );
+  }
+}
+
+class ResumeGameModal extends StatelessWidget {
+  final Map<String, dynamic> progress;
+
+  const ResumeGameModal({super.key, required this.progress});
+
+  @override
+  Widget build(BuildContext context) {
+    final planetId = progress['planetId'] as int;
+    final planet = kPlanets.firstWhere((item) => item.id == planetId);
+    final stage = progress['stage'] as int;
+    final mistakes = progress['mistakes'] as int? ?? 0;
+    return _ArcadeModalFrame(
+      title: 'Resume Game',
+      icon: Icons.play_circle_fill_rounded,
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Text(
+            '${planet.name}  •  Level $stage',
+            textAlign: TextAlign.center,
+            style: const TextStyle(
+              color: Colors.white,
+              fontSize: 20,
+              fontWeight: FontWeight.w900,
+            ),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            'Your puzzle is waiting. Continue with $mistakes '
+            '${mistakes == 1 ? 'mistake' : 'mistakes'} so far.',
+            textAlign: TextAlign.center,
+            style: const TextStyle(
+              color: Color(0xFFD4E5F5),
+              fontSize: 14,
+              height: 1.4,
+            ),
+          ),
+          const SizedBox(height: 22),
+          Row(
+            children: [
+              Expanded(
+                child: ArcadeButton(
+                  onTap: () => Navigator.of(context).pop(false),
+                  child: const Text(
+                    'New Game',
+                    style: TextStyle(fontWeight: FontWeight.w900),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: ArcadeButton(
+                  gradient: const [
+                    AppColors.playGreenTop,
+                    AppColors.playGreenBot,
+                  ],
+                  onTap: () => Navigator.of(context).pop(true),
+                  child: const Text(
+                    'Resume',
+                    style: TextStyle(fontWeight: FontWeight.w900),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _SettingsToggle extends StatelessWidget {
+  final String title;
+  final bool value;
+  final ValueChanged<bool> onChanged;
+
+  const _SettingsToggle({
+    required this.title,
+    required this.value,
+    required this.onChanged,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+      child: Row(
+        children: [
+          Expanded(
+            child: Text(
+              title,
+              style: const TextStyle(
+                color: Colors.white,
+                fontSize: 16,
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+          ),
+          Switch(
+            value: value,
+            onChanged: onChanged,
+            activeTrackColor: const Color(0xFF7655E8),
+            activeThumbColor: Colors.black,
+            inactiveTrackColor: Colors.white24,
+            inactiveThumbColor: Colors.white70,
+          ),
+        ],
+      ),
     );
   }
 }

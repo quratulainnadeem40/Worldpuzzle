@@ -3,6 +3,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:world_puzzle/puzzle/puzzle_placement.dart';
+import 'package:world_puzzle/puzzle/puzzle_snapshot.dart';
 import 'package:world_puzzle/service/feedback_service.dart';
 import 'package:world_puzzle/service/storage_service.dart';
 
@@ -11,12 +12,18 @@ class ShapeMatchWidget extends StatefulWidget {
   final int stage;
   final int hintTrigger;
   final VoidCallback onSolved;
+  final VoidCallback? onMistake;
+  final Map<String, dynamic>? initialState;
+  final ValueChanged<Map<String, dynamic>>? onStateChanged;
 
   const ShapeMatchWidget({
     super.key,
     required this.stage,
     required this.hintTrigger,
     required this.onSolved,
+    this.onMistake,
+    this.initialState,
+    this.onStateChanged,
   });
 
   @override
@@ -49,6 +56,17 @@ class _ShapeMatchWidgetState extends State<ShapeMatchWidget> {
   void initState() {
     super.initState();
     _placement = PuzzlePlacementState(pieceCount: _level.pieces.length);
+    final slots = snapshotSlots(
+      widget.initialState,
+      'slots',
+      _level.pieces.length,
+    );
+    if (slots != null) {
+      _placement = PuzzlePlacementState.fromSlots(
+        pieceCount: _level.pieces.length,
+        slotsByPiece: slots,
+      );
+    }
   }
 
   @override
@@ -71,12 +89,21 @@ class _ShapeMatchWidgetState extends State<ShapeMatchWidget> {
     );
     if (next < 0) return;
     setState(() => _hintedIndex = next);
+    _saveState();
+  }
+
+  void _saveState() {
+    widget.onStateChanged?.call({
+      'slots': _placement.slotsByPiece,
+      'completed': _placement.isComplete,
+    });
   }
 
   void _dropPiece(int slot, PuzzlePieceDrag drag) {
     final displacedPiece = _placement.pieceAtSlot(slot);
     if (!_placement.movePiece(drag.pieceId, slot)) return;
     setState(() => _hintedIndex = null);
+    _saveState();
     final droppedPieceIsCorrect = _placement.isPieceCorrect(drag.pieceId);
     final displacedPieceIsCorrect = displacedPiece == null ||
         !_placement.isPiecePlaced(displacedPiece) ||
@@ -84,6 +111,7 @@ class _ShapeMatchWidgetState extends State<ShapeMatchWidget> {
     if (droppedPieceIsCorrect && displacedPieceIsCorrect) {
       FeedbackService.tap();
     } else {
+      widget.onMistake?.call();
       FeedbackService.error();
     }
 
@@ -474,11 +502,15 @@ class _ShapeMatchWidgetState extends State<ShapeMatchWidget> {
             child: LayoutBuilder(
               builder: (context, constraints) {
                 final pieceSize = compact ? 43.0 : 51.0;
-                final spacing = dense ? 4.0 : compact ? 7.0 : 9.0;
-                final columns = ((constraints.maxWidth + spacing) /
-                        (pieceSize + spacing))
-                    .floor()
-                    .clamp(1, 12);
+                final spacing = dense
+                    ? 4.0
+                    : compact
+                        ? 7.0
+                        : 9.0;
+                final columns =
+                    ((constraints.maxWidth + spacing) / (pieceSize + spacing))
+                        .floor()
+                        .clamp(1, 12);
 
                 return GridView.builder(
                   key: const ValueKey('mars-piece-tray-scroll'),
@@ -733,8 +765,7 @@ _MarsLevel _marsLevelForStage(
   _stableShuffle(kindOrder, stage * 7919 + 17);
   final pieces = List<_PuzzlePiece>.generate(pieceCount, (index) {
     final kind = kindOrder[index % kindOrder.length];
-    final colorSeed =
-        (stage * 0x9E3779B9 + index * 0x85EBCA6B) & 0xFFFFFFFF;
+    final colorSeed = (stage * 0x9E3779B9 + index * 0x85EBCA6B) & 0xFFFFFFFF;
     final hue = (colorSeed % 360).toDouble();
     final saturation = .58 + ((colorSeed >> 9) & 0xFF) / 255 * .35;
     final brightness = .68 + ((colorSeed >> 17) & 0xFF) / 255 * .3;

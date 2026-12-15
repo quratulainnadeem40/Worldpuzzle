@@ -4,20 +4,27 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:world_puzzle/puzzle/crystal_kingdom_stages.dart';
 import 'package:world_puzzle/model/crystal_light_path_model.dart';
+import 'package:world_puzzle/puzzle/puzzle_snapshot.dart';
 import 'package:world_puzzle/service/feedback_service.dart';
 
 class CrystalSlideWidget extends StatefulWidget {
   final int stage;
   final int hintTrigger;
   final VoidCallback onSolved;
+  final VoidCallback? onMistake;
   final VoidCallback? onHintProgress;
+  final Map<String, dynamic>? initialState;
+  final ValueChanged<Map<String, dynamic>>? onStateChanged;
 
   const CrystalSlideWidget({
     super.key,
     required this.stage,
     required this.hintTrigger,
     required this.onSolved,
+    this.onMistake,
     this.onHintProgress,
+    this.initialState,
+    this.onStateChanged,
   });
 
   @override
@@ -49,13 +56,30 @@ class _CrystalSlideWidgetState extends State<CrystalSlideWidget>
   @override
   void initState() {
     super.initState();
+    final savedPhase = snapshotInt(widget.initialState, 'corePhase');
+    _corePhase = widget.stage == 8 &&
+            savedPhase != null &&
+            savedPhase >= 0 &&
+            savedPhase < crystalCorePhases.length
+        ? savedPhase
+        : 0;
     _level = widget.stage == 8
-        ? crystalCorePhases.first
+        ? crystalCorePhases[_corePhase]
         : crystalLevelForStage(widget.stage);
     _rotations = {
       for (final element in _level.elements)
         if (element.isRotatable) element.point.key: element.initialRotation,
     };
+    final savedRotations = widget.initialState?['rotations'];
+    if (widget.stage == 8 && savedRotations is Map) {
+      for (final element
+          in _level.elements.where((element) => element.isRotatable)) {
+        final value = savedRotations[element.point.key];
+        if (value is int && (value == 0 || value == 1)) {
+          _rotations[element.point.key] = value;
+        }
+      }
+    }
     _simulation = CrystalLightEngine.trace(_level, _rotations);
     _pulseController = AnimationController(
       vsync: this,
@@ -65,6 +89,11 @@ class _CrystalSlideWidgetState extends State<CrystalSlideWidget>
       vsync: this,
       duration: const Duration(milliseconds: 1350),
     );
+    if (widget.stage == 8) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) unawaited(_checkSolved());
+      });
+    }
   }
 
   @override
@@ -93,6 +122,8 @@ class _CrystalSlideWidgetState extends State<CrystalSlideWidget>
       _showPathHint = false;
       _simulation = CrystalLightEngine.trace(_level, _rotations);
     });
+    if (widget.stage == 8) _saveState();
+    if (_simulation!.wrongTargets.isNotEmpty) widget.onMistake?.call();
     unawaited(_checkSolved());
   }
 
@@ -121,11 +152,7 @@ class _CrystalSlideWidgetState extends State<CrystalSlideWidget>
 
   Future<void> _checkSolved() async {
     if (_completionSent || _restoring) return;
-    final simulation = _simulation!;
-    final allTargetsLit = _targets.every(
-      (target) => simulation.activatedTargets.contains(target.point.key),
-    );
-    if (!allTargetsLit || simulation.wrongTargets.isNotEmpty) return;
+    if (!_coreSolved) return;
 
     setState(() {
       _restoring = true;
@@ -147,6 +174,7 @@ class _CrystalSlideWidgetState extends State<CrystalSlideWidget>
         _restoring = false;
         _restoreController.reset();
       });
+      _saveState();
       unawaited(FeedbackService.success());
       return;
     }
@@ -162,6 +190,22 @@ class _CrystalSlideWidgetState extends State<CrystalSlideWidget>
     return CrystalLightEngine.trace(_level, solution);
   }
 
+  bool get _coreSolved {
+    final simulation = _simulation!;
+    return _targets.every(
+          (target) => simulation.activatedTargets.contains(target.point.key),
+        ) &&
+        simulation.wrongTargets.isEmpty;
+  }
+
+  void _saveState() {
+    widget.onStateChanged?.call({
+      'corePhase': _corePhase,
+      'rotations': _rotations,
+      'completed': _corePhase == crystalCorePhases.length - 1 && _coreSolved,
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     if (widget.stage < 8) {
@@ -169,7 +213,10 @@ class _CrystalSlideWidgetState extends State<CrystalSlideWidget>
         stage: widget.stage,
         hintTrigger: widget.hintTrigger,
         onSolved: widget.onSolved,
+        onMistake: widget.onMistake,
         onHintProgress: widget.onHintProgress,
+        initialState: widget.initialState,
+        onStateChanged: widget.onStateChanged,
       );
     }
 

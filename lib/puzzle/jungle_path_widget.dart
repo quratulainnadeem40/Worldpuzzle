@@ -10,14 +10,20 @@ class JunglePathWidget extends StatefulWidget {
   final int stage;
   final int hintTrigger;
   final VoidCallback onSolved;
+  final VoidCallback? onMistake;
   final VoidCallback? onPathDisconnected;
+  final Map<String, dynamic>? initialState;
+  final ValueChanged<Map<String, dynamic>>? onStateChanged;
 
   const JunglePathWidget({
     super.key,
     required this.stage,
     required this.hintTrigger,
     required this.onSolved,
+    this.onMistake,
     this.onPathDisconnected,
+    this.initialState,
+    this.onStateChanged,
   });
 
   @override
@@ -51,6 +57,50 @@ class _JunglePathWidgetState extends State<JunglePathWidget> {
   bool _completed = false;
 
   JunglePathLevel get _level => junglePathLevelForStage(widget.stage);
+
+  @override
+  void initState() {
+    super.initState();
+    _restorePaths('completedPaths', _completedPaths);
+    _restorePaths('unfinishedPaths', _unfinishedPaths);
+    _selectedPair = widget.initialState?['selectedPair'] is int
+        ? widget.initialState!['selectedPair'] as int
+        : null;
+    _completed = _completedPaths.length == _level.pairs.length;
+  }
+
+  void _restorePaths(String key, Map<int, List<int>> destination) {
+    final value = widget.initialState?[key];
+    if (value is! Map) return;
+    for (final entry in value.entries) {
+      final pair = int.tryParse(entry.key.toString());
+      final path = entry.value;
+      if (pair != null &&
+          pair >= 0 &&
+          pair < _level.pairs.length &&
+          path is List &&
+          path.every((cell) =>
+              cell is int &&
+              cell >= 0 &&
+              cell < _level.rows * _level.columns)) {
+        destination[pair] = path.cast<int>();
+      }
+    }
+  }
+
+  void _saveState() {
+    widget.onStateChanged?.call({
+      'completedPaths': {
+        for (final entry in _completedPaths.entries)
+          entry.key.toString(): entry.value,
+      },
+      'unfinishedPaths': {
+        for (final entry in _unfinishedPaths.entries)
+          entry.key.toString(): entry.value,
+      },
+      'selectedPair': _selectedPair,
+    });
+  }
 
   @override
   void didUpdateWidget(covariant JunglePathWidget oldWidget) {
@@ -195,6 +245,7 @@ class _JunglePathWidgetState extends State<JunglePathWidget> {
     });
     if (disconnected) widget.onPathDisconnected?.call();
     FeedbackService.tap();
+    _saveState();
   }
 
   void _handleCell(int cell) {
@@ -210,6 +261,7 @@ class _JunglePathWidgetState extends State<JunglePathWidget> {
         _hintPair = null;
         _invalidCell = null;
       });
+      _saveState();
       return;
     }
     if (activePath.last == cell) return;
@@ -248,6 +300,7 @@ class _JunglePathWidgetState extends State<JunglePathWidget> {
       _hintPair = null;
       _invalidCell = null;
     });
+    _saveState();
     _invalidFeedbackTimer?.cancel();
     FeedbackService.tap();
 
@@ -265,6 +318,7 @@ class _JunglePathWidgetState extends State<JunglePathWidget> {
           _invalidCell = cell;
         });
         _showInvalidFeedback(cell);
+        widget.onMistake?.call();
         return;
       }
 
@@ -276,12 +330,14 @@ class _JunglePathWidgetState extends State<JunglePathWidget> {
         _hintPair = null;
         _completed = _completedPaths.length == _level.pairs.length;
       });
+      _saveState();
       if (_completed) widget.onSolved();
     }
   }
 
   void _rejectMove(int cell) {
     _showInvalidFeedback(cell);
+    widget.onMistake?.call();
     FeedbackService.error();
   }
 

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -19,10 +20,18 @@ const String kMarsLevel15MilestoneRewardId = 'mars_level_15_milestone';
 const int kMarsLevel15MilestoneRewardCoins = 1500;
 const int kPlanetMilestoneRewardCoins = 1500;
 const int kMaximumStoredAnalyticsEvents = 1000;
+const String _activeGameplayKey = 'activeGameplay';
 
 String planetMilestoneRewardId(int planetId) => planetId == kMarsPlanetId
     ? kMarsLevel15MilestoneRewardId
     : 'planet_${planetId}_level_15_milestone';
+
+class StageReward {
+  final int coins;
+  final int gems;
+
+  const StageReward({required this.coins, required this.gems});
+}
 
 class GameState extends ChangeNotifier with WidgetsBindingObserver {
   static final GameState instance = GameState._internal();
@@ -37,14 +46,17 @@ class GameState extends ChangeNotifier with WidgetsBindingObserver {
   String playerName = 'Player_Abdullah';
   int playerLevel = 5;
   double levelProgress = 0.68;
-  int coins = 1250;
-  int gems = 150;
+  int coins = 0;
+  int gems = 0;
   int hints = 3;
   int selectedPlanetId = 1;
   int equippedSuitIndex = 0;
   int dailyStreakDay = 1;
   String lastDailyClaimDate = '';
   bool ratedApp = false;
+  Map<String, dynamic>? _activeGameplay;
+  String? _activeGameplayJson;
+  Future<void> _gameplaySaveQueue = Future<void>.value();
 
   Map<String, int> stageStars = {};
   Map<int, String> marsLevelConfigurations = {};
@@ -57,12 +69,14 @@ class GameState extends ChangeNotifier with WidgetsBindingObserver {
 
   Future<void> init() async {
     _prefs = await SharedPreferences.getInstance();
+    _activeGameplay = null;
+    _activeGameplayJson = null;
 
     playerName = _prefs.getString('playerName') ?? 'Player_Abdullah';
     playerLevel = _prefs.getInt('playerLevel') ?? 5;
     levelProgress = _prefs.getDouble('levelProgress') ?? 0.68;
-    coins = _prefs.getInt('coins') ?? 1250;
-    gems = _prefs.getInt('gems') ?? 150;
+    coins = _prefs.getInt('coins') ?? 0;
+    gems = _prefs.getInt('gems') ?? 0;
     hints = _prefs.getInt('hints') ?? 3;
     selectedPlanetId = _prefs.getInt('selectedPlanetId') ?? 1;
     equippedSuitIndex = _prefs.getInt('equippedSuitIndex') ?? 0;
@@ -75,7 +89,6 @@ class GameState extends ChangeNotifier with WidgetsBindingObserver {
       dailyStreakDay = 1;
     }
     ratedApp = _prefs.getBool('ratedApp') ?? false;
-
     FeedbackService.soundEnabled = _prefs.getBool('soundEnabled') ?? true;
     FeedbackService.vibrationEnabled =
         _prefs.getBool('vibrationEnabled') ?? true;
@@ -87,6 +100,34 @@ class GameState extends ChangeNotifier with WidgetsBindingObserver {
     stageStars = decodedStars.map(
       (key, value) => MapEntry(key, value as int),
     );
+
+    final rawActiveGameplay = _prefs.getString(_activeGameplayKey);
+    if (rawActiveGameplay != null) {
+      try {
+        final decoded = jsonDecode(rawActiveGameplay);
+        if (decoded is Map<String, dynamic> &&
+            decoded['planetId'] is int &&
+            decoded['stage'] is int &&
+            decoded['planetId'] >= 1 &&
+            decoded['planetId'] <= kPlanets.last.id &&
+            decoded['stage'] >= 1) {
+          final planetId = decoded['planetId'] as int;
+          final stage = decoded['stage'] as int;
+          if ((stageStars['${planetId}_$stage'] ?? 0) == 0) {
+            _activeGameplay = decoded;
+            _activeGameplayJson = rawActiveGameplay;
+          } else {
+            await _prefs.remove(_activeGameplayKey);
+          }
+        } else {
+          debugPrint('Discarding invalid saved gameplay progress.');
+          await _prefs.remove(_activeGameplayKey);
+        }
+      } on FormatException catch (error) {
+        debugPrint('Discarding malformed saved gameplay progress: $error');
+        await _prefs.remove(_activeGameplayKey);
+      }
+    }
 
     final rawMarsConfigurations = _prefs.getString('marsLevelConfigurations');
     final decodedMarsConfigurations = rawMarsConfigurations == null
@@ -176,6 +217,59 @@ class GameState extends ChangeNotifier with WidgetsBindingObserver {
   void notifyStateChanged() => notifyListeners();
 
   bool get isInitialized => _initialized;
+
+  Map<String, dynamic>? get activeGameplay => _activeGameplay == null
+      ? null
+      : Map<String, dynamic>.unmodifiable(_activeGameplay!);
+
+  Future<void> saveGameplayProgress(Map<String, dynamic> progress) {
+    if (!_initialized) {
+      throw StateError('GameState.init must complete before saving gameplay.');
+    }
+    final planetId = progress['planetId'];
+    final stage = progress['stage'];
+    if (planetId is! int ||
+        planetId < 1 ||
+        planetId > kPlanets.last.id ||
+        stage is! int ||
+        stage < 1) {
+      throw ArgumentError.value(progress, 'progress', 'Invalid active level.');
+    }
+    if ((stageStars['${planetId}_$stage'] ?? 0) > 0) {
+      if (_activeGameplay?['planetId'] == planetId &&
+          _activeGameplay?['stage'] == stage) {
+        return clearGameplayProgress();
+      }
+      return _gameplaySaveQueue;
+    }
+    final encoded = jsonEncode(progress);
+    _activeGameplayJson = encoded;
+    _activeGameplay = Map<String, dynamic>.from(
+      jsonDecode(encoded) as Map<String, dynamic>,
+    );
+    _gameplaySaveQueue = _gameplaySaveQueue.then((_) async {
+      await _prefs.setString(_activeGameplayKey, encoded);
+    });
+    return _gameplaySaveQueue;
+  }
+
+  Future<void> clearGameplayProgress() {
+    _activeGameplay = null;
+    _activeGameplayJson = null;
+    _gameplaySaveQueue = _gameplaySaveQueue.then((_) async {
+      await _prefs.remove(_activeGameplayKey);
+    });
+    return _gameplaySaveQueue;
+  }
+
+  Future<void> flushGameplayProgress() {
+    final encoded = _activeGameplayJson;
+    if (encoded == null || !_initialized) return _gameplaySaveQueue;
+    _gameplaySaveQueue = _gameplaySaveQueue.then((_) async {
+      await _prefs.setString(_activeGameplayKey, encoded);
+    });
+    return _gameplaySaveQueue;
+  }
 
   Future<void> saveMarsLevelConfiguration(
       int stage, String configuration) async {
@@ -407,6 +501,11 @@ class GameState extends ChangeNotifier with WidgetsBindingObserver {
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.inactive ||
+        state == AppLifecycleState.paused ||
+        state == AppLifecycleState.detached) {
+      unawaited(flushGameplayProgress());
+    }
     if (_initialized && state == AppLifecycleState.resumed) {
       refreshDailyBonusAvailability();
     }
@@ -488,22 +587,35 @@ class GameState extends ChangeNotifier with WidgetsBindingObserver {
     _save();
   }
 
-  Future<void> recordStageWin(int planetId, int stage, int starsEarned) async {
+  Future<StageReward> recordStageWin(
+    int planetId,
+    int stage,
+    int starsEarned,
+  ) async {
     if (stage < 1) {
       throw ArgumentError.value(stage, 'stage', 'Must be a positive level.');
     }
-    if (starsEarned <= 0) return;
+    if (starsEarned < 1 || starsEarned > 3) {
+      throw ArgumentError.value(starsEarned, 'starsEarned', 'Must be 1 to 3.');
+    }
     final key = '${planetId}_$stage';
     final previous = stageStars[key] ?? 0;
     final isFirstClear = previous == 0;
+    var reward = const StageReward(coins: 0, gems: 0);
 
     if (starsEarned > previous) {
       stageStars[key] = starsEarned;
+      const coinRewards = [0, 60, 90, 120];
+      const gemRewards = [0, 2, 5, 10];
+      reward = StageReward(
+        coins: coinRewards[starsEarned] - coinRewards[previous],
+        gems: gemRewards[starsEarned] - gemRewards[previous],
+      );
+      coins += reward.coins;
+      gems += reward.gems;
     }
 
     if (isFirstClear) {
-      coins += 120;
-      gems += 10;
       levelProgress += 0.25;
 
       if (levelProgress >= 1.0) {
@@ -513,6 +625,11 @@ class GameState extends ChangeNotifier with WidgetsBindingObserver {
     }
 
     await _save();
+    if (_activeGameplay?['planetId'] == planetId &&
+        _activeGameplay?['stage'] == stage) {
+      unawaited(clearGameplayProgress());
+    }
+    return reward;
   }
 
   Future<bool> useHint() async {
@@ -641,7 +758,13 @@ class GameState extends ChangeNotifier with WidgetsBindingObserver {
   }
 
   Future<void> resetAllProgress() async {
+    debugPrint('reset progress: waiting for gameplay writes');
+    await _gameplaySaveQueue;
+    debugPrint('reset progress: clearing preferences');
     await _prefs.clear();
+    debugPrint('reset progress: preferences cleared');
+    _activeGameplay = null;
+    _activeGameplayJson = null;
 
     stageStars.clear();
     marsLevelConfigurations.clear();
@@ -655,8 +778,8 @@ class GameState extends ChangeNotifier with WidgetsBindingObserver {
     playerName = 'Player_Abdullah';
     playerLevel = 5;
     levelProgress = 0.68;
-    coins = 1250;
-    gems = 150;
+    coins = 0;
+    gems = 0;
     hints = 3;
     selectedPlanetId = 1;
     equippedSuitIndex = 0;

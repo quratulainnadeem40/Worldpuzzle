@@ -517,7 +517,7 @@ void main() {
     expect(state.stageStars['6_1'], 3);
     expect(state.coins, initialCoins + 120);
     expect(state.gems, initialGems + 10);
-    expect(find.text('PUZZLE COMPLETE!'), findsOneWidget);
+    expect(find.text('LEVEL COMPLETED!'), findsOneWidget);
 
     await tester.tap(find.text('NEXT LEVEL  ▶'));
     await tester.pump();
@@ -568,14 +568,14 @@ void main() {
     await tester.idle();
     await tester.pump();
 
-    expect(find.text('PUZZLE COMPLETE!'), findsOneWidget);
+    expect(find.text('LEVEL COMPLETED!'), findsOneWidget);
     expect(state.coins, initialCoins + 120);
     expect(_connectionProgress(tester), startsWith('CONNECTED 4/4'));
 
     await tester.tap(find.text('EDIT CONNECTIONS'));
     await tester.pump();
     await _dragCells(tester, board, 5, [24]);
-    expect(find.text('PUZZLE COMPLETE!'), findsNothing);
+    expect(find.text('LEVEL COMPLETED!'), findsNothing);
     expect(_connectionProgress(tester), startsWith('CONNECTED 3/4'));
     expect(state.stageStars['6_2'], 3);
 
@@ -583,7 +583,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 350));
     await tester.idle();
     await tester.pump();
-    expect(find.text('PUZZLE COMPLETE!'), findsOneWidget);
+    expect(find.text('LEVEL COMPLETED!'), findsOneWidget);
     expect(state.coins, initialCoins + 120);
     expect(state.stageStars['6_2'], 3);
   });

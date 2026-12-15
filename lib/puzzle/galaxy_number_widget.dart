@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:world_puzzle/core/theme.dart';
 import 'package:world_puzzle/model/game_model.dart';
+import 'package:world_puzzle/puzzle/puzzle_snapshot.dart';
 import 'package:world_puzzle/service/feedback_service.dart';
 
 import '../../widgets/arcade_button.dart';
@@ -100,12 +101,18 @@ class GalaxyNumberWidget extends StatefulWidget {
   final int stage;
   final int hintTrigger;
   final VoidCallback onSolved;
+  final VoidCallback? onMistake;
+  final Map<String, dynamic>? initialState;
+  final ValueChanged<Map<String, dynamic>>? onStateChanged;
 
   const GalaxyNumberWidget({
     super.key,
     required this.stage,
     required this.hintTrigger,
     required this.onSolved,
+    this.onMistake,
+    this.initialState,
+    this.onStateChanged,
   });
 
   @override
@@ -130,6 +137,7 @@ class _GalaxyNumberWidgetState extends State<GalaxyNumberWidget> {
     _options = level.options;
     _rule = level.rule;
     _difficulty = level.difficulty;
+    _picked = snapshotInt(widget.initialState, 'picked');
   }
 
   @override
@@ -146,9 +154,14 @@ class _GalaxyNumberWidgetState extends State<GalaxyNumberWidget> {
       _picked = v;
       _hintedOption = null;
     });
+    widget.onStateChanged?.call({
+      'picked': _picked,
+      'completed': _picked == _answer,
+    });
     if (v == _answer) {
       widget.onSolved();
     } else {
+      widget.onMistake?.call();
       FeedbackService.error();
     }
   }

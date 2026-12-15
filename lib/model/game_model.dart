@@ -29,6 +29,15 @@ int planetUnlockRequirement(int planetId) {
   return kDefaultPlanetLevelCount;
 }
 
+int starsForMistakes(int mistakes) {
+  if (mistakes < 0) {
+    throw ArgumentError.value(mistakes, 'mistakes', 'Must not be negative.');
+  }
+  if (mistakes <= 3) return 3;
+  if (mistakes <= 6) return 2;
+  return 1;
+}
+
 String difficultyLabelForStage(int stage) {
   if (stage < 1) {
     throw ArgumentError.value(stage, 'stage', 'Must be a positive level.');

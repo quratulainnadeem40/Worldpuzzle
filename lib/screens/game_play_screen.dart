@@ -32,7 +32,8 @@ class GameplayScreen extends StatefulWidget {
   State<GameplayScreen> createState() => _GameplayScreenState();
 }
 
-class _GameplayScreenState extends State<GameplayScreen> {
+class _GameplayScreenState extends State<GameplayScreen>
+    with WidgetsBindingObserver {
   int _resetSeed = 0;
   int _hintTrigger = 0;
   bool _solved = false;
@@ -45,16 +46,40 @@ class _GameplayScreenState extends State<GameplayScreen> {
   bool _isNavigating = false;
   int _rewardCoins = 0;
   int _rewardGems = 0;
+  int _mistakes = 0;
+  int _starsEarned = 0;
   bool _milestoneRewardGranted = false;
   final Stopwatch _levelStopwatch = Stopwatch();
   int _attempts = 0;
   int _hintUses = 0;
+  int _elapsedBeforeResume = 0;
+  Map<String, dynamic> _puzzleState = {};
+  bool _restoreCompletedLevel = false;
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     final state = GameState.instance;
     if (state.isInitialized) {
+      final saved = state.activeGameplay;
+      final resume = saved != null &&
+          saved['planetId'] == widget.planet.id &&
+          saved['stage'] == widget.stage;
+      if (resume) {
+        _mistakes = (saved['mistakes'] as int?) ?? 0;
+        _attempts = (saved['attempts'] as int?) ?? 1;
+        _hintUses = (saved['hintUses'] as int?) ?? 0;
+        _elapsedBeforeResume = (saved['elapsedMilliseconds'] as int?) ?? 0;
+        final puzzleState = saved['puzzleState'];
+        if (puzzleState is Map<String, dynamic>) {
+          _puzzleState = Map<String, dynamic>.from(puzzleState);
+        }
+        _restoreCompletedLevel =
+            saved['completionProcessed'] == true || _savedPuzzleIsComplete;
+      } else {
+        _attempts = 1;
+      }
       if (state.levelConfiguration(widget.planet.id, widget.stage) == null) {
         final configuration =
             widget.planet.mechanic == PuzzleMechanic.shapeMatch
@@ -75,32 +100,81 @@ class _GameplayScreenState extends State<GameplayScreen> {
           ),
         );
       }
-      _attempts = 1;
       _levelStopwatch.start();
-      unawaited(
-        state.recordAnalyticsEvent(
-          event: 'level_opened',
-          planetId: widget.planet.id,
-          stage: widget.stage,
-          difficulty: difficultyLabelForStage(widget.stage),
-        ),
-      );
-      unawaited(
-        state.recordAnalyticsEvent(
-          event: 'level_started',
-          planetId: widget.planet.id,
-          stage: widget.stage,
-          difficulty: difficultyLabelForStage(widget.stage),
-          details: {'attempt': _attempts},
-        ),
-      );
+      if (!resume) {
+        unawaited(
+          state.recordAnalyticsEvent(
+            event: 'level_opened',
+            planetId: widget.planet.id,
+            stage: widget.stage,
+            difficulty: difficultyLabelForStage(widget.stage),
+          ),
+        );
+        unawaited(
+          state.recordAnalyticsEvent(
+            event: 'level_started',
+            planetId: widget.planet.id,
+            stage: widget.stage,
+            difficulty: difficultyLabelForStage(widget.stage),
+            details: {'attempt': _attempts},
+          ),
+        );
+      }
+      _saveProgress();
+      if (_restoreCompletedLevel) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted) _handleSolved();
+        });
+      }
     }
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.inactive ||
+        state == AppLifecycleState.paused ||
+        state == AppLifecycleState.detached) {
+      _saveProgress();
+    }
+  }
+
+  void _saveProgress() {
+    final state = GameState.instance;
+    if (!state.isInitialized) return;
+    unawaited(
+      state.saveGameplayProgress({
+        'planetId': widget.planet.id,
+        'stage': widget.stage,
+        'mistakes': _mistakes,
+        'attempts': _attempts,
+        'hintUses': _hintUses,
+        'elapsedMilliseconds':
+            _elapsedBeforeResume + _levelStopwatch.elapsedMilliseconds,
+        'completionProcessed': _completionProcessed,
+        'puzzleState': _puzzleState,
+      }),
+    );
+  }
+
+  void _handlePuzzleStateChanged(Map<String, dynamic> puzzleState) {
+    _puzzleState = puzzleState;
+    _saveProgress();
+  }
+
+  bool get _savedPuzzleIsComplete {
+    if (widget.planet.mechanic != PuzzleMechanic.crystalSlide) {
+      return _puzzleState['completed'] == true;
+    }
+    if (widget.stage == 8) return _puzzleState['completed'] == true;
+    final stageState = _puzzleState['state'];
+    return stageState is Map && stageState['completed'] == true;
   }
 
   Future<void> _handleSolved() async {
     if (_completionProcessed || !mounted) return;
     _completionProcessed = true;
     _jungleEditing = false;
+    _saveProgress();
 
     final revealEarthPicture = widget.planet.mechanic == PuzzleMechanic.jigsaw;
     if (revealEarthPicture) {
@@ -108,12 +182,16 @@ class _GameplayScreenState extends State<GameplayScreen> {
     }
 
     final state = GameState.instance;
-    final key = '${widget.planet.id}_${widget.stage}';
-    final isFirstClear = (state.stageStars[key] ?? 0) == 0;
+    final starsEarned = starsForMistakes(_mistakes);
     final wasNextPlanetUnlocked = widget.planet.id < kLastProgressionPlanetId &&
         state.isPlanetUnlocked(widget.planet.id + 1);
-    await state.recordStageWin(widget.planet.id, widget.stage, 3);
-    final completionDuration = _levelStopwatch.elapsedMilliseconds;
+    final reward = await state.recordStageWin(
+      widget.planet.id,
+      widget.stage,
+      starsEarned,
+    );
+    final completionDuration =
+        _elapsedBeforeResume + _levelStopwatch.elapsedMilliseconds;
     unawaited(
       state.recordAnalyticsEvent(
         event: 'level_completed',
@@ -124,9 +202,10 @@ class _GameplayScreenState extends State<GameplayScreen> {
         details: {
           'attempts': _attempts,
           'hintsUsed': _hintUses,
-          'stars': 3,
-          'coinsRewarded': isFirstClear ? 120 : 0,
-          'gemsRewarded': isFirstClear ? 10 : 0,
+          'stars': starsEarned,
+          'mistakes': _mistakes,
+          'coinsRewarded': reward.coins,
+          'gemsRewarded': reward.gems,
         },
       ),
     );
@@ -144,8 +223,9 @@ class _GameplayScreenState extends State<GameplayScreen> {
     if (!mounted) return;
 
     setState(() {
-      _rewardCoins = isFirstClear ? 120 : 0;
-      _rewardGems = isFirstClear ? 10 : 0;
+      _rewardCoins = reward.coins;
+      _rewardGems = reward.gems;
+      _starsEarned = starsEarned;
       _milestoneRewardGranted = false;
       _solved = true;
       _showCompletionOverlay = !revealEarthPicture;
@@ -157,6 +237,12 @@ class _GameplayScreenState extends State<GameplayScreen> {
       if (!mounted) return;
       setState(() => _showCompletionOverlay = true);
     }
+  }
+
+  void _recordMistake() {
+    if (!mounted || _completionProcessed) return;
+    setState(() => _mistakes++);
+    _saveProgress();
   }
 
   Future<void> _collectMilestoneReward() async {
@@ -235,6 +321,7 @@ class _GameplayScreenState extends State<GameplayScreen> {
           }
           _hintTrigger++;
         });
+        _saveProgress();
       }
     } finally {
       if (mounted) setState(() => _hintRequestInFlight = false);
@@ -245,6 +332,7 @@ class _GameplayScreenState extends State<GameplayScreen> {
     if (_solved || _completionProcessed || _hintRequestInFlight) return;
     FeedbackService.tap();
     _attempts++;
+    _elapsedBeforeResume = 0;
     _levelStopwatch
       ..reset()
       ..start();
@@ -259,12 +347,16 @@ class _GameplayScreenState extends State<GameplayScreen> {
     );
     setState(() {
       _solved = false;
+      _mistakes = 0;
+      _starsEarned = 0;
       _crystalHintPending = false;
       _jungleEditing = false;
       _showCompletionOverlay = false;
       _completionProcessed = false;
       _resetSeed++;
+      _puzzleState = {};
     });
+    _saveProgress();
   }
 
   void _goNext() {
@@ -312,57 +404,81 @@ class _GameplayScreenState extends State<GameplayScreen> {
           key: key,
           stage: widget.stage,
           hintTrigger: _hintTrigger,
+          onMistake: _recordMistake,
           onSolved: _handleSolved,
+          initialState: _puzzleState,
+          onStateChanged: _handlePuzzleStateChanged,
         );
       case PuzzleMechanic.shapeMatch:
         return ShapeMatchWidget(
           key: key,
           stage: widget.stage,
           hintTrigger: _hintTrigger,
+          onMistake: _recordMistake,
           onSolved: _handleSolved,
+          initialState: _puzzleState,
+          onStateChanged: _handlePuzzleStateChanged,
         );
       case PuzzleMechanic.maze:
         return MazePuzzleWidget(
           key: key,
           stage: widget.stage,
           hintTrigger: _hintTrigger,
+          onMistake: _recordMistake,
           onSolved: _handleSolved,
+          initialState: _puzzleState,
+          onStateChanged: _handlePuzzleStateChanged,
         );
       case PuzzleMechanic.math:
         return MathPuzzleWidget(
           key: key,
           stage: widget.stage,
           hintTrigger: _hintTrigger,
+          onMistake: _recordMistake,
           onSolved: _handleSolved,
+          initialState: _puzzleState,
+          onStateChanged: _handlePuzzleStateChanged,
         );
       case PuzzleMechanic.symbols:
         return MagicSymbolsWidget(
           key: key,
           stage: widget.stage,
           hintTrigger: _hintTrigger,
+          onMistake: _recordMistake,
           onSolved: _handleSolved,
+          initialState: _puzzleState,
+          onStateChanged: _handlePuzzleStateChanged,
         );
       case PuzzleMechanic.junglePath:
         return JunglePathWidget(
           key: key,
           stage: widget.stage,
           hintTrigger: _hintTrigger,
+          onMistake: _recordMistake,
           onSolved: _handleSolved,
           onPathDisconnected: _handleJunglePathDisconnected,
+          initialState: _puzzleState,
+          onStateChanged: _handlePuzzleStateChanged,
         );
       case PuzzleMechanic.galaxyNumber:
         return GalaxyNumberWidget(
           key: key,
           stage: widget.stage,
           hintTrigger: _hintTrigger,
+          onMistake: _recordMistake,
           onSolved: _handleSolved,
+          initialState: _puzzleState,
+          onStateChanged: _handlePuzzleStateChanged,
         );
       case PuzzleMechanic.crystalSlide:
         return CrystalSlideWidget(
           key: key,
           stage: widget.stage,
           hintTrigger: _hintTrigger,
+          onMistake: _recordMistake,
           onSolved: _handleSolved,
+          initialState: _puzzleState,
+          onStateChanged: _handlePuzzleStateChanged,
           onHintProgress: () {
             if (_crystalHintPending && mounted) {
               setState(() => _crystalHintPending = false);
@@ -428,7 +544,10 @@ class _GameplayScreenState extends State<GameplayScreen> {
                                 ),
                                 stage: widget.stage,
                                 hintTrigger: _hintTrigger,
+                                onMistake: _recordMistake,
                                 onSolved: _handleSolved,
+                                initialState: _puzzleState,
+                                onStateChanged: _handlePuzzleStateChanged,
                               ),
                             ),
                           ),
@@ -611,6 +730,13 @@ class _GameplayScreenState extends State<GameplayScreen> {
         unlockedPlanet != null && widget.onNextPlanet != null;
     final regularRewardCoins = _rewardCoins -
         (_milestoneRewardGranted ? kPlanetMilestoneRewardCoins : 0);
+    final appreciation = switch (_starsEarned) {
+      3 =>
+        'Amazing Work! Excellent performance. You completed this level with great accuracy!',
+      2 => 'Good Job! You did well. Keep improving your performance!',
+      _ =>
+        'Level Completed! Keep practicing and try to improve your score next time!',
+    };
 
     return Positioned.fill(
       child: Material(
@@ -664,10 +790,10 @@ class _GameplayScreenState extends State<GameplayScreen> {
                       const SizedBox(height: 5),
                       Text(
                         isMilestone
-                            ? 'CONGRATULATIONS!'
+                            ? 'LEVEL COMPLETED!'
                             : isFinalLevel
                                 ? 'PLANET COMPLETE!'
-                                : 'PUZZLE COMPLETE!',
+                                : 'LEVEL COMPLETED!',
                         textAlign: TextAlign.center,
                         style: TextStyle(
                           color: AppColors.success,
@@ -688,12 +814,29 @@ class _GameplayScreenState extends State<GameplayScreen> {
                       Row(
                         mainAxisSize: MainAxisSize.min,
                         children: List.generate(
-                          3,
+                          _starsEarned,
                           (index) => Icon(
                             Icons.star_rounded,
                             color: AppColors.royalGold,
                             size: compact ? 30 : 36,
                           ),
+                        ),
+                      ),
+                      const SizedBox(height: 7),
+                      Text(
+                        'Total mistakes: $_mistakes',
+                        style: const TextStyle(
+                          color: Colors.white70,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        appreciation,
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontWeight: FontWeight.w700,
                         ),
                       ),
                       const SizedBox(height: 7),
@@ -723,7 +866,7 @@ class _GameplayScreenState extends State<GameplayScreen> {
                       Text(
                         regularRewardCoins > 0 || _rewardGems > 0
                             ? '+$regularRewardCoins Coins'
-                                '${_rewardGems > 0 ? '  •  +$_rewardGems Gems' : ''}'
+                                '${_rewardGems > 0 ? '  •  +$_rewardGems Diamonds' : ''}'
                             : 'First-clear rewards already collected.',
                         textAlign: TextAlign.center,
                         style: const TextStyle(
@@ -1136,6 +1279,14 @@ class _GameplayScreenState extends State<GameplayScreen> {
         ),
       ],
     );
+  }
+
+  @override
+  void dispose() {
+    _saveProgress();
+    _levelStopwatch.stop();
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
   }
 
   @override

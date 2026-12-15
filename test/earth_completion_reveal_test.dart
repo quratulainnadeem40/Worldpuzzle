@@ -43,21 +43,21 @@ void main() {
 
     final state = GameState.instance;
     expect(state.stageStars['1_1'], 3);
-    expect(state.coins, 1370);
-    expect(state.gems, 160);
+    expect(state.coins, 120);
+    expect(state.gems, 10);
     expect(find.text('4/4'), findsOneWidget);
-    expect(find.text('PUZZLE COMPLETE!'), findsNothing);
+    expect(find.text('LEVEL COMPLETED!'), findsNothing);
 
     await tester.pump(const Duration(milliseconds: 900));
-    expect(find.text('PUZZLE COMPLETE!'), findsNothing);
+    expect(find.text('LEVEL COMPLETED!'), findsNothing);
 
     await tester.pump(const Duration(milliseconds: 400));
-    expect(find.text('PUZZLE COMPLETE!'), findsOneWidget);
-    expect(find.text('+120 Coins  •  +10 Gems'), findsOneWidget);
+    expect(find.text('LEVEL COMPLETED!'), findsOneWidget);
+    expect(find.text('+120 Coins  •  +10 Diamonds'), findsOneWidget);
 
     await tester.pump(const Duration(seconds: 1));
-    expect(state.coins, 1370);
-    expect(state.gems, 160);
+    expect(state.coins, 120);
+    expect(state.gems, 10);
 
     await tester.tap(find.text('NEXT LEVEL  ▶'));
     await tester.pumpAndSettle();

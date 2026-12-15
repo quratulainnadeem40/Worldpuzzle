@@ -278,14 +278,14 @@ void main() {
     await tester.pump();
 
     expect(state.stageStars['8_1'], 3);
-    expect(state.coins, 1370);
-    expect(state.gems, 160);
-    expect(find.text('PUZZLE COMPLETE!'), findsOneWidget);
-    expect(find.text('+120 Coins  •  +10 Gems'), findsOneWidget);
+    expect(state.coins, 120);
+    expect(state.gems, 10);
+    expect(find.text('LEVEL COMPLETED!'), findsOneWidget);
+    expect(find.text('+120 Coins  •  +10 Diamonds'), findsOneWidget);
 
     await tester.pump(const Duration(seconds: 2));
-    expect(state.coins, 1370);
-    expect(state.gems, 160);
+    expect(state.coins, 120);
+    expect(state.gems, 10);
 
     await tester.tap(find.text('NEXT LEVEL  ▶'));
     await tester.pump();
@@ -333,7 +333,7 @@ void main() {
     expect(state.stageStars['8_6'], 3);
     expect(state.coins, initialCoins + 120);
     expect(state.gems, initialGems + 10);
-    expect(find.text('PUZZLE COMPLETE!'), findsOneWidget);
+    expect(find.text('LEVEL COMPLETED!'), findsOneWidget);
 
     for (final stage in [7, 8]) {
       await tester.tap(find.text('NEXT LEVEL  ▶'));
@@ -372,7 +372,7 @@ void main() {
 
     expect(state.coins, initialCoins + 360);
     expect(state.gems, initialGems + 30);
-    expect(find.text('PUZZLE COMPLETE!'), findsOneWidget);
+    expect(find.text('LEVEL COMPLETED!'), findsOneWidget);
     await tester.pump(const Duration(seconds: 2));
     expect(state.coins, initialCoins + 360);
     expect(state.gems, initialGems + 30);

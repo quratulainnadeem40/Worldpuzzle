@@ -995,7 +995,7 @@ class ShopModal extends StatelessWidget {
                           icon: Icons.diamond_rounded,
                           color: const Color(0xFF27DFFF),
                           value: '${state.gems}',
-                          label: 'Gems',
+                          label: 'Diamonds',
                         ),
                       ),
                     ],
@@ -1249,8 +1249,10 @@ class _ExplorerSuitsModalState extends State<ExplorerSuitsModal> {
           child: Container(
             constraints: BoxConstraints(
               maxWidth: 480,
-              maxHeight: MediaQuery.of(context).size.height * 0.82,
+              maxHeight: MediaQuery.of(context).size.height * 0.78,
             ),
+            width: MediaQuery.sizeOf(context).width * 0.92,
+            height: MediaQuery.sizeOf(context).height * 0.78,
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
               gradient: const LinearGradient(

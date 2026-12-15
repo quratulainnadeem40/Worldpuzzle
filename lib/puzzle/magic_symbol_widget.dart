@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:world_puzzle/puzzle/puzzle_snapshot.dart';
 import 'package:world_puzzle/service/feedback_service.dart';
 
 @immutable
@@ -201,12 +202,18 @@ class MagicSymbolsWidget extends StatefulWidget {
   final int stage;
   final int hintTrigger;
   final VoidCallback onSolved;
+  final VoidCallback? onMistake;
+  final Map<String, dynamic>? initialState;
+  final ValueChanged<Map<String, dynamic>>? onStateChanged;
 
   const MagicSymbolsWidget({
     super.key,
     required this.stage,
     required this.hintTrigger,
     required this.onSolved,
+    this.onMistake,
+    this.initialState,
+    this.onStateChanged,
   });
 
   @override
@@ -231,6 +238,18 @@ class _MagicSymbolsWidgetState extends State<MagicSymbolsWidget> {
   void initState() {
     super.initState();
     _resetPuzzle();
+    final runes = snapshotNullableStrings(
+      widget.initialState,
+      'placedRunes',
+      _level.recipe.length,
+    );
+    if (runes != null &&
+        runes.every((rune) => rune == null || _level.recipe.contains(rune))) {
+      _placedRunes = runes;
+      _spellActivated = snapshotBool(widget.initialState, 'spellActivated') ??
+          _placedRunes.every((rune) => rune != null);
+      _completionReported = _spellActivated;
+    }
   }
 
   @override
@@ -266,6 +285,7 @@ class _MagicSymbolsWidgetState extends State<MagicSymbolsWidget> {
           _placedRunes[_level.recipe.indexOf(candidate)] == null,
     );
     if (slot < 0) {
+      widget.onMistake?.call();
       FeedbackService.error();
       setState(() {
         _wrongRuneId = runeId;
@@ -294,6 +314,7 @@ class _MagicSymbolsWidgetState extends State<MagicSymbolsWidget> {
         _spellActivated = true;
       }
     });
+    _saveState();
 
     if (_spellActivated && !_completionReported) {
       _completionReported = true;
@@ -301,6 +322,13 @@ class _MagicSymbolsWidgetState extends State<MagicSymbolsWidget> {
         if (mounted) widget.onSolved();
       });
     }
+  }
+
+  void _saveState() {
+    widget.onStateChanged?.call({
+      'placedRunes': _placedRunes,
+      'spellActivated': _spellActivated,
+    });
   }
 
   @override

@@ -30,6 +30,8 @@ void main() {
         const MaterialApp(home: RewardsAndMoreScreen()),
       );
       await tester.pumpAndSettle();
+      // ignore: avoid_print
+      print('step: home rendered');
       expect(tester.takeException(), isNull);
 
       for (final title in cardTitles) {
@@ -59,15 +61,27 @@ void main() {
       SharedPreferences.setMockInitialValues({});
       final state = GameState.instance;
       await state.init();
+      // ignore: avoid_print
+      print('step: init complete');
       await state.resetAllProgress();
+      // ignore: avoid_print
+      print('step: reset complete');
       await state.recordStageWin(1, 1, 1);
+      // ignore: avoid_print
+      print('step: win complete');
+      // ignore: avoid_print
+      print('step: state initialized');
 
       await tester.pumpWidget(
         const MaterialApp(home: RewardsAndMoreScreen()),
       );
+      // ignore: avoid_print
+      print('step: pump widget done');
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
       expect(find.text('1'), findsNWidgets(3));
+      // ignore: avoid_print
+      print('step: full interaction home rendered');
 
       await tester.tap(find.text('Achievements').first);
       await tester.pumpAndSettle();
@@ -126,6 +140,10 @@ void main() {
       await tester.tap(find.byIcon(Icons.close_rounded).first);
       await tester.pumpAndSettle();
 
+      await state.recordStageWin(1, 2, 3);
+      await state.recordStageWin(1, 3, 3);
+      // ignore: avoid_print
+      print('step: before suits');
       await tester.ensureVisible(find.text('Explorer Suits').first);
       await tester.tap(find.text('Explorer Suits').first);
       await tester.pumpAndSettle();
@@ -188,7 +206,7 @@ void main() {
     expect(state.dailyBonusNotificationCount, 1);
 
     expect(await state.claimAchievement('first_star'), isTrue);
-    expect(state.achievementsNotificationCount, 1);
+    expect(state.achievementsNotificationCount, 0);
     expect(await state.claimAchievement('first_star'), isFalse);
 
     expect(await state.claimReward('star_gift_1'), isTrue);
@@ -197,6 +215,7 @@ void main() {
     expect(state.dailyBonusNotificationCount, 1);
     expect(state.rateUsNotificationCount, 1);
 
+    state.coins = 1500;
     expect(await state.claimAchievement('rich_astronaut'), isTrue);
     expect(state.achievementsNotificationCount, 0);
     final coinsAfterClaims = state.coins;

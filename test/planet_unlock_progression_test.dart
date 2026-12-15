@@ -257,6 +257,8 @@ void main() {
       await tester.dragFrom(sourceCenter, targetCenter - sourceCenter);
       await tester.pumpAndSettle();
     }
+    await tester.pump(const Duration(milliseconds: 50));
+    await tester.pumpAndSettle();
 
     expect(state.stageStars['2_15'], 3);
     expect(state.isPlanetUnlocked(3), isTrue);
@@ -264,7 +266,7 @@ void main() {
     expect(
         state.claimedRewards, isNot(contains(kMarsLevel15MilestoneRewardId)));
     expect(state.marsLevelConfigurations, contains(15));
-    expect(find.text('CONGRATULATIONS!'), findsOneWidget);
+    expect(find.text('LEVEL COMPLETED!'), findsOneWidget);
     expect(find.textContaining('1,500 COINS'), findsOneWidget);
     expect(find.text('OPEN ICE PLANET  ▶'), findsOneWidget);
     expect(find.text('CONTINUE MARS  ▶'), findsOneWidget);

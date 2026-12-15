@@ -2,6 +2,7 @@ import 'dart:collection';
 import 'dart:math';
 
 import 'package:flutter/material.dart';
+import 'package:world_puzzle/puzzle/puzzle_snapshot.dart';
 import 'package:world_puzzle/service/feedback_service.dart';
 import 'package:world_puzzle/widgets/arcade_button.dart';
 
@@ -9,12 +10,18 @@ class MazePuzzleWidget extends StatefulWidget {
   final int stage;
   final int hintTrigger;
   final VoidCallback onSolved;
+  final VoidCallback? onMistake;
+  final Map<String, dynamic>? initialState;
+  final ValueChanged<Map<String, dynamic>>? onStateChanged;
 
   const MazePuzzleWidget({
     super.key,
     required this.stage,
     required this.hintTrigger,
     required this.onSolved,
+    this.onMistake,
+    this.initialState,
+    this.onStateChanged,
   });
 
   @override
@@ -38,6 +45,19 @@ class _MazePuzzleWidgetState extends State<MazePuzzleWidget> {
   void initState() {
     super.initState();
     _setupMaze();
+    final row = snapshotInt(widget.initialState, 'playerRow');
+    final column = snapshotInt(widget.initialState, 'playerColumn');
+    if (row != null &&
+        column != null &&
+        row >= 0 &&
+        row < _size &&
+        column >= 0 &&
+        column < _size &&
+        _grid[row][column] == 0) {
+      _playerRow = row;
+      _playerCol = column;
+      _completed = snapshotBool(widget.initialState, 'completed') ?? false;
+    }
   }
 
   void _setupMaze() {
@@ -189,6 +209,7 @@ class _MazePuzzleWidgetState extends State<MazePuzzleWidget> {
         nextRow < 0 || nextRow >= _size || nextCol < 0 || nextCol >= _size;
 
     if (outsideGrid || _grid[nextRow][nextCol] == 1) {
+      widget.onMistake?.call();
       FeedbackService.error();
       return;
     }
@@ -202,6 +223,7 @@ class _MazePuzzleWidgetState extends State<MazePuzzleWidget> {
       // Remove the previous hint after a successful move.
       _hintCell = null;
     });
+    _saveState();
 
     if (_playerRow == _goalRow && _playerCol == _goalCol) {
       _completeMaze();
@@ -215,8 +237,17 @@ class _MazePuzzleWidgetState extends State<MazePuzzleWidget> {
       _completed = true;
       _hintCell = null;
     });
+    _saveState();
 
     widget.onSolved();
+  }
+
+  void _saveState() {
+    widget.onStateChanged?.call({
+      'playerRow': _playerRow,
+      'playerColumn': _playerCol,
+      'completed': _completed,
+    });
   }
 
   // ---------------------------------------------------------------------------

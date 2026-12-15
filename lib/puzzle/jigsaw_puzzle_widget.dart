@@ -6,18 +6,25 @@ import 'package:world_puzzle/core/theme.dart';
 import 'package:world_puzzle/puzzle/earth_image_catalog.dart';
 import 'package:world_puzzle/puzzle/earth_picture_artwork.dart';
 import 'package:world_puzzle/puzzle/puzzle_placement.dart';
+import 'package:world_puzzle/puzzle/puzzle_snapshot.dart';
 import 'package:world_puzzle/service/feedback_service.dart';
 
 class JigsawPuzzleWidget extends StatefulWidget {
   final int stage;
   final int hintTrigger;
   final VoidCallback onSolved;
+  final VoidCallback? onMistake;
+  final Map<String, dynamic>? initialState;
+  final ValueChanged<Map<String, dynamic>>? onStateChanged;
 
   const JigsawPuzzleWidget({
     super.key,
     required this.stage,
     required this.hintTrigger,
     required this.onSolved,
+    this.onMistake,
+    this.initialState,
+    this.onStateChanged,
   });
 
   @override
@@ -72,6 +79,17 @@ class _JigsawPuzzleWidgetState extends State<JigsawPuzzleWidget> {
   void initState() {
     super.initState();
     _resetPuzzle();
+    final slots = snapshotSlots(
+      widget.initialState,
+      'slots',
+      _level.pieceCount,
+    );
+    if (slots != null) {
+      _placement = PuzzlePlacementState.fromSlots(
+        pieceCount: _level.pieceCount,
+        slotsByPiece: slots,
+      );
+    }
   }
 
   @override
@@ -107,6 +125,7 @@ class _JigsawPuzzleWidgetState extends State<JigsawPuzzleWidget> {
     _placement.movePiece(nextPiece, nextPiece);
     setState(() => _hintedPiece = null);
     FeedbackService.tap();
+    _saveState();
 
     if (_placement.isComplete) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -122,9 +141,11 @@ class _JigsawPuzzleWidgetState extends State<JigsawPuzzleWidget> {
     setState(() {
       _hintedPiece = null;
     });
+    _saveState();
     if (_placement.isCorrectAtSlot(slot)) {
       FeedbackService.tap();
     } else {
+      widget.onMistake?.call();
       FeedbackService.error();
     }
 
@@ -136,13 +157,22 @@ class _JigsawPuzzleWidgetState extends State<JigsawPuzzleWidget> {
       return;
     }
     setState(() => _hintedPiece = null);
+    _saveState();
     FeedbackService.tap();
   }
 
   void _reportSolved() {
     if (_completionReported) return;
     setState(() => _completionReported = true);
+    _saveState();
     widget.onSolved();
+  }
+
+  void _saveState() {
+    widget.onStateChanged?.call({
+      'slots': _placement.slotsByPiece,
+      'completed': _placement.isComplete,
+    });
   }
 
   @override

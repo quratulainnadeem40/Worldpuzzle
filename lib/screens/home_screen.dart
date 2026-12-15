@@ -1,12 +1,11 @@
 import 'dart:math';
 
 import 'package:flutter/material.dart';
-import 'package:vector_math/vector_math_64.dart' show Matrix4;
 
-import 'package:world_puzzle/core/theme.dart';
 import 'package:world_puzzle/model/game_model.dart';
 import 'package:world_puzzle/model/hub_modal.dart';
 import 'package:world_puzzle/screens/eight_planet_screen.dart';
+import 'package:world_puzzle/screens/game_play_screen.dart';
 import 'package:world_puzzle/screens/level_map_screen.dart';
 
 import 'package:world_puzzle/screens/rewards_and_more_screen.dart';
@@ -14,8 +13,62 @@ import 'package:world_puzzle/service/feedback_service.dart';
 import 'package:world_puzzle/service/storage_service.dart';
 import 'package:world_puzzle/widgets/arcade_button.dart';
 
-class MainHubScreen extends StatelessWidget {
+class MainHubScreen extends StatefulWidget {
   const MainHubScreen({super.key});
+
+  @override
+  State<MainHubScreen> createState() => _MainHubScreenState();
+}
+
+class _MainHubScreenState extends State<MainHubScreen> {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _offerResume());
+  }
+
+  Future<void> _offerResume() async {
+    final state = GameState.instance;
+    final progress = state.activeGameplay;
+    if (!mounted || progress == null) return;
+
+    final resume = await showDialog<bool>(
+      context: context,
+      barrierDismissible: false,
+      builder: (_) => Dialog(
+        backgroundColor: Colors.transparent,
+        insetPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 20),
+        child: ResumeGameModal(progress: progress),
+      ),
+    );
+    if (!mounted || resume == null) return;
+
+    final savedPlanetId = progress['planetId'] as int;
+    final planet = kPlanets.firstWhere(
+      (item) => item.id == savedPlanetId && state.isPlanetUnlocked(item.id),
+      orElse: () => kPlanets.firstWhere(
+        (item) => state.isPlanetUnlocked(item.id),
+      ),
+    );
+    if (resume) {
+      Navigator.of(context).push(
+        MaterialPageRoute(
+          builder: (_) => GameplayScreen(
+            planet: planet,
+            stage: progress['stage'] as int,
+          ),
+        ),
+      );
+    } else {
+      await state.clearGameplayProgress();
+      if (!mounted) return;
+      Navigator.of(context).push(
+        MaterialPageRoute(
+          builder: (_) => LevelMapScreen(planet: planet),
+        ),
+      );
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -159,21 +212,21 @@ class _TopHud extends StatelessWidget {
               child: _ProfileChip(state: state),
             ),
             SizedBox(width: tiny ? 5 : 7),
-            const Expanded(
+            Expanded(
               flex: 3,
               child: _CurrencyChip(
                 icon: Icons.monetization_on_rounded,
-                value: '1450',
-                color: Color(0xFFFFB51B),
+                value: state.coins,
+                color: const Color(0xFFFFB51B),
               ),
             ),
             SizedBox(width: tiny ? 5 : 7),
-            const Expanded(
+            Expanded(
               flex: 3,
               child: _CurrencyChip(
                 icon: Icons.diamond_rounded,
-                value: '165',
-                color: Color(0xFFD94DFF),
+                value: state.gems,
+                color: const Color(0xFFD94DFF),
               ),
             ),
             SizedBox(width: tiny ? 5 : 7),
@@ -294,7 +347,7 @@ class _ProfileChip extends StatelessWidget {
 
 class _CurrencyChip extends StatelessWidget {
   final IconData icon;
-  final String value;
+  final int value;
   final Color color;
 
   const _CurrencyChip({
@@ -328,7 +381,7 @@ class _CurrencyChip extends StatelessWidget {
             ),
             const SizedBox(width: 3),
             Text(
-              value,
+              '$value',
               style: const TextStyle(
                 color: Colors.white,
                 fontSize: 16,
@@ -570,9 +623,9 @@ class _WorldPuzzleLogo extends StatelessWidget {
                 ),
                 child: SizedBox(
                   width: textWidth,
-                  child: FittedBox(
+                  child: const FittedBox(
                     fit: BoxFit.scaleDown,
-                    child: const Text(
+                    child: Text(
                       '★  Explore · Solve · Win  ★',
                       maxLines: 1,
                       style: TextStyle(

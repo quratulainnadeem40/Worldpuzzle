@@ -34,7 +34,29 @@ class PuzzlePlacementState {
     }
   }
 
+  factory PuzzlePlacementState.fromSlots({
+    required int pieceCount,
+    required List<int?> slotsByPiece,
+  }) {
+    if (slotsByPiece.length != pieceCount ||
+        slotsByPiece
+            .any((slot) => slot != null && (slot < 0 || slot >= pieceCount)) ||
+        slotsByPiece.whereType<int>().toSet().length !=
+            slotsByPiece.whereType<int>().length) {
+      throw ArgumentError.value(slotsByPiece, 'slotsByPiece');
+    }
+
+    final placement = PuzzlePlacementState(pieceCount: pieceCount);
+    for (var piece = 0; piece < slotsByPiece.length; piece++) {
+      final slot = slotsByPiece[piece];
+      if (slot != null) placement.movePiece(piece, slot);
+    }
+    return placement;
+  }
+
   int get pieceCount => _slotByPiece.length;
+
+  List<int?> get slotsByPiece => List<int?>.unmodifiable(_slotByPiece);
 
   int get placedCount => _slotByPiece.whereType<int>().length;
 
