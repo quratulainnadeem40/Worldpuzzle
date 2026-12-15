@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:world_puzzle/service/feedback_service.dart';
 
-
 class ArcadeButton extends StatefulWidget {
   final Widget child;
   final VoidCallback onTap;

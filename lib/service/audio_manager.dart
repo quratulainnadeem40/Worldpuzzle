@@ -36,18 +36,21 @@ class AudioManager with WidgetsBindingObserver {
   double get sfxVolume => _sfxVolume;
   String? get currentTrack => _currentTrack;
 
-  static const String homeTrack = 'assets/audio/bgm/home_menu.mp3';
+  static const String homeTrack = 'assets/audio/bgm/home_menu.wav';
 
   static const Map<int, String> planetTracks = {
-    1: 'assets/audio/bgm/planet_earth.mp3',
-    2: 'assets/audio/bgm/planet_mars.mp3',
-    3: 'assets/audio/bgm/planet_ice.mp3',
-    4: 'assets/audio/bgm/planet_desert.mp3',
-    5: 'assets/audio/bgm/planet_magic.mp3',
-    6: 'assets/audio/bgm/planet_jungle.mp3',
-    7: 'assets/audio/bgm/planet_galaxy.mp3',
-    8: 'assets/audio/bgm/planet_crystal.mp3',
+    1: 'assets/audio/bgm/planet_earth.wav',
+    2: 'assets/audio/bgm/planet_mars.wav',
+    3: 'assets/audio/bgm/planet_ice.wav',
+    4: 'assets/audio/bgm/planet_desert.wav',
+    5: 'assets/audio/bgm/planet_magic.wav',
+    6: 'assets/audio/bgm/planet_jungle.wav',
+    7: 'assets/audio/bgm/planet_galaxy.wav',
+    8: 'assets/audio/bgm/planet_crystal.wav',
   };
+
+  static String trackForPlanet(int planetId) =>
+      planetTracks[planetId] ?? homeTrack;
 
   Future<void> initialize() {
     if (_initialized) return Future<void>.value();
@@ -61,8 +64,10 @@ class AudioManager with WidgetsBindingObserver {
       final prefs = await SharedPreferences.getInstance();
       _musicEnabled = prefs.getBool('musicEnabled') ?? true;
       _sfxEnabled = prefs.getBool('soundEnabled') ?? true;
-      _musicVolume = (prefs.getDouble('musicVolume') ?? 0.55).clamp(0.0, 1.0).toDouble();
-      _sfxVolume = (prefs.getDouble('sfxVolume') ?? 0.85).clamp(0.0, 1.0).toDouble();
+      _musicVolume =
+          (prefs.getDouble('musicVolume') ?? 0.55).clamp(0.0, 1.0).toDouble();
+      _sfxVolume =
+          (prefs.getDouble('sfxVolume') ?? 0.85).clamp(0.0, 1.0).toDouble();
 
       try {
         final session = await AudioSession.instance;
@@ -99,8 +104,7 @@ class AudioManager with WidgetsBindingObserver {
   Future<void> playHomeMusic() => playMusic(homeTrack);
 
   Future<void> playPlanetMusic(int planetId) {
-    final asset = planetTracks[planetId];
-    return playMusic(asset ?? homeTrack);
+    return playMusic(trackForPlanet(planetId));
   }
 
   /// Remembers the requested track even while music is disabled/backgrounded.
@@ -116,7 +120,17 @@ class AudioManager with WidgetsBindingObserver {
     final operation = _musicQueue.then((_) async {
       if (!_musicEnabled || !_isForeground || _desiredTrack != asset) return;
 
-      if (_currentTrack == asset && _music.playing) return;
+      if (_currentTrack == asset) {
+        if (_music.playing) return;
+        if (_music.audioSource != null) {
+          unawaited(
+            _music.play().catchError((Object error) {
+              debugPrint('Background music resume failed ($asset): $error');
+            }),
+          );
+          return;
+        }
+      }
 
       if (_music.playing) {
         await _fadeMusicTo(0, fade);
@@ -139,7 +153,7 @@ class AudioManager with WidgetsBindingObserver {
             debugPrint('Background music playback failed ($asset): $error');
           }),
         );
-        await _fadeMusicTo(_musicVolume, fade);
+        await _fadeMusicTo(_musicVolume, fade, followMusicVolume: true);
       } catch (error) {
         _currentTrack = null;
         debugPrint('Background music unavailable ($asset): $error');
@@ -172,7 +186,11 @@ class AudioManager with WidgetsBindingObserver {
     await operation;
   }
 
-  Future<void> _fadeMusicTo(double target, Duration duration) async {
+  Future<void> _fadeMusicTo(
+    double target,
+    Duration duration, {
+    bool followMusicVolume = false,
+  }) async {
     const steps = 12;
     final start = _music.volume;
     final delay = Duration(
@@ -181,7 +199,10 @@ class AudioManager with WidgetsBindingObserver {
 
     for (var step = 1; step <= steps; step++) {
       if (!_music.playing && target > 0) break;
-      await _music.setVolume(start + (target - start) * step / steps);
+      final currentTarget = followMusicVolume ? _musicVolume : target;
+      await _music.setVolume(
+        start + (currentTarget - start) * step / steps,
+      );
       if (step < steps && delay > Duration.zero) {
         await Future<void>.delayed(delay);
       }
@@ -190,7 +211,12 @@ class AudioManager with WidgetsBindingObserver {
 
   /// Queues SFX clips on the single reusable player without blocking UI callbacks.
   Future<void> playSfx(String filename) async {
-    await initialize();
+    try {
+      await initialize();
+    } catch (error) {
+      debugPrint('Sound effect initialization failed ($filename): $error');
+      return;
+    }
     if (!_sfxEnabled || filename.isEmpty) return;
 
     final asset = 'assets/audio/sfx/$filename';

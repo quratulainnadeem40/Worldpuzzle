@@ -208,11 +208,18 @@ class _GameplayScreenState extends State<GameplayScreen>
     final starsEarned = starsForMistakes(_mistakes);
     final wasNextPlanetUnlocked = widget.planet.id < kLastProgressionPlanetId &&
         state.isPlanetUnlocked(widget.planet.id + 1);
+    final previouslyUnlockedAchievements =
+        Set<String>.of(state.unlockedAchievements);
     final reward = await state.recordStageWin(
       widget.planet.id,
       widget.stage,
       starsEarned,
     );
+    if (state.unlockedAchievements
+        .difference(previouslyUnlockedAchievements)
+        .isNotEmpty) {
+      unawaited(FeedbackService.achievementUnlock());
+    }
     final completionDuration =
         _elapsedBeforeResume + _levelStopwatch.elapsedMilliseconds;
     unawaited(
@@ -235,6 +242,7 @@ class _GameplayScreenState extends State<GameplayScreen>
     if (!wasNextPlanetUnlocked &&
         widget.planet.id < kLastProgressionPlanetId &&
         state.isPlanetUnlocked(widget.planet.id + 1)) {
+      unawaited(FeedbackService.levelUnlock());
       unawaited(
         state.recordAnalyticsEvent(
           event: 'planet_unlocked',
@@ -1382,9 +1390,7 @@ class _GameplayScreenState extends State<GameplayScreen>
                   child: _marsActionButton(
                     'NEXT',
                     Icons.arrow_forward_rounded,
-                    _solved
-                        ? const Color(0xFF79E5A8)
-                        : const Color(0xFF77819E),
+                    _solved ? const Color(0xFF79E5A8) : const Color(0xFF77819E),
                     _goNext,
                     compact,
                     enabled: _solved,

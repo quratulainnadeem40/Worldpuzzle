@@ -109,7 +109,7 @@ class _ShapeMatchWidgetState extends State<ShapeMatchWidget> {
         !_placement.isPiecePlaced(displacedPiece) ||
         _placement.isPieceCorrect(displacedPiece);
     if (droppedPieceIsCorrect && displacedPieceIsCorrect) {
-      FeedbackService.tap();
+      FeedbackService.place();
     } else {
       widget.onMistake?.call();
       FeedbackService.error();

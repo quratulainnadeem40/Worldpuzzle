@@ -217,7 +217,7 @@ class _MathPuzzleWidgetState extends State<MathPuzzleWidget> {
       _shuffleChoices();
     });
     _saveState();
-    FeedbackService.tap();
+    FeedbackService.success();
   }
 
   void _saveState() {

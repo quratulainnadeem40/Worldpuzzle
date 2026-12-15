@@ -302,7 +302,7 @@ class _MagicSymbolsWidgetState extends State<MagicSymbolsWidget> {
       return;
     }
 
-    FeedbackService.tap();
+    FeedbackService.place();
     setState(() {
       _placedRunes[slot] = runeId;
       _hintedSlot = -1;

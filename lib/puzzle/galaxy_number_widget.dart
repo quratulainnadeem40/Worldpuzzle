@@ -159,6 +159,7 @@ class _GalaxyNumberWidgetState extends State<GalaxyNumberWidget> {
       'completed': _picked == _answer,
     });
     if (v == _answer) {
+      FeedbackService.success();
       widget.onSolved();
     } else {
       widget.onMistake?.call();

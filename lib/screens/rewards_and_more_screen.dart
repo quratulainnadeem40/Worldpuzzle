@@ -1471,36 +1471,36 @@ class _ExplorerSuitsModalState extends State<ExplorerSuitsModal> {
                                   ),
                                   const SizedBox(width: 8),
                                   ArcadeButton(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 12,
-                                    vertical: 8,
-                                  ),
-                                  borderRadius: 14,
-                                  onTap: () {
-                                    if (isOwned) {
-                                      state.equipSuit(suitIndex);
-                                    } else if (state.coins >= suit.price) {
-                                      state.buyShopItem(
-                                        coinCost: suit.price,
-                                        gemCost: 0,
-                                        unlockSuit: suitIndex,
-                                      );
-                                    }
-                                  },
-                                  child: Text(
-                                    isEquipped
-                                        ? 'Equipped ✓'
-                                        : isOwned
-                                            ? 'Equip'
-                                            : '${suit.price} 🪙',
-                                    style: TextStyle(
-                                      fontSize: 12,
-                                      fontWeight: FontWeight.w800,
-                                      color: isEquipped
-                                          ? const Color(0xFF37EFA0)
-                                          : Colors.white,
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 12,
+                                      vertical: 8,
                                     ),
-                                  ),
+                                    borderRadius: 14,
+                                    onTap: () {
+                                      if (isOwned) {
+                                        state.equipSuit(suitIndex);
+                                      } else if (state.coins >= suit.price) {
+                                        state.buyShopItem(
+                                          coinCost: suit.price,
+                                          gemCost: 0,
+                                          unlockSuit: suitIndex,
+                                        );
+                                      }
+                                    },
+                                    child: Text(
+                                      isEquipped
+                                          ? 'Equipped ✓'
+                                          : isOwned
+                                              ? 'Equip'
+                                              : '${suit.price} 🪙',
+                                      style: TextStyle(
+                                        fontSize: 12,
+                                        fontWeight: FontWeight.w800,
+                                        color: isEquipped
+                                            ? const Color(0xFF37EFA0)
+                                            : Colors.white,
+                                      ),
+                                    ),
                                   ),
                                 ],
                               ),

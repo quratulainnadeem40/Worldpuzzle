@@ -51,6 +51,14 @@ class FeedbackService {
     return Future<void>.value();
   }
 
+  static Future<void> achievementUnlock() {
+    return _playNamedSound('achievement_unlock.wav', 'achievement_unlock');
+  }
+
+  static Future<void> levelUnlock() {
+    return _playNamedSound('level_unlock.wav', 'level_unlock');
+  }
+
   static Future<void> _vibrate(
     Future<void> Function() action,
     String key,
@@ -119,7 +127,6 @@ class FeedbackService {
     await _playSystemSound(SystemSoundType.click, 'hint');
     await _vibrate(HapticFeedback.mediumImpact, 'hint');
   }
-
 
   static Future<void> gem() async {
     await _playNamedSound('gem_collect.wav', 'gem');

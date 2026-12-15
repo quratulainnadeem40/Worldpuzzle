@@ -894,7 +894,10 @@ class _ProfileEditModalState extends State<ProfileEditModal> {
               ),
               const SizedBox(height: 16),
               ArcadeButton(
-                gradient: const [AppColors.playGreenTop, AppColors.playGreenBot],
+                gradient: const [
+                  AppColors.playGreenTop,
+                  AppColors.playGreenBot
+                ],
                 onTap: () async {
                   await state.updateProfileName(_ctrl.text);
                   if (context.mounted) Navigator.of(context).pop();
@@ -963,7 +966,7 @@ class SettingsModal extends StatelessWidget {
                       value: FeedbackService.soundEnabled,
                       onChanged: (enabled) async {
                         await state.toggleSound(enabled);
-                        setAudioState(() {});
+                        if (context.mounted) setAudioState(() {});
                       },
                     ),
                     _SettingsVolumeControl(

@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 import 'package:world_puzzle/core/theme.dart';
 import 'package:world_puzzle/screens/home_screen.dart';
@@ -110,7 +109,6 @@ class _SplashScreenState extends State<SplashScreen>
               children: [
                 const WorldPuzzleLogoBanner(large: true),
                 const SizedBox(height: 28),
-
                 SizedBox(
                   width: 180,
                   child: ClipRRect(
@@ -122,8 +120,7 @@ class _SplashScreenState extends State<SplashScreen>
                           value: _progressCtrl.value,
                           minHeight: 8,
                           backgroundColor: AppColors.deepSlate,
-                          valueColor:
-                              const AlwaysStoppedAnimation<Color>(
+                          valueColor: const AlwaysStoppedAnimation<Color>(
                             AppColors.royalGold,
                           ),
                         );
@@ -131,9 +128,7 @@ class _SplashScreenState extends State<SplashScreen>
                     ),
                   ),
                 ),
-
                 const SizedBox(height: 10),
-
                 const Text(
                   'Loading 8 Worlds • Offline Ready',
                   style: TextStyle(
@@ -190,7 +185,6 @@ class WorldPuzzleLogoBanner extends StatelessWidget {
             ),
           ),
         ),
-
         ShaderMask(
           shaderCallback: (bounds) => const LinearGradient(
             begin: Alignment.topCenter,
@@ -218,9 +212,7 @@ class WorldPuzzleLogoBanner extends StatelessWidget {
             ),
           ),
         ),
-
         const SizedBox(height: 4),
-
         Container(
           padding: const EdgeInsets.symmetric(
             horizontal: 14,

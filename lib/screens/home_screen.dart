@@ -285,7 +285,8 @@ class _ProfileChip extends StatelessWidget {
   Widget build(BuildContext context) {
     final activePlanet = kPlanets.firstWhere(
       (planet) =>
-          planet.id == state.selectedPlanetId && state.isPlanetUnlocked(planet.id),
+          planet.id == state.selectedPlanetId &&
+          state.isPlanetUnlocked(planet.id),
       orElse: () => kPlanets.firstWhere(
         (planet) => state.isPlanetUnlocked(planet.id),
         orElse: () => kPlanets.first,

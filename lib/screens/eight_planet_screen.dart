@@ -335,6 +335,8 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:world_puzzle/model/game_model.dart';
 import 'package:world_puzzle/screens/level_map_screen.dart';
+import 'package:world_puzzle/service/app_route_observer.dart';
+import 'package:world_puzzle/service/audio_manager.dart';
 import 'package:world_puzzle/service/storage_service.dart';
 import 'package:world_puzzle/widgets/planet_orb_3d.dart';
 
@@ -346,8 +348,9 @@ class EightPlanetsScreen extends StatefulWidget {
 }
 
 class _EightPlanetsScreenState extends State<EightPlanetsScreen>
-    with SingleTickerProviderStateMixin {
+    with SingleTickerProviderStateMixin, RouteAware {
   late final AnimationController _controller;
+  ModalRoute<dynamic>? _route;
 
   static const List<Color> _colors = [
     Color(0xFF00CFFF),
@@ -371,7 +374,29 @@ class _EightPlanetsScreenState extends State<EightPlanetsScreen>
   }
 
   @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final route = ModalRoute.of(context);
+    if (route != _route) {
+      if (_route != null) appRouteObserver.unsubscribe(this);
+      _route = route;
+      if (route != null) appRouteObserver.subscribe(this, route);
+    }
+  }
+
+  @override
+  void didPush() {
+    unawaited(AudioManager.instance.playHomeMusic());
+  }
+
+  @override
+  void didPopNext() {
+    unawaited(AudioManager.instance.playHomeMusic());
+  }
+
+  @override
   void dispose() {
+    appRouteObserver.unsubscribe(this);
     _controller.dispose();
     super.dispose();
   }

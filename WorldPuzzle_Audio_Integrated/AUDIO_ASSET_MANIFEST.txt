@@ -1,13 +1,13 @@
-﻿BACKGROUND MUSIC (MP3):
-assets/audio/bgm/home_menu.mp3
-assets/audio/bgm/planet_earth.mp3
-assets/audio/bgm/planet_mars.mp3
-assets/audio/bgm/planet_ice.mp3
-assets/audio/bgm/planet_desert.mp3
-assets/audio/bgm/planet_magic.mp3
-assets/audio/bgm/planet_jungle.mp3
-assets/audio/bgm/planet_galaxy.mp3
-assets/audio/bgm/planet_crystal.mp3
+﻿BACKGROUND MUSIC (WAV):
+assets/audio/bgm/home_menu.wav
+assets/audio/bgm/planet_earth.wav
+assets/audio/bgm/planet_mars.wav
+assets/audio/bgm/planet_ice.wav
+assets/audio/bgm/planet_desert.wav
+assets/audio/bgm/planet_magic.wav
+assets/audio/bgm/planet_jungle.wav
+assets/audio/bgm/planet_galaxy.wav
+assets/audio/bgm/planet_crystal.wav
 
 SOUND EFFECTS (WAV):
 assets/audio/sfx/ui_click.wav
