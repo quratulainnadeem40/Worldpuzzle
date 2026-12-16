@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:world_puzzle/core/theme.dart';
 import 'package:world_puzzle/screens/home_screen.dart';
@@ -46,6 +48,8 @@ class _SplashScreenState extends State<SplashScreen>
     // Initialize game data
     await GameState.instance.init();
     await AudioManager.instance.initialize();
+    unawaited(AudioManager.instance.playSplashMusic());
+    unawaited(AudioManager.instance.playSplashVoice());
 
     // Wait until initial progress animation finishes
     await progressAnimation;

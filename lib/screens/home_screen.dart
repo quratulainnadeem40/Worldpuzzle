@@ -45,11 +45,13 @@ class _MainHubScreenState extends State<MainHubScreen> with RouteAware {
   @override
   void didPush() {
     unawaited(AudioManager.instance.playHomeMusic());
+    unawaited(AudioManager.instance.playHomeVoice());
   }
 
   @override
   void didPopNext() {
     unawaited(AudioManager.instance.playHomeMusic());
+    unawaited(AudioManager.instance.playHomeVoice());
   }
 
   @override
@@ -479,7 +481,10 @@ class _NeonIconButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return GestureDetector(
-      onTap: onTap,
+      onTap: () {
+        unawaited(FeedbackService.navigation());
+        onTap();
+      },
       child: Container(
         width: 48,
         height: 48,

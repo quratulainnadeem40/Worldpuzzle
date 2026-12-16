@@ -35,6 +35,7 @@ class _LevelMapScreenState extends State<LevelMapScreen> {
   void initState() {
     super.initState();
     unawaited(AudioManager.instance.playPlanetMusic(widget.planet.id));
+    unawaited(AudioManager.instance.playPlanetVoice(widget.planet.id));
     GameState.instance.recordAnalyticsEvent(
       event: 'planet_opened',
       planetId: widget.planet.id,

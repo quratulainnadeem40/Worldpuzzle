@@ -29,3 +29,31 @@ assets/audio/sfx/reward_claim.wav
 assets/audio/sfx/shop_purchase.wav
 assets/audio/sfx/daily_bonus.wav
 assets/audio/sfx/game_victory.wav
+
+PLANET-SPECIFIC ORIGINAL AUDIO (WAV):
+assets/audio/bgm/splash_world.wav
+assets/audio/bgm/home_menu_identity.wav
+assets/audio/bgm/planet_earth_identity.wav
+assets/audio/bgm/planet_mars_identity.wav
+assets/audio/bgm/planet_ice_identity.wav
+assets/audio/bgm/planet_desert_identity.wav
+assets/audio/bgm/planet_magic_identity.wav
+assets/audio/bgm/planet_jungle_identity.wav
+assets/audio/bgm/planet_galaxy_identity.wav
+assets/audio/bgm/planet_crystal_identity.wav
+
+VOICE OVERRIDES (WAV):
+assets/audio/voice/splash.wav
+assets/audio/voice/home.wav
+assets/audio/voice/earth.wav
+assets/audio/voice/mars.wav
+assets/audio/voice/ice.wav
+assets/audio/voice/desert.wav
+assets/audio/voice/magic.wav
+assets/audio/voice/jungle.wav
+assets/audio/voice/galaxy.wav
+assets/audio/voice/crystal.wav
+
+PLANET-SPECIFIC GAMEPLAY SFX:
+Each assets/audio/sfx/<planet> folder contains pickup.wav, place.wav,
+correct.wav, wrong.wav, complete.wav, and select.wav.

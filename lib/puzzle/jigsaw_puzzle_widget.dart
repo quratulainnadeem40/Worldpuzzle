@@ -91,6 +91,7 @@ class _JigsawPuzzleWidgetState extends State<JigsawPuzzleWidget> {
         pieceCount: _level.pieceCount,
         slotsByPiece: slots,
       );
+      _completionReported = _placement.isComplete;
     }
   }
 
@@ -135,7 +136,7 @@ class _JigsawPuzzleWidgetState extends State<JigsawPuzzleWidget> {
     if (nextPiece < 0) return;
 
     _placement.movePiece(nextPiece, nextPiece);
-    setState(() => _hintedPiece = null);
+    setState(() => _hintedPiece = nextPiece);
     unawaited(FeedbackService.hint());
     _saveState();
 
@@ -155,9 +156,7 @@ class _JigsawPuzzleWidgetState extends State<JigsawPuzzleWidget> {
     });
     _saveState();
     unawaited(FeedbackService.place());
-    if (_placement.isCorrectAtSlot(slot)) {
-      unawaited(FeedbackService.success());
-    } else {
+    if (!_placement.isCorrectAtSlot(slot)) {
       widget.onMistake?.call();
       unawaited(FeedbackService.error());
     }

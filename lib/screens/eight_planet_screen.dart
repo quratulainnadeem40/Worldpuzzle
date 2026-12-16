@@ -389,11 +389,13 @@ class _EightPlanetsScreenState extends State<EightPlanetsScreen>
   @override
   void didPush() {
     unawaited(AudioManager.instance.playHomeMusic());
+    unawaited(AudioManager.instance.playHomeVoice());
   }
 
   @override
   void didPopNext() {
     unawaited(AudioManager.instance.playHomeMusic());
+    unawaited(AudioManager.instance.playHomeVoice());
   }
 
   @override

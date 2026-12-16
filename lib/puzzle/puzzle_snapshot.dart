@@ -25,7 +25,9 @@ List<int?>? snapshotSlots(
   if (value == null) return null;
   if (value is List &&
       value.length == length &&
-      value.every((slot) => slot == null || slot is int)) {
+      value.every((slot) =>
+          slot == null || slot is int && slot >= 0 && slot < length) &&
+      value.whereType<int>().toSet().length == value.whereType<int>().length) {
     return value.cast<int?>();
   }
   debugPrint('Ignoring invalid puzzle snapshot field "$key".');

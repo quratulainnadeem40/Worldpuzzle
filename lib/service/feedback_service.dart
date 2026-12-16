@@ -27,28 +27,69 @@ class FeedbackService {
     SystemSoundType type,
     String key,
   ) {
-    if (!soundEnabled || !_canPlay(key)) return Future<void>.value();
-
-    final filename = switch (key) {
-      'tap' => 'ui_click.wav',
-      'pickup' => 'puzzle_pickup.wav',
-      'place' => 'puzzle_place.wav',
-      'success' => 'answer_correct.wav',
-      'coin' => 'coin_collect.wav',
-      'hint' => 'hint_use.wav',
-      'error' => 'answer_wrong.wav',
-      _ => 'ui_click.wav',
+    final minGap = switch (key) {
+      'tap' => const Duration(milliseconds: 250),
+      'pickup' => const Duration(milliseconds: 140),
+      'place' => const Duration(milliseconds: 140),
+      'success' => const Duration(milliseconds: 120),
+      'error' => const Duration(milliseconds: 120),
+      _ => const Duration(milliseconds: 90),
     };
+    if (!soundEnabled || !_canPlay(key, minGap: minGap)) {
+      return Future<void>.value();
+    }
 
     // Do not await clip completion: gameplay feedback must remain responsive.
-    unawaited(AudioManager.instance.playSfx(filename));
+    unawaited(
+      AudioManager.instance.playEvent(
+        _eventForKey(key),
+        cooldown: minGap,
+      ),
+    );
     return Future<void>.value();
   }
 
   static Future<void> _playNamedSound(String filename, String key) {
-    if (!soundEnabled || !_canPlay(key)) return Future<void>.value();
-    unawaited(AudioManager.instance.playSfx(filename));
+    final minGap = key == 'level_complete'
+        ? const Duration(milliseconds: 300)
+        : const Duration(milliseconds: 140);
+    if (!soundEnabled || !_canPlay(key, minGap: minGap)) {
+      return Future<void>.value();
+    }
+    unawaited(
+      AudioManager.instance.playEvent(
+        _eventForKey(key),
+        cooldown: minGap,
+      ),
+    );
     return Future<void>.value();
+  }
+
+  static AudioEvent _eventForKey(String key) {
+    return switch (key) {
+      'tap' => AudioEvent.tap,
+      'pickup' => AudioEvent.pickup,
+      'place' => AudioEvent.place,
+      'success' => AudioEvent.correct,
+      'coin' => AudioEvent.coin,
+      'gem' => AudioEvent.gem,
+      'hint' => AudioEvent.hint,
+      'error' => AudioEvent.wrong,
+      'navigation' => AudioEvent.navigation,
+      'planet_select' => AudioEvent.planetSelect,
+      'level_select' => AudioEvent.levelSelect,
+      'daily_bonus' => AudioEvent.dailyBonus,
+      'achievement_unlock' => AudioEvent.achievement,
+      'level_unlock' => AudioEvent.levelUnlock,
+      'level_complete' => AudioEvent.puzzleComplete,
+      'star' => AudioEvent.star,
+      'reward_claim' => AudioEvent.rewardClaim,
+      'shop_purchase' => AudioEvent.shopPurchase,
+      'pause' => AudioEvent.pause,
+      'resume' => AudioEvent.resume,
+      'restart' => AudioEvent.restart,
+      _ => AudioEvent.tap,
+    };
   }
 
   static Future<void> achievementUnlock() {
@@ -160,6 +201,23 @@ class FeedbackService {
   static Future<void> rewardClaim() async {
     await _playNamedSound('reward_claim.wav', 'reward_claim');
     await _vibrate(HapticFeedback.mediumImpact, 'reward_claim');
+  }
+
+  static Future<void> shopPurchase() async {
+    await _playNamedSound('shop_purchase.wav', 'shop_purchase');
+    await _vibrate(HapticFeedback.mediumImpact, 'shop_purchase');
+  }
+
+  static Future<void> pause() {
+    return _playNamedSound('ui_click.wav', 'pause');
+  }
+
+  static Future<void> resume() {
+    return _playNamedSound('ui_click.wav', 'resume');
+  }
+
+  static Future<void> restart() {
+    return _playNamedSound('ui_navigation.wav', 'restart');
   }
 
   static Future<void> error() async {

@@ -331,6 +331,76 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('restores a completed Earth puzzle as the assembled picture',
+      (tester) async {
+    tester.view.physicalSize = const Size(420, 820);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: SizedBox(
+            width: 400,
+            height: 780,
+            child: JigsawPuzzleWidget(
+              stage: 1,
+              hintTrigger: 0,
+              initialState: const {
+                'slots': [0, 1, 2, 3],
+                'completed': true,
+              },
+              onSolved: () {},
+            ),
+          ),
+        ),
+      ),
+    );
+
+    expect(find.text('4/4'), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey('earth-complete-picture')),
+      findsOneWidget,
+    );
+    expect(
+        find.byKey(const ValueKey('earth-picture-piece-tray')), findsNothing);
+    expect(find.text('PICTURE RESTORED'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('ignores malformed saved Earth piece placements', (tester) async {
+    tester.view.physicalSize = const Size(420, 820);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    for (final slots in [
+      [0, 0, null, null],
+      [0, 1, 2, 4],
+    ]) {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: SizedBox(
+              width: 400,
+              height: 780,
+              child: JigsawPuzzleWidget(
+                key: ValueKey(slots.toString()),
+                stage: 1,
+                hintTrigger: 0,
+                initialState: {'slots': slots},
+                onSolved: () {},
+              ),
+            ),
+          ),
+        ),
+      );
+      expect(find.text('0/4'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    }
+  });
+
   testWidgets('hint places the next piece and the remaining pieces still solve',
       (tester) async {
     tester.view.physicalSize = const Size(420, 820);
@@ -363,6 +433,10 @@ void main() {
 
     await pumpPuzzle(1);
     expect(find.text('1/4'), findsOneWidget);
+    expect(
+      find.text('GLOWING SLOT MATCHES THE HINTED PIECE'),
+      findsOneWidget,
+    );
     expect(solveCount, 0);
 
     for (var placedCount = 2; placedCount <= 4; placedCount++) {
@@ -378,5 +452,48 @@ void main() {
     expect(
         find.byKey(const ValueKey('earth-picture-piece-tray')), findsNothing);
     expect(find.text('PICTURE RESTORED'), findsOneWidget);
+  });
+
+  testWidgets('hint completion works on every original Earth level',
+      (tester) async {
+    tester.view.physicalSize = const Size(420, 820);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    const pieceCounts = [4, 6, 9, 12, 16, 20, 25, 30];
+    for (var stage = 1; stage <= pieceCounts.length; stage++) {
+      var solveCount = 0;
+      final pieceCount = pieceCounts[stage - 1];
+      for (var hint = 0; hint <= pieceCount; hint++) {
+        await tester.pumpWidget(
+          MaterialApp(
+            home: Scaffold(
+              body: SizedBox(
+                width: 400,
+                height: 780,
+                child: JigsawPuzzleWidget(
+                  key: ValueKey('earth-level-$stage'),
+                  stage: stage,
+                  hintTrigger: hint,
+                  onSolved: () => solveCount++,
+                ),
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        expect(find.text('$hint/$pieceCount'), findsOneWidget);
+        expect(tester.takeException(), isNull);
+      }
+
+      expect(solveCount, 1, reason: 'Earth Level $stage should solve once');
+      expect(
+        find.byKey(const ValueKey('earth-complete-picture')),
+        findsOneWidget,
+      );
+      expect(
+          find.byKey(const ValueKey('earth-picture-piece-tray')), findsNothing);
+    }
   });
 }

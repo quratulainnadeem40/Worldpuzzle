@@ -5,6 +5,31 @@ import 'package:flutter/widgets.dart';
 import 'package:just_audio/just_audio.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+enum AudioEvent {
+  tap,
+  navigation,
+  planetSelect,
+  levelSelect,
+  pickup,
+  place,
+  correct,
+  wrong,
+  hint,
+  puzzleComplete,
+  levelUnlock,
+  star,
+  coin,
+  gem,
+  achievement,
+  rewardClaim,
+  dailyBonus,
+  shopPurchase,
+  victory,
+  pause,
+  resume,
+  restart,
+}
+
 /// App-wide audio service. It owns exactly one music player and one SFX player.
 class AudioManager with WidgetsBindingObserver {
   AudioManager._();
@@ -13,6 +38,7 @@ class AudioManager with WidgetsBindingObserver {
 
   final AudioPlayer _music = AudioPlayer();
   final AudioPlayer _sfx = AudioPlayer();
+  final AudioPlayer _voice = AudioPlayer();
 
   bool _initialized = false;
   Future<void>? _initializing;
@@ -26,6 +52,7 @@ class AudioManager with WidgetsBindingObserver {
   double _sfxVolume = 0.85;
   String? _currentTrack;
   String? _desiredTrack;
+  int? _currentPlanetId;
   bool _isForeground = true;
   bool _wasPlayingBeforeBackground = false;
   bool _wasPlayingBeforeInterruption = false;
@@ -35,22 +62,90 @@ class AudioManager with WidgetsBindingObserver {
   double get musicVolume => _musicVolume;
   double get sfxVolume => _sfxVolume;
   String? get currentTrack => _currentTrack;
+  int? get currentPlanetId => _currentPlanetId;
 
-  static const String homeTrack = 'assets/audio/bgm/home_menu.wav';
+  static const Map<AudioEvent, String> sfxAssets = {
+    AudioEvent.tap: 'ui_click.wav',
+    AudioEvent.navigation: 'ui_navigation.wav',
+    AudioEvent.planetSelect: 'planet_select.wav',
+    AudioEvent.levelSelect: 'level_select.wav',
+    AudioEvent.pickup: 'puzzle_pickup.wav',
+    AudioEvent.place: 'puzzle_place.wav',
+    AudioEvent.correct: 'answer_correct.wav',
+    AudioEvent.wrong: 'answer_wrong.wav',
+    AudioEvent.hint: 'hint_use.wav',
+    AudioEvent.puzzleComplete: 'puzzle_complete.wav',
+    AudioEvent.levelUnlock: 'level_unlock.wav',
+    AudioEvent.star: 'star_reward.wav',
+    AudioEvent.coin: 'coin_collect.wav',
+    AudioEvent.gem: 'gem_collect.wav',
+    AudioEvent.achievement: 'achievement_unlock.wav',
+    AudioEvent.rewardClaim: 'reward_claim.wav',
+    AudioEvent.dailyBonus: 'daily_bonus.wav',
+    AudioEvent.shopPurchase: 'shop_purchase.wav',
+    AudioEvent.victory: 'game_victory.wav',
+    AudioEvent.pause: 'ui_click.wav',
+    AudioEvent.resume: 'ui_click.wav',
+    AudioEvent.restart: 'ui_navigation.wav',
+  };
+
+  static const Duration sfxMinimumGap = Duration(milliseconds: 90);
+  final Map<AudioEvent, DateTime> _lastEventPlayedAt = {};
+
+  static const String homeTrack = 'assets/audio/bgm/home_menu_identity.wav';
+  static const String splashTrack = 'assets/audio/bgm/splash_world.wav';
 
   static const Map<int, String> planetTracks = {
-    1: 'assets/audio/bgm/planet_earth.wav',
-    2: 'assets/audio/bgm/planet_mars.wav',
-    3: 'assets/audio/bgm/planet_ice.wav',
-    4: 'assets/audio/bgm/planet_desert.wav',
-    5: 'assets/audio/bgm/planet_magic.wav',
-    6: 'assets/audio/bgm/planet_jungle.wav',
-    7: 'assets/audio/bgm/planet_galaxy.wav',
-    8: 'assets/audio/bgm/planet_crystal.wav',
+    1: 'assets/audio/bgm/planet_earth_identity.wav',
+    2: 'assets/audio/bgm/planet_mars_identity.wav',
+    3: 'assets/audio/bgm/planet_ice_identity.wav',
+    4: 'assets/audio/bgm/planet_desert_identity.wav',
+    5: 'assets/audio/bgm/planet_magic_identity.wav',
+    6: 'assets/audio/bgm/planet_jungle_identity.wav',
+    7: 'assets/audio/bgm/planet_galaxy_identity.wav',
+    8: 'assets/audio/bgm/planet_crystal_identity.wav',
+  };
+
+  static const Map<int, String> planetVoiceAssets = {
+    1: 'assets/audio/voice/earth.wav',
+    2: 'assets/audio/voice/mars.wav',
+    3: 'assets/audio/voice/ice.wav',
+    4: 'assets/audio/voice/desert.wav',
+    5: 'assets/audio/voice/magic.wav',
+    6: 'assets/audio/voice/jungle.wav',
+    7: 'assets/audio/voice/galaxy.wav',
+    8: 'assets/audio/voice/crystal.wav',
+  };
+
+  static const Map<int, String> planetMusicNames = {
+    1: 'earth',
+    2: 'mars',
+    3: 'ice',
+    4: 'desert',
+    5: 'magic',
+    6: 'jungle',
+    7: 'galaxy',
+    8: 'crystal',
+  };
+
+  static const Map<AudioEvent, String> voiceSfxNames = {
+    AudioEvent.pickup: 'pickup',
+    AudioEvent.place: 'place',
+    AudioEvent.correct: 'correct',
+    AudioEvent.wrong: 'wrong',
+    AudioEvent.puzzleComplete: 'complete',
+    AudioEvent.planetSelect: 'select',
   };
 
   static String trackForPlanet(int planetId) =>
       planetTracks[planetId] ?? homeTrack;
+
+  static String? sfxForEvent(AudioEvent event) => sfxAssets[event];
+
+  static String screenTrackFor({int? planetId, bool home = false}) {
+    if (home || planetId == null) return homeTrack;
+    return trackForPlanet(planetId);
+  }
 
   Future<void> initialize() {
     if (_initialized) return Future<void>.value();
@@ -93,6 +188,7 @@ class AudioManager with WidgetsBindingObserver {
       await _music.setLoopMode(LoopMode.one);
       await _music.setVolume(_musicVolume);
       await _sfx.setVolume(_sfxVolume);
+      await _voice.setVolume(_sfxVolume);
       _initialized = true;
     } catch (error) {
       _initializing = null;
@@ -101,10 +197,46 @@ class AudioManager with WidgetsBindingObserver {
     }
   }
 
-  Future<void> playHomeMusic() => playMusic(homeTrack);
+  Future<void> playHomeMusic() {
+    _currentPlanetId = null;
+    return playMusic(homeTrack);
+  }
+
+  Future<void> playSplashMusic() {
+    _currentPlanetId = null;
+    return playMusic(splashTrack);
+  }
 
   Future<void> playPlanetMusic(int planetId) {
+    _currentPlanetId = planetId;
     return playMusic(trackForPlanet(planetId));
+  }
+
+  Future<void> playSplashVoice() => playVoice('assets/audio/voice/splash.wav');
+
+  Future<void> playHomeVoice() => playVoice('assets/audio/voice/home.wav');
+
+  Future<void> playPlanetVoice(int planetId) async {
+    _currentPlanetId = planetId;
+    final asset = planetVoiceAssets[planetId];
+    if (asset != null) await playVoice(asset);
+  }
+
+  Future<void> playVoice(String asset) async {
+    try {
+      await initialize();
+    } catch (_) {
+      return;
+    }
+    if (!_sfxEnabled || !_isForeground) return;
+    try {
+      await _voice.stop();
+      await _voice.setAsset(asset);
+      await _voice.setVolume(_sfxVolume);
+      await _voice.play();
+    } catch (error) {
+      debugPrint('Voice unavailable ($asset): $error');
+    }
   }
 
   /// Remembers the requested track even while music is disabled/backgrounded.
@@ -239,6 +371,28 @@ class AudioManager with WidgetsBindingObserver {
     await operation;
   }
 
+  Future<void> playEvent(
+    AudioEvent event, {
+    Duration cooldown = sfxMinimumGap,
+  }) async {
+    final now = DateTime.now();
+    final previous = _lastEventPlayedAt[event];
+    if (previous != null && now.difference(previous) < cooldown) return;
+    _lastEventPlayedAt[event] = now;
+
+    final planetName = planetMusicNames[_currentPlanetId];
+    final planetEventName = voiceSfxNames[event];
+    if (planetName != null && planetEventName != null) {
+      await playSfx(
+        '$planetName/$planetEventName.wav',
+      );
+      return;
+    }
+
+    final filename = sfxForEvent(event);
+    if (filename != null) await playSfx(filename);
+  }
+
   Future<void> setMusicEnabled(bool enabled) async {
     await initialize();
     _musicEnabled = enabled;
@@ -259,7 +413,10 @@ class AudioManager with WidgetsBindingObserver {
     _sfxEnabled = enabled;
     final prefs = await SharedPreferences.getInstance();
     await prefs.setBool('soundEnabled', enabled);
-    if (!enabled) await _sfx.stop();
+    if (!enabled) {
+      await _sfx.stop();
+      await _voice.stop();
+    }
   }
 
   Future<void> setMusicVolume(double value) async {
@@ -278,6 +435,7 @@ class AudioManager with WidgetsBindingObserver {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setDouble('sfxVolume', _sfxVolume);
     await _sfx.setVolume(_sfxVolume);
+    await _voice.setVolume(_sfxVolume);
   }
 
   @override
@@ -289,6 +447,7 @@ class AudioManager with WidgetsBindingObserver {
       _wasPlayingBeforeBackground = _music.playing;
       _music.pause();
       _sfx.pause();
+      _voice.pause();
     } else if (state == AppLifecycleState.resumed) {
       _isForeground = true;
       if (_musicEnabled && _desiredTrack != null) {
@@ -306,6 +465,7 @@ class AudioManager with WidgetsBindingObserver {
     await _interruptionSubscription?.cancel();
     await _music.dispose();
     await _sfx.dispose();
+    await _voice.dispose();
     _initialized = false;
     _initializing = null;
   }

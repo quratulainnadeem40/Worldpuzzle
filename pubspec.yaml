@@ -28,9 +28,9 @@ flutter:
     - mockup/Glossy_Cosmic_World_Puzzle_Icons.png
     - assets/images/planet1/
     - assets/audio/
-
     - assets/audio/bgm/
     - assets/audio/sfx/
+    - assets/audio/voice/
 flutter_launcher_icons:
   android: true
   ios: false

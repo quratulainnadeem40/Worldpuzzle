@@ -1,5 +1,8 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:world_puzzle/model/game_model.dart';
+import 'package:world_puzzle/service/audio_manager.dart';
 import 'package:world_puzzle/service/feedback_service.dart';
 
 class PlanetOrb3D extends StatefulWidget {
@@ -59,6 +62,9 @@ class _PlanetOrb3DState extends State<PlanetOrb3D>
               FeedbackService.tap();
             } else {
               FeedbackService.planetSelect();
+              unawaited(
+                AudioManager.instance.playPlanetVoice(widget.planet.id),
+              );
             }
             widget.onTap();
           },

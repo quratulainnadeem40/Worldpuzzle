@@ -535,16 +535,18 @@ void main() {
     final trayKey = find.byKey(const ValueKey('earth-picture-piece-tray'));
     final trayScrollable =
         find.descendant(of: trayKey, matching: find.byType(Scrollable)).first;
+    final trayPosition = tester.state<ScrollableState>(trayScrollable).position;
     for (final piece in List.generate(30, (index) => index)) {
       final pieceFinder = find.byKey(ValueKey('earth-piece-$piece'));
-      await tester.drag(trayScrollable, const Offset(0, 1000));
+      trayPosition.jumpTo(0);
       await tester.pumpAndSettle();
-      await tester.scrollUntilVisible(
-        pieceFinder,
-        80,
-        scrollable: trayScrollable,
-        maxScrolls: 30,
-      );
+      for (var attempt = 1;
+          pieceFinder.evaluate().isEmpty && attempt <= 20;
+          attempt++) {
+        trayPosition.jumpTo(trayPosition.maxScrollExtent * attempt / 20);
+        await tester.pumpAndSettle();
+      }
+      expect(pieceFinder, findsOneWidget, reason: 'Earth piece $piece');
       await tester.ensureVisible(pieceFinder);
       await tester.pumpAndSettle();
       final source = tester.getCenter(pieceFinder);
