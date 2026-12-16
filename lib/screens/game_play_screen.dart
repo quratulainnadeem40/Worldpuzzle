@@ -91,6 +91,7 @@ class _GameplayScreenState extends State<GameplayScreen>
           stage: widget.stage,
           restoredFreeHints: _freeHintsLeft,
           forceReset: false,
+          notify: false,
         );
       } else {
         _attempts = 1;
@@ -100,6 +101,7 @@ class _GameplayScreenState extends State<GameplayScreen>
           stage: widget.stage,
           restoredFreeHints: kFreeHintsPerGame,
           forceReset: true,
+          notify: false,
         );
       }
       if (state.levelConfiguration(widget.planet.id, widget.stage) == null) {

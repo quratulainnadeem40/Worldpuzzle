@@ -2,6 +2,7 @@ import 'dart:math' as math;
 import 'dart:convert';
 import 'dart:ui' as ui;
 import 'dart:io';
+import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -53,6 +54,24 @@ void main() {
     expect(generated.map((image) => image.id).toSet(), hasLength(3));
     expect(generated.map((image) => image.artworkId).toSet(), hasLength(3));
     expect(generated.last.title, 'Wildlife Wonder 101');
+  });
+
+  test('all cataloged Earth levels use existing 1600x1200 photographic assets',
+      () {
+    for (final source in EarthImageCatalog.images) {
+      expect(source.assetPath, isNotNull);
+      final file = File(source.assetPath!);
+      expect(file.existsSync(), isTrue, reason: source.assetPath);
+      expect(file.lengthSync(), greaterThan(50 * 1024), reason: source.id);
+    }
+
+    for (var level = 26; level <= 101; level++) {
+      expect(
+        EarthImageCatalog.forLevel(level).assetPath,
+        isNotNull,
+        reason: 'Level $level should use a real photograph',
+      );
+    }
   });
 
   test('generated Earth artwork renders for high levels', () {

@@ -81,16 +81,17 @@ class GameState extends ChangeNotifier with WidgetsBindingObserver {
     required int stage,
     int? restoredFreeHints,
     bool forceReset = false,
+    bool notify = true,
   }) {
     final sessionKey = '${planetId}_$stage';
     if (forceReset || _activeGameSessionKey != sessionKey) {
       _activeGameSessionKey = sessionKey;
       _gameFreeHintsRemaining =
           (restoredFreeHints ?? kFreeHintsPerGame).clamp(0, kFreeHintsPerGame);
-      notifyListeners();
+      if (notify) notifyListeners();
     } else if (restoredFreeHints != null) {
       _gameFreeHintsRemaining = restoredFreeHints.clamp(0, kFreeHintsPerGame);
-      notifyListeners();
+      if (notify) notifyListeners();
     }
   }
 

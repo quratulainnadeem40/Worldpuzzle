@@ -228,11 +228,15 @@ class EarthImageCatalog {
     final image = _byLevel[levelId];
     if (image == null) {
       final cycleSource = images[(levelId - 1) % images.length];
+      final poolIndex = (levelId - 26) % images.length;
+      final normalizedIndex =
+          poolIndex < 0 ? poolIndex + images.length : poolIndex;
       return EarthPuzzleImageSource(
         levelId: levelId,
         id: 'earth-generated-$levelId',
         title: 'Wildlife Wonder $levelId',
         artworkId: 'generated-earth-$levelId',
+        assetPath: images[normalizedIndex].assetPath,
         assetPath: cycleSource.assetPath,
       );
     }

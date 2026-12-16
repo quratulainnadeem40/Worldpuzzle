@@ -80,6 +80,7 @@ class _JigsawPuzzleWidgetState extends State<JigsawPuzzleWidget> {
   void initState() {
     super.initState();
     _resetPuzzle();
+    _precacheEarthImage();
     final slots = snapshotSlots(
       widget.initialState,
       'slots',
@@ -98,10 +99,20 @@ class _JigsawPuzzleWidgetState extends State<JigsawPuzzleWidget> {
     super.didUpdateWidget(oldWidget);
     if (widget.stage != oldWidget.stage) {
       _resetPuzzle();
+      _precacheEarthImage();
     }
     if (widget.hintTrigger != oldWidget.hintTrigger) {
       _showNextHint();
     }
+  }
+
+  void _precacheEarthImage() {
+    final path = _image.assetPath;
+    if (path == null) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      precacheImage(AssetImage(path), context).catchError((Object _) {});
+    });
   }
 
   void _resetPuzzle() {
