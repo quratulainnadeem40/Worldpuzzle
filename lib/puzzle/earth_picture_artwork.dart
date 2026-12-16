@@ -394,6 +394,16 @@ void _paintScene(
 }
 
 void _paintCatalogScene(Canvas canvas, String artworkId, double opacity) {
+  if (artworkId.startsWith('photograph-')) {
+    final level = int.tryParse(
+      artworkId.replaceFirst('photograph-', ''),
+    );
+    if (level != null) {
+      _paintGeneratedEarthScene(canvas, level, opacity);
+      return;
+    }
+  }
+
   final palettes = <String, List<Color>>{
     'jungle-deer': [
       const Color(0xFF8FD4B2),

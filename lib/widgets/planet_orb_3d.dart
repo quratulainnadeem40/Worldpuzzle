@@ -55,7 +55,11 @@ class _PlanetOrb3DState extends State<PlanetOrb3D>
             '${widget.planet.name}, ${widget.isLocked ? 'locked' : 'unlocked'}',
         child: GestureDetector(
           onTap: () {
-            FeedbackService.tap();
+            if (widget.isLocked) {
+              FeedbackService.tap();
+            } else {
+              FeedbackService.planetSelect();
+            }
             widget.onTap();
           },
           child: Column(

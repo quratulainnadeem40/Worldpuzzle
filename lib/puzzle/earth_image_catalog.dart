@@ -15,6 +15,8 @@ class EarthPuzzleImageSource {
 }
 
 class EarthImageCatalog {
+  static const int kBundledPhotographicLevelCount = 200;
+
   static const List<EarthPuzzleImageSource> images = [
     EarthPuzzleImageSource(
       levelId: 1,
@@ -227,17 +229,27 @@ class EarthImageCatalog {
 
     final image = _byLevel[levelId];
     if (image == null) {
-      final cycleSource = images[(levelId - 1) % images.length];
-      final poolIndex = (levelId - 26) % images.length;
-      final normalizedIndex =
-          poolIndex < 0 ? poolIndex + images.length : poolIndex;
+      if (levelId <= 200) {
+        final paddedLevel =
+            levelId.toString().padLeft(levelId < 100 ? 2 : 3, '0');
+        return EarthPuzzleImageSource(
+          levelId: levelId,
+          id: 'earth-$paddedLevel-unlimited',
+          title: 'Earth Photograph $levelId',
+          artworkId: 'photograph-$levelId',
+          assetPath: 'assets/images/planet1/earth_${paddedLevel}_unlimited.jpg',
+        );
+      }
+      final poolLevel = 26 + ((levelId - 201) % 175);
+      final normalizedPoolLevel = poolLevel < 26 ? poolLevel + 175 : poolLevel;
+      final paddedPoolLevel = normalizedPoolLevel.toString().padLeft(3, '0');
       return EarthPuzzleImageSource(
         levelId: levelId,
         id: 'earth-generated-$levelId',
         title: 'Wildlife Wonder $levelId',
         artworkId: 'generated-earth-$levelId',
-        assetPath: images[normalizedIndex].assetPath,
-        assetPath: cycleSource.assetPath,
+        assetPath:
+            'assets/images/planet1/earth_${paddedPoolLevel}_unlimited.jpg',
       );
     }
     return image;

@@ -2,7 +2,6 @@ import 'dart:math' as math;
 import 'dart:convert';
 import 'dart:ui' as ui;
 import 'dart:io';
-import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -29,10 +28,33 @@ void main() {
           reason: assetPath);
     }
 
-    for (final level in [26, 100, 101]) {
-      expect(EarthImageCatalog.forLevel(level).assetPath, isNotNull);
+    final bundledAssignments = List.generate(
+      EarthImageCatalog.kBundledPhotographicLevelCount,
+      (index) => EarthImageCatalog.forLevel(index + 1),
+    );
+    expect(
+      bundledAssignments.map((image) => image.assetPath).toSet(),
+      hasLength(EarthImageCatalog.kBundledPhotographicLevelCount),
+    );
+    expect(
+      bundledAssignments.map((image) => image.id).toSet(),
+      hasLength(EarthImageCatalog.kBundledPhotographicLevelCount),
+    );
+
+    for (final level in bundledAssignments.skip(25)) {
+      final assetPath = level.assetPath!;
+      final file = File(assetPath);
+      expect(await file.exists(), isTrue, reason: assetPath);
+      expect(await file.length(), greaterThan(20 * 1024), reason: assetPath);
+
+      final codec = await ui.instantiateImageCodec(await file.readAsBytes());
+      addTearDown(codec.dispose);
+      final frame = await codec.getNextFrame();
+      addTearDown(frame.image.dispose);
+      expect(frame.image.width / frame.image.height, closeTo(4 / 3, 0.01),
+          reason: assetPath);
     }
-  });
+  }, timeout: Timeout(Duration(minutes: 2)));
 
   test('Earth image assignments remain unique and stable beyond Level 25', () {
     final assignments = List.generate(
@@ -50,10 +72,11 @@ void main() {
     expect(EarthImageCatalog.forLevel(9).id,
         isNot(EarthImageCatalog.forLevel(8).id));
     expect(EarthImageCatalog.forLevel(9).id, EarthImageCatalog.forLevel(9).id);
-    final generated = [26, 100, 101].map(EarthImageCatalog.forLevel).toList();
-    expect(generated.map((image) => image.id).toSet(), hasLength(3));
-    expect(generated.map((image) => image.artworkId).toSet(), hasLength(3));
-    expect(generated.last.title, 'Wildlife Wonder 101');
+    final bundled = [26, 100].map(EarthImageCatalog.forLevel).toList();
+    expect(bundled.map((image) => image.id).toSet(), hasLength(2));
+    expect(bundled.map((image) => image.artworkId).toSet(), hasLength(2));
+    expect(bundled.first.assetPath, isNot(bundled.last.assetPath));
+    expect(EarthImageCatalog.forLevel(101).title, 'Earth Photograph 101');
   });
 
   test('all cataloged Earth levels use existing 1600x1200 photographic assets',
@@ -65,7 +88,9 @@ void main() {
       expect(file.lengthSync(), greaterThan(50 * 1024), reason: source.id);
     }
 
-    for (var level = 26; level <= 101; level++) {
+    for (var level = 26;
+        level <= EarthImageCatalog.kBundledPhotographicLevelCount;
+        level++) {
       expect(
         EarthImageCatalog.forLevel(level).assetPath,
         isNotNull,
@@ -76,7 +101,7 @@ void main() {
 
   test('generated Earth artwork renders for high levels', () {
     final recorder = ui.PictureRecorder();
-    EarthPicturePainter(EarthImageCatalog.forLevel(100)).paint(
+    EarthPicturePainter(EarthImageCatalog.forLevel(201)).paint(
       ui.Canvas(recorder),
       const Size(200, 150),
     );

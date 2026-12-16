@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:world_puzzle/service/feedback_service.dart';
 
@@ -10,6 +12,7 @@ class ArcadeButton extends StatefulWidget {
   final double borderRadius;
   final EdgeInsetsGeometry padding;
   final double depth;
+  final Future<void> Function()? onFeedback;
 
   const ArcadeButton({
     super.key,
@@ -21,6 +24,7 @@ class ArcadeButton extends StatefulWidget {
     this.borderRadius = 24,
     this.padding = const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
     this.depth = 4,
+    this.onFeedback,
   });
 
   @override
@@ -36,7 +40,12 @@ class _ArcadeButtonState extends State<ArcadeButton> {
       onTapDown: (_) => setState(() => _pressed = true),
       onTapUp: (_) {
         setState(() => _pressed = false);
-        FeedbackService.tap();
+        final playFeedback = widget.onFeedback;
+        if (playFeedback == null) {
+          unawaited(FeedbackService.tap());
+        } else {
+          unawaited(playFeedback());
+        }
         widget.onTap();
       },
       onTapCancel: () => setState(() => _pressed = false),

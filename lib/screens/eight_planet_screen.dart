@@ -338,6 +338,7 @@ import 'package:world_puzzle/model/game_model.dart';
 import 'package:world_puzzle/screens/level_map_screen.dart';
 import 'package:world_puzzle/service/app_route_observer.dart';
 import 'package:world_puzzle/service/audio_manager.dart';
+import 'package:world_puzzle/service/feedback_service.dart';
 import 'package:world_puzzle/service/storage_service.dart';
 import 'package:world_puzzle/widgets/planet_orb_3d.dart';
 
@@ -611,7 +612,10 @@ class _EightPlanetsScreenState extends State<EightPlanetsScreen>
                           color: Colors.transparent,
                           child: InkWell(
                             borderRadius: BorderRadius.circular(20),
-                            onTap: () => Navigator.of(context).pop(),
+                            onTap: () {
+                              FeedbackService.navigation();
+                              Navigator.of(context).pop();
+                            },
                             child: const Padding(
                               padding: EdgeInsets.symmetric(vertical: 12),
                               child: Row(

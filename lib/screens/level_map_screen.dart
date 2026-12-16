@@ -152,6 +152,9 @@ class _LevelMapScreenState extends State<LevelMapScreen> {
                                         isUnlocked: isUnlocked,
                                         primaryColor: primaryColor,
                                         secondaryColor: secondaryColor,
+                                        onFeedback: isUnlocked
+                                            ? FeedbackService.levelSelect
+                                            : null,
                                         onTap: () {
                                           if (!isUnlocked) {
                                             FeedbackService.error();
@@ -251,6 +254,7 @@ class _PlanetLevelHeader extends StatelessWidget {
             ),
             borderRadius: 15,
             borderColor: const Color(0xFF8FCBFF),
+            onFeedback: FeedbackService.navigation,
             onTap: onBack,
             child: Row(
               mainAxisSize: MainAxisSize.min,
@@ -426,6 +430,7 @@ class _LevelCard extends StatelessWidget {
   final bool isUnlocked;
   final Color primaryColor;
   final Color secondaryColor;
+  final Future<void> Function()? onFeedback;
   final VoidCallback onTap;
 
   const _LevelCard({
@@ -435,6 +440,7 @@ class _LevelCard extends StatelessWidget {
     required this.isUnlocked,
     required this.primaryColor,
     required this.secondaryColor,
+    this.onFeedback,
     required this.onTap,
   });
 
@@ -457,6 +463,7 @@ class _LevelCard extends StatelessWidget {
         borderColor: isUnlocked
             ? Colors.white.withValues(alpha: 0.75)
             : Colors.white.withValues(alpha: 0.2),
+        onFeedback: onFeedback,
         shadowColor: isUnlocked
             ? planet.glowColor.withValues(alpha: 0.3)
             : const Color(0xFF080D1C),

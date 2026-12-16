@@ -297,7 +297,7 @@ class _ProfileChip extends StatelessWidget {
 
     return GestureDetector(
       onTap: () {
-        FeedbackService.tap();
+        FeedbackService.navigation();
         showHubModal(context, const ProfileEditModal());
       },
       child: Container(
@@ -1355,6 +1355,7 @@ class _PlayButtonState extends State<_PlayButton>
             horizontal: 75,
             vertical: 10,
           ),
+          onFeedback: FeedbackService.navigation,
           onTap: widget.onTap,
           child: const Row(
             mainAxisSize: MainAxisSize.min,
@@ -1468,6 +1469,7 @@ class _BottomActionButton extends StatelessWidget {
           borderRadius: 30,
           gradient: colors,
           borderColor: border,
+          onFeedback: FeedbackService.navigation,
           onTap: onTap,
           child: Row(
             mainAxisAlignment: MainAxisAlignment.center,

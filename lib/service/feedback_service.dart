@@ -59,6 +59,25 @@ class FeedbackService {
     return _playNamedSound('level_unlock.wav', 'level_unlock');
   }
 
+  static Future<void> navigation() {
+    return _playNamedSound('ui_navigation.wav', 'navigation');
+  }
+
+  static Future<void> planetSelect() async {
+    await _playNamedSound('planet_select.wav', 'planet_select');
+    await _vibrate(HapticFeedback.selectionClick, 'planet_select');
+  }
+
+  static Future<void> levelSelect() async {
+    await _playNamedSound('level_select.wav', 'level_select');
+    await _vibrate(HapticFeedback.selectionClick, 'level_select');
+  }
+
+  static Future<void> dailyBonus() async {
+    await _playNamedSound('daily_bonus.wav', 'daily_bonus');
+    await _vibrate(HapticFeedback.mediumImpact, 'daily_bonus');
+  }
+
   static Future<void> _vibrate(
     Future<void> Function() action,
     String key,

@@ -262,7 +262,10 @@ class RewardsAndMoreScreen extends StatelessWidget {
                                       color: Colors.transparent,
                                       child: InkWell(
                                         borderRadius: BorderRadius.circular(20),
-                                        onTap: item.onTap,
+                                        onTap: () {
+                                          FeedbackService.navigation();
+                                          item.onTap();
+                                        },
                                         child: Padding(
                                           padding: const EdgeInsets.symmetric(
                                             horizontal: 9,

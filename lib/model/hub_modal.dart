@@ -634,7 +634,11 @@ class DailyBonusModal extends StatelessWidget {
                   color: Colors.transparent,
                   child: InkWell(
                     borderRadius: BorderRadius.circular(18),
-                    onTap: () => state.claimDailyBonus(),
+                    onTap: () async {
+                      if (await state.claimDailyBonus()) {
+                        await FeedbackService.dailyBonus();
+                      }
+                    },
                     child: Ink(
                       decoration: BoxDecoration(
                         gradient: LinearGradient(
