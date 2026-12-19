@@ -116,6 +116,32 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('restored completed Mars puzzle stays solved', (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: SizedBox(
+            width: 400,
+            height: 780,
+            child: ShapeMatchWidget(
+              stage: 1,
+              hintTrigger: 0,
+              initialState: const {
+                'slots': [0, 1, 2, 3, 4, 5],
+                'completed': true,
+              },
+              onSolved: () {},
+            ),
+          ),
+        ),
+      ),
+    );
+
+    expect(find.text('6/6'), findsOneWidget);
+    expect(find.byKey(const ValueKey('mars-wrong-position')), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('Mars levels remain playable through Level 100', (tester) async {
     tester.view.physicalSize = const Size(420, 820);
     tester.view.devicePixelRatio = 1;

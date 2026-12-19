@@ -66,6 +66,7 @@ class _ShapeMatchWidgetState extends State<ShapeMatchWidget> {
         pieceCount: _level.pieces.length,
         slotsByPiece: slots,
       );
+      _reportedSolved = _placement.isComplete;
     }
   }
 
@@ -100,6 +101,7 @@ class _ShapeMatchWidgetState extends State<ShapeMatchWidget> {
   }
 
   void _dropPiece(int slot, PuzzlePieceDrag drag) {
+    if (_reportedSolved) return;
     final displacedPiece = _placement.pieceAtSlot(slot);
     if (!_placement.movePiece(drag.pieceId, slot)) return;
     setState(() => _hintedIndex = null);
