@@ -160,6 +160,11 @@ void main() {
     final state = GameState.instance;
     await state.init();
     await state.resetAllProgress();
+    for (var planetId = 1; planetId < 5; planetId++) {
+      for (var stage = 1; stage <= 15; stage++) {
+        state.stageStars['${planetId}_$stage'] = 3;
+      }
+    }
     final oldSoundEnabled = FeedbackService.soundEnabled;
     final oldVibrationEnabled = FeedbackService.vibrationEnabled;
     addTearDown(() {
