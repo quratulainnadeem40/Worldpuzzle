@@ -1642,7 +1642,9 @@ class _GameplayScreenState extends State<GameplayScreen>
                                         widget.planet.mechanic ==
                                             PuzzleMechanic.crystalSlide ||
                                         widget.planet.mechanic ==
-                                            PuzzleMechanic.junglePath) ...[
+                                            PuzzleMechanic.junglePath ||
+                                        widget.planet.mechanic ==
+                                            PuzzleMechanic.galaxyNumber) ...[
                                       const SizedBox(width: 8),
                                       _walletValue(
                                         Icons.diamond_rounded,
