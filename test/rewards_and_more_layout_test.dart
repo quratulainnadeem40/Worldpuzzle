@@ -67,7 +67,7 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
-      expect(find.text('1'), findsNWidgets(3));
+      expect(find.text('1'), findsNWidgets(4));
 
       await tester.tap(find.text('Achievements').first);
       await tester.pumpAndSettle();
@@ -131,8 +131,11 @@ void main() {
       await tester.ensureVisible(find.text('Explorer Suits').first);
       await tester.tap(find.text('Explorer Suits').first);
       await tester.pumpAndSettle();
-      await tester.drag(find.byType(ListView).last, const Offset(0, -240));
-      await tester.pumpAndSettle();
+      await tester.scrollUntilVisible(
+        find.text('Nebula Pulse Suit'),
+        100,
+        scrollable: find.byType(Scrollable).last,
+      );
       expect(find.text('Nebula Pulse Suit'), findsOneWidget);
       expect(find.text('Deep cyan & violet zero-G gear'), findsOneWidget);
       expect(tester.takeException(), isNull);
@@ -171,6 +174,27 @@ void main() {
       expect(tester.takeException(), isNull);
     },
   );
+
+  testWidgets('pending daily and rating notifications show on their cards',
+      (tester) async {
+    tester.view.physicalSize = const Size(430, 932);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    SharedPreferences.setMockInitialValues({});
+    final state = GameState.instance;
+    await state.init();
+    await state.resetAllProgress();
+
+    await tester.pumpWidget(
+      const MaterialApp(home: RewardsAndMoreScreen()),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('1'), findsNWidgets(2));
+    expect(tester.takeException(), isNull);
+  });
 
   test('category badges count only eligible, unclaimed items and persist',
       () async {

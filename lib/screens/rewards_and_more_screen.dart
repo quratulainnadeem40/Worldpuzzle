@@ -79,6 +79,7 @@ class RewardsAndMoreScreen extends StatelessWidget {
             subtitle: state.ratedApp ? 'Rated ✓' : 'Earn +100 Coins',
             icon: Icons.star_rounded,
             color: const Color(0xFFFFB51B),
+            badge: state.rateUsNotificationCount,
             onTap: () => showHubModal(
               context,
               const RateUsModal(),
@@ -568,7 +569,7 @@ class _DailyBonusModalState extends State<DailyBonusModal> {
               maxWidth: 480,
               maxHeight: MediaQuery.sizeOf(context).height * 0.86,
             ),
-            height: MediaQuery.sizeOf(context).height * 0.48,
+            height: MediaQuery.sizeOf(context).height * 0.68,
             padding: const EdgeInsets.all(14),
             decoration: BoxDecoration(
               gradient: const LinearGradient(
@@ -814,37 +815,37 @@ class _DailyBonusModalState extends State<DailyBonusModal> {
                           ],
                         ),
                       ),
-                      const SizedBox(height: 16),
-                      ArcadeButton(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 22,
-                          vertical: 12,
-                        ),
-                        borderRadius: 16,
-                        onTap: () async {
-                          if (!state.dailyClaimedToday) {
-                            final claimed = await state.claimDailyBonus();
-                            if (claimed) {
-                              await FeedbackService.coin();
-                              await FeedbackService.gem();
-                            }
-                          } else {
-                            Navigator.of(context).pop();
-                          }
-                        },
-                        child: Text(
-                          claimedToday
-                              ? 'Come Back Tomorrow ✓'
-                              : 'Claim Day $currentDay (+$todayCoins)',
-                          textAlign: TextAlign.center,
-                          style: const TextStyle(
-                            fontSize: 13,
-                            fontWeight: FontWeight.w800,
-                            color: Colors.white,
-                          ),
-                        ),
-                      ),
                     ],
+                  ),
+                ),
+                const SizedBox(height: 10),
+                ArcadeButton(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 22,
+                    vertical: 12,
+                  ),
+                  borderRadius: 16,
+                  onTap: () async {
+                    if (!state.dailyClaimedToday) {
+                      final claimed = await state.claimDailyBonus();
+                      if (claimed) {
+                        await FeedbackService.coin();
+                        await FeedbackService.gem();
+                      }
+                    } else {
+                      Navigator.of(context).pop();
+                    }
+                  },
+                  child: Text(
+                    claimedToday
+                        ? 'Come Back Tomorrow ✓'
+                        : 'Claim Day $currentDay (+$todayCoins)',
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w800,
+                      color: Colors.white,
+                    ),
                   ),
                 ),
               ],

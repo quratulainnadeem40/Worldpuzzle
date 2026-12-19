@@ -524,7 +524,7 @@ class DailyBonusModal extends StatelessWidget {
           title: '7-Day Daily Bonus',
           icon: Icons.calendar_month_rounded,
           widthFactor: 0.92,
-          heightFactor: 0.48,
+          heightFactor: 0.64,
           backgroundColors: const [Color(0xFF091440), Color(0xFF030A28)],
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -744,7 +744,7 @@ class _RateUsModalState extends State<RateUsModal> {
       title: 'Rate World Puzzle',
       icon: Icons.star_rounded,
       widthFactor: 0.86,
-      heightFactor: 0.46,
+      heightFactor: 0.72,
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
