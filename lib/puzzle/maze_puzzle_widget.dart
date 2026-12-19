@@ -84,6 +84,9 @@ class _MazePuzzleWidgetState extends State<MazePuzzleWidget> {
   void didUpdateWidget(covariant MazePuzzleWidget oldWidget) {
     super.didUpdateWidget(oldWidget);
 
+    if (widget.stage != oldWidget.stage) {
+      _setupMaze();
+    }
     if (widget.hintTrigger != oldWidget.hintTrigger) {
       _showNextMoveHint();
     }

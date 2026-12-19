@@ -1630,6 +1630,8 @@ class _GameplayScreenState extends State<GameplayScreen>
                                     if (widget.planet.mechanic ==
                                             PuzzleMechanic.jigsaw ||
                                         widget.planet.mechanic ==
+                                            PuzzleMechanic.maze ||
+                                        widget.planet.mechanic ==
                                             PuzzleMechanic.symbols ||
                                         widget.planet.mechanic ==
                                             PuzzleMechanic.crystalSlide ||
