@@ -123,8 +123,12 @@ void main() {
     }
   });
 
-  testWidgets('Galaxy gameplay HUD displays the shared gem balance',
+  testWidgets('Galaxy screen connects hints, reset, rewards, and progression',
       (tester) async {
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    tester.view.physicalSize = const Size(393, 852);
+    tester.view.devicePixelRatio = 1;
     SharedPreferences.setMockInitialValues({});
     final state = GameState.instance;
     await state.init();
@@ -134,6 +138,7 @@ void main() {
         state.stageStars['${planetId}_$stage'] = 3;
       }
     }
+    state.coins = 100;
     state.gems = 37;
 
     final oldSoundEnabled = FeedbackService.soundEnabled;
@@ -152,6 +157,61 @@ void main() {
 
     expect(find.byIcon(Icons.diamond_rounded), findsOneWidget);
     expect(find.text('37'), findsOneWidget);
+    expect(find.text('100'), findsOneWidget);
+
+    for (var hints = 3; hints > 0; hints--) {
+      await tester.tap(find.text('Hint ($hints)'));
+      await tester.pumpAndSettle();
+      expect(find.text('Hint (${hints - 1})'), findsOneWidget);
+    }
+    expect(state.coins, 100);
+    await tester.tap(find.text('BUY • 50'));
+    await tester.pumpAndSettle();
+    expect(state.coins, 50);
+    await tester.tap(find.text('BUY • 50'));
+    await tester.pumpAndSettle();
+    expect(state.coins, 0);
+    await tester.tap(find.text('BUY • 50'));
+    await tester.pump();
+    expect(find.textContaining('Insufficient coins!'), findsOneWidget);
+    expect(state.coins, 0);
+    tester
+        .state<ScaffoldMessengerState>(find.byType(ScaffoldMessenger))
+        .hideCurrentSnackBar();
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Reset'));
+    await tester.pumpAndSettle();
+    expect(find.text('Hint (3)'), findsOneWidget);
+    expect(find.text('?'), findsOneWidget);
+    expect(state.coins, 0);
+    final coinsBeforeLevel = state.coins;
+
+    await tester.tap(find.text('Next'));
+    await tester.pump();
+    expect(
+        find.textContaining('Solve the current puzzle first'), findsOneWidget);
+    expect(state.stageStars.containsKey('7_1'), isFalse);
+    tester
+        .state<ScaffoldMessengerState>(find.byType(ScaffoldMessenger))
+        .hideCurrentSnackBar();
+    await tester.pumpAndSettle();
+
+    final level = galaxySequenceForStage(1);
+    await tester.tap(find.text('${level.answer}').last);
+    await tester.pumpAndSettle();
+    expect(find.text('LEVEL COMPLETED!'), findsOneWidget);
+    expect(state.stageStars['7_1'], 3);
+    expect(state.coins, coinsBeforeLevel + 120);
+    expect(state.gems, 47);
+    expect(find.text('47'), findsOneWidget);
+    expect(find.textContaining('+10 Diamonds'), findsOneWidget);
+
+    await tester.ensureVisible(find.text('NEXT LEVEL  ▶'));
+    await tester.tap(find.text('NEXT LEVEL  ▶'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Level 2'), findsOneWidget);
+    expect(state.activeGameplay?['stage'], 2);
     expect(tester.takeException(), isNull);
     await tester.runAsync(state.flushGameplayProgress);
   });
