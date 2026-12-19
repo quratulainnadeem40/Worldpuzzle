@@ -187,6 +187,10 @@ class _GameplayScreenState extends State<GameplayScreen>
   }
 
   bool get _savedPuzzleIsComplete {
+    if (widget.planet.mechanic == PuzzleMechanic.symbols &&
+        _puzzleState['spellActivated'] == true) {
+      return true;
+    }
     if (widget.planet.mechanic != PuzzleMechanic.crystalSlide) {
       return _puzzleState['completed'] == true;
     }
@@ -1631,6 +1635,8 @@ class _GameplayScreenState extends State<GameplayScreen>
                                             PuzzleMechanic.jigsaw ||
                                         widget.planet.mechanic ==
                                             PuzzleMechanic.maze ||
+                                        widget.planet.mechanic ==
+                                            PuzzleMechanic.math ||
                                         widget.planet.mechanic ==
                                             PuzzleMechanic.symbols ||
                                         widget.planet.mechanic ==

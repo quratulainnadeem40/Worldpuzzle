@@ -1,6 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:world_puzzle/model/game_model.dart';
 import 'package:world_puzzle/puzzle/magic_symbol_widget.dart';
+import 'package:world_puzzle/screens/game_play_screen.dart';
+import 'package:world_puzzle/service/feedback_service.dart';
+import 'package:world_puzzle/service/storage_service.dart';
 
 void main() {
   test('all eight spell recipes are distinct and use available runes', () {
@@ -82,8 +87,9 @@ void main() {
   testWidgets('every spell can be completed and hints identify its next rune',
       (tester) async {
     var solveCount = 0;
-    for (var stage = 1; stage <= kMagicSpellLevels.length; stage++) {
-      final level = kMagicSpellLevels[stage - 1];
+    final stages = [1, 2, 3, 4, 5, 6, 7, 8, 9, 15, 30, 50, 100, 101];
+    for (final stage in stages) {
+      final level = magicLevelForStage(stage);
       await tester.pumpWidget(
         MaterialApp(
           home: Scaffold(
@@ -124,9 +130,71 @@ void main() {
         await tester.pump();
       }
       await tester.pump(const Duration(milliseconds: 900));
-      expect(solveCount, stage);
+      expect(solveCount, stages.indexOf(stage) + 1);
       expect(tester.takeException(), isNull);
     }
+  });
+
+  testWidgets('generated levels do not display a fixed eight-level total',
+      (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: MagicSymbolsWidget(
+            stage: 9,
+            hintTrigger: 0,
+            onSolved: () {},
+          ),
+        ),
+      ),
+    );
+
+    expect(find.text('LEVEL 9'), findsOneWidget);
+    expect(find.text('LEVEL 9/8'), findsNothing);
+  });
+
+  testWidgets(
+      'restored activated spell completes and awards its first-clear reward',
+      (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    final state = GameState.instance;
+    await state.init();
+    await state.resetAllProgress();
+    final oldSoundEnabled = FeedbackService.soundEnabled;
+    final oldVibrationEnabled = FeedbackService.vibrationEnabled;
+    addTearDown(() {
+      FeedbackService.soundEnabled = oldSoundEnabled;
+      FeedbackService.vibrationEnabled = oldVibrationEnabled;
+    });
+    FeedbackService.soundEnabled = false;
+    FeedbackService.vibrationEnabled = false;
+
+    await state.saveGameplayProgress({
+      'planetId': 5,
+      'stage': 1,
+      'mistakes': 0,
+      'attempts': 1,
+      'hintUses': 0,
+      'freeHintsLeft': kFreeHintsPerGame,
+      'elapsedMilliseconds': 1000,
+      'completionProcessed': false,
+      'puzzleState': {
+        'placedRunes': ['star', 'flame'],
+        'spellActivated': true,
+      },
+    });
+    await tester.pumpWidget(
+      MaterialApp(home: GameplayScreen(planet: kPlanets[4], stage: 1)),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+
+    expect(find.text('LEVEL COMPLETED!'), findsOneWidget);
+    expect(state.stageStars['5_1'], 3);
+    expect(state.coins, 120);
+    expect(state.gems, 10);
+    expect(tester.takeException(), isNull);
+    await tester.runAsync(state.flushGameplayProgress);
   });
 
   testWidgets('Magic rune layout stays within representative screens',

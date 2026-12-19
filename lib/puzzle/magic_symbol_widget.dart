@@ -328,6 +328,7 @@ class _MagicSymbolsWidgetState extends State<MagicSymbolsWidget> {
     widget.onStateChanged?.call({
       'placedRunes': _placedRunes,
       'spellActivated': _spellActivated,
+      'completed': _spellActivated,
     });
   }
 
@@ -442,7 +443,9 @@ class _MagicSymbolsWidgetState extends State<MagicSymbolsWidget> {
         ),
         const SizedBox(width: 9),
         Text(
-          'LEVEL ${widget.stage}/8',
+          widget.stage <= kMagicSpellLevels.length
+              ? 'LEVEL ${widget.stage}/${kMagicSpellLevels.length}'
+              : 'LEVEL ${widget.stage}',
           style: TextStyle(
             color: const Color(0xFFFFD784),
             fontSize: compact ? 10 : 11,
