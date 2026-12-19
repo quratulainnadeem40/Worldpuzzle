@@ -51,6 +51,7 @@ void main() {
     expect(state.gems, 10);
     expect(find.text('4/4'), findsOneWidget);
     expect(find.text('LEVEL COMPLETED!'), findsNothing);
+    expect(find.byIcon(Icons.diamond_rounded), findsWidgets);
 
     await tester.pump(const Duration(milliseconds: 900));
     expect(find.text('LEVEL COMPLETED!'), findsNothing);
@@ -66,5 +67,42 @@ void main() {
     await tester.tap(find.text('NEXT LEVEL  ▶'));
     await tester.pumpAndSettle();
     expect(find.text('EARTH • LEVEL 2: Rabbit'), findsOneWidget);
+  });
+
+  testWidgets('Earth reset restores puzzle hints and clears hint usage',
+      (tester) async {
+    tester.view.physicalSize = const Size(420, 820);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    SharedPreferences.setMockInitialValues({
+      'hints': 3,
+      'coins': 0,
+      'gems': 0,
+    });
+    await GameState.instance.init();
+    FeedbackService.soundEnabled = false;
+    FeedbackService.vibrationEnabled = false;
+    addTearDown(() {
+      FeedbackService.soundEnabled = true;
+      FeedbackService.vibrationEnabled = true;
+    });
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: GameplayScreen(planet: kPlanets.first, stage: 1),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.textContaining('Hint'));
+    await tester.pumpAndSettle();
+    expect(find.text('Hint (2)'), findsOneWidget);
+
+    await tester.tap(find.text('Reset'));
+    await tester.pumpAndSettle();
+    expect(find.text('Hint (3)'), findsOneWidget);
+    expect(find.text('0/4'), findsOneWidget);
   });
 }

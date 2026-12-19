@@ -412,6 +412,7 @@ class _GameplayScreenState extends State<GameplayScreen>
       if (!mounted) return;
       if (!purchased) {
         await FeedbackService.error();
+        if (!mounted) return;
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(
@@ -472,6 +473,7 @@ class _GameplayScreenState extends State<GameplayScreen>
     if (_solved || _completionProcessed || _hintRequestInFlight) return;
     FeedbackService.tap();
     _attempts++;
+    _hintUses = 0;
     _freeHintsLeft = kFreeHintsPerGame;
     GameState.instance.prepareGameSession(
       planetId: widget.planet.id,
@@ -1626,6 +1628,8 @@ class _GameplayScreenState extends State<GameplayScreen>
                                       const Color(0xFFFFC857),
                                     ),
                                     if (widget.planet.mechanic ==
+                                            PuzzleMechanic.jigsaw ||
+                                        widget.planet.mechanic ==
                                             PuzzleMechanic.symbols ||
                                         widget.planet.mechanic ==
                                             PuzzleMechanic.crystalSlide ||
