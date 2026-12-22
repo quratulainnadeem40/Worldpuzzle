@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:world_puzzle/model/game_model.dart';
+import 'package:world_puzzle/model/hub_modal.dart';
 import 'package:world_puzzle/screens/game_play_screen.dart';
 import 'package:world_puzzle/screens/home_screen.dart';
 import 'package:world_puzzle/service/feedback_service.dart';
@@ -177,6 +178,29 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 500));
     expect(find.text('Resume Game'), findsOneWidget);
+    final resumeFrame = find
+        .ancestor(
+          of: find.text('Resume Game'),
+          matching: find.byType(Container),
+        )
+        .first;
+    expect(tester.getSize(resumeFrame).height, lessThan(600 * 0.86));
+    final newGameButton = find
+        .ancestor(
+          of: find.text('New Game'),
+          matching: find.byType(AnimatedContainer),
+        )
+        .first;
+    final resumeButton = find
+        .ancestor(
+          of: find.text('Resume'),
+          matching: find.byType(AnimatedContainer),
+        )
+        .first;
+    expect(
+      tester.getSize(newGameButton).width,
+      greaterThan(tester.getSize(resumeButton).width),
+    );
     await tester.tap(find.text('Resume'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 500));
@@ -190,5 +214,40 @@ void main() {
     expect(find.byKey(const ValueKey('earth-piece-0')), findsNothing);
     expect(tester.takeException(), isNull);
     await tester.runAsync(state.flushGameplayProgress);
+  });
+
+  testWidgets('settings modal fits its content height', (tester) async {
+    tester.view.physicalSize = const Size(800, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    SharedPreferences.setMockInitialValues({});
+    final state = GameState.instance;
+    await state.init();
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: Builder(
+            builder: (context) => TextButton(
+              onPressed: () => showHubModal(context, const SettingsModal()),
+              child: const Text('Open settings'),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('Open settings'));
+    await tester.pumpAndSettle();
+
+    final settingsFrame = find
+        .ancestor(
+          of: find.text('Game Settings'),
+          matching: find.byType(Container),
+        )
+        .first;
+    expect(tester.getSize(settingsFrame).height, lessThan(800 * 0.84));
+    expect(tester.getSize(settingsFrame).width, lessThan(800 * 0.84));
+    expect(tester.takeException(), isNull);
   });
 }

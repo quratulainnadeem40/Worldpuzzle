@@ -293,6 +293,14 @@ void main() {
       ),
     );
 
+    final preview = find.byType(EarthPicturePreview);
+    expect(tester.getSize(preview), const Size(60, 45));
+    final previewImage = find.descendant(
+      of: preview,
+      matching: find.byType(Image),
+    );
+    expect(tester.widget<Image>(previewImage).fit, BoxFit.contain);
+
     final pieceId = List<int>.generate(4, (index) => index).firstWhere(
       (index) =>
           find.byKey(ValueKey('earth-piece-$index')).evaluate().isNotEmpty,
@@ -313,7 +321,7 @@ void main() {
       find.byKey(ValueKey('earth-board-piece-$pieceId')),
       findsOneWidget,
     );
-    expect(find.byIcon(Icons.error_rounded), findsOneWidget);
+    expect(find.byIcon(Icons.error_rounded), findsNothing);
 
     final boardPiece = find.byKey(ValueKey('earth-board-piece-$pieceId'));
     final boardStart = tester.getCenter(boardPiece);

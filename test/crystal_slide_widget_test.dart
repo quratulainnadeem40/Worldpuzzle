@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:world_puzzle/model/game_model.dart';
+import 'package:world_puzzle/model/crystal_light_path_model.dart';
 import 'package:world_puzzle/puzzle/crystal_slide_widget.dart';
 import 'package:world_puzzle/screens/game_play_screen.dart';
 import 'package:world_puzzle/service/feedback_service.dart';
@@ -124,6 +125,43 @@ void main() {
 
     await tester.pumpWidget(buildPuzzle(1, 1));
     expect(find.textContaining('MOVES 0'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('changing Crystal stage in place reinitializes the puzzle',
+      (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: SingleChildScrollView(
+            child: CrystalSlideWidget(
+              stage: 9,
+              hintTrigger: 0,
+              onSolved: () {},
+            ),
+          ),
+        ),
+      ),
+    );
+    final stage9Name = crystalLevelForStage(9).name.toUpperCase();
+    expect(find.textContaining(stage9Name), findsOneWidget);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: SingleChildScrollView(
+            child: CrystalSlideWidget(
+              stage: 10,
+              hintTrigger: 0,
+              onSolved: () {},
+            ),
+          ),
+        ),
+      ),
+    );
+    final stage10Name = crystalLevelForStage(10).name.toUpperCase();
+    expect(find.textContaining(stage10Name), findsOneWidget);
+    expect(find.textContaining(stage9Name), findsNothing);
     expect(tester.takeException(), isNull);
   });
 

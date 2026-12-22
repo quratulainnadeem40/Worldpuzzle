@@ -27,6 +27,7 @@ class _ArcadeModalFrame extends StatelessWidget {
   final Widget child;
   final double widthFactor;
   final double heightFactor;
+  final bool fitContent;
   final List<Color> backgroundColors;
 
   const _ArcadeModalFrame({
@@ -35,6 +36,7 @@ class _ArcadeModalFrame extends StatelessWidget {
     required this.child,
     this.widthFactor = 0.86,
     this.heightFactor = 0.86,
+    this.fitContent = false,
     this.backgroundColors = const [Color(0xFF1E293B), Color(0xFF0F172A)],
   });
 
@@ -49,7 +51,7 @@ class _ArcadeModalFrame extends StatelessWidget {
         maxHeight: height,
       ),
       width: width,
-      height: height,
+      height: fitContent ? null : height,
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         gradient: LinearGradient(
@@ -61,6 +63,7 @@ class _ArcadeModalFrame extends StatelessWidget {
         border: Border.all(color: const Color(0xFF38BDF8), width: 2.5),
       ),
       child: Column(
+        mainAxisSize: fitContent ? MainAxisSize.min : MainAxisSize.max,
         children: [
           Row(
             children: [
@@ -89,7 +92,7 @@ class _ArcadeModalFrame extends StatelessWidget {
             ],
           ),
           const Divider(color: Colors.white24),
-          Expanded(child: child),
+          fitContent ? child : Expanded(child: child),
         ],
       ),
     );
@@ -932,80 +935,88 @@ class SettingsModal extends StatelessWidget {
         return _ArcadeModalFrame(
           title: 'Game Settings',
           icon: Icons.settings_rounded,
-          widthFactor: 0.86,
+          widthFactor: 0.84,
           heightFactor: 0.84,
+          fitContent: true,
           backgroundColors: const [Color(0xFF1E293B), Color(0xFF111827)],
           child: StatefulBuilder(
             builder: (context, setAudioState) {
               final audio = AudioManager.instance;
-              return SingleChildScrollView(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    _SettingsToggle(
-                      title: 'Background Music',
-                      value: audio.musicEnabled,
-                      onChanged: (enabled) {
-                        unawaited(
-                          audio.setMusicEnabled(enabled).then((_) {
-                            if (context.mounted) setAudioState(() {});
-                          }),
-                        );
-                      },
-                    ),
-                    _SettingsVolumeControl(
-                      title: 'Music Volume',
-                      value: audio.musicVolume,
-                      onChanged: (value) {
-                        unawaited(
-                          audio.setMusicVolume(value).then((_) {
-                            if (context.mounted) setAudioState(() {});
-                          }),
-                        );
-                      },
-                    ),
-                    const SizedBox(height: 5),
-                    _SettingsToggle(
-                      title: 'Sound Effects',
-                      value: FeedbackService.soundEnabled,
-                      onChanged: (enabled) async {
-                        await state.toggleSound(enabled);
-                        if (context.mounted) setAudioState(() {});
-                      },
-                    ),
-                    _SettingsVolumeControl(
-                      title: 'SFX Volume',
-                      value: audio.sfxVolume,
-                      onChanged: (value) {
-                        unawaited(
-                          audio.setSfxVolume(value).then((_) {
-                            if (context.mounted) setAudioState(() {});
-                          }),
-                        );
-                      },
-                    ),
-                    const SizedBox(height: 5),
-                    _SettingsToggle(
-                      title: 'Haptic Vibration',
-                      value: FeedbackService.vibrationEnabled,
-                      onChanged: (enabled) async {
-                        await state.toggleVibration(enabled);
-                        setAudioState(() {});
-                      },
-                    ),
-                    const SizedBox(height: 14),
-                    ArcadeButton(
-                      gradient: const [Color(0xFFEF4444), Color(0xFF991B1B)],
-                      onTap: () async {
-                        await state.resetAllProgress();
-                        if (context.mounted) Navigator.of(context).pop();
-                      },
-                      child: const Text(
-                        'Reset All Progress',
-                        style: TextStyle(fontWeight: FontWeight.w800),
+              final screenSize = MediaQuery.sizeOf(context);
+              return ConstrainedBox(
+                constraints: BoxConstraints(
+                  maxWidth: screenSize.width * 0.84 - 32,
+                  maxHeight: screenSize.height * 0.84 - 120,
+                ),
+                child: SingleChildScrollView(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      _SettingsToggle(
+                        title: 'Background Music',
+                        value: audio.musicEnabled,
+                        onChanged: (enabled) {
+                          unawaited(
+                            audio.setMusicEnabled(enabled).then((_) {
+                              if (context.mounted) setAudioState(() {});
+                            }),
+                          );
+                        },
                       ),
-                    ),
-                  ],
+                      _SettingsVolumeControl(
+                        title: 'Music Volume',
+                        value: audio.musicVolume,
+                        onChanged: (value) {
+                          unawaited(
+                            audio.setMusicVolume(value).then((_) {
+                              if (context.mounted) setAudioState(() {});
+                            }),
+                          );
+                        },
+                      ),
+                      const SizedBox(height: 5),
+                      _SettingsToggle(
+                        title: 'Sound Effects',
+                        value: FeedbackService.soundEnabled,
+                        onChanged: (enabled) async {
+                          await state.toggleSound(enabled);
+                          if (context.mounted) setAudioState(() {});
+                        },
+                      ),
+                      _SettingsVolumeControl(
+                        title: 'SFX Volume',
+                        value: audio.sfxVolume,
+                        onChanged: (value) {
+                          unawaited(
+                            audio.setSfxVolume(value).then((_) {
+                              if (context.mounted) setAudioState(() {});
+                            }),
+                          );
+                        },
+                      ),
+                      const SizedBox(height: 5),
+                      _SettingsToggle(
+                        title: 'Haptic Vibration',
+                        value: FeedbackService.vibrationEnabled,
+                        onChanged: (enabled) async {
+                          await state.toggleVibration(enabled);
+                          setAudioState(() {});
+                        },
+                      ),
+                      const SizedBox(height: 14),
+                      ArcadeButton(
+                        gradient: const [Color(0xFFEF4444), Color(0xFF991B1B)],
+                        onTap: () async {
+                          await state.resetAllProgress();
+                          if (context.mounted) Navigator.of(context).pop();
+                        },
+                        child: const Text(
+                          'Reset All Progress',
+                          style: TextStyle(fontWeight: FontWeight.w800),
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               );
             },
@@ -1085,7 +1096,9 @@ class ResumeGameModal extends StatelessWidget {
     return _ArcadeModalFrame(
       title: 'Resume Game',
       icon: Icons.play_circle_fill_rounded,
+      fitContent: true,
       child: Column(
+        mainAxisSize: MainAxisSize.min,
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
           Text(
@@ -1110,28 +1123,25 @@ class ResumeGameModal extends StatelessWidget {
           ),
           const SizedBox(height: 22),
           Row(
+            mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Expanded(
-                child: ArcadeButton(
-                  onTap: () => Navigator.of(context).pop(false),
-                  child: const Text(
-                    'New Game',
-                    style: TextStyle(fontWeight: FontWeight.w900),
-                  ),
+              ArcadeButton(
+                onTap: () => Navigator.of(context).pop(false),
+                child: const Text(
+                  'New Game',
+                  style: TextStyle(fontWeight: FontWeight.w900),
                 ),
               ),
               const SizedBox(width: 10),
-              Expanded(
-                child: ArcadeButton(
-                  gradient: const [
-                    AppColors.playGreenTop,
-                    AppColors.playGreenBot,
-                  ],
-                  onTap: () => Navigator.of(context).pop(true),
-                  child: const Text(
-                    'Resume',
-                    style: TextStyle(fontWeight: FontWeight.w900),
-                  ),
+              ArcadeButton(
+                gradient: const [
+                  AppColors.playGreenTop,
+                  AppColors.playGreenBot,
+                ],
+                onTap: () => Navigator.of(context).pop(true),
+                child: const Text(
+                  'Resume',
+                  style: TextStyle(fontWeight: FontWeight.w900),
                 ),
               ),
             ],

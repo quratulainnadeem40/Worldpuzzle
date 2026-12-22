@@ -99,7 +99,40 @@ class _CrystalSlideWidgetState extends State<CrystalSlideWidget>
   @override
   void didUpdateWidget(covariant CrystalSlideWidget oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (widget.hintTrigger != oldWidget.hintTrigger) {
+    if (widget.stage != oldWidget.stage) {
+      final savedPhase = snapshotInt(widget.initialState, 'corePhase');
+      _corePhase = widget.stage == 8 &&
+              savedPhase != null &&
+              savedPhase >= 0 &&
+              savedPhase < crystalCorePhases.length
+          ? savedPhase
+          : 0;
+      _level = widget.stage == 8
+          ? crystalCorePhases[_corePhase]
+          : crystalLevelForStage(widget.stage);
+      _rotations = {
+        for (final element in _level.elements)
+          if (element.isRotatable) element.point.key: element.initialRotation,
+      };
+      final savedRotations = widget.initialState?['rotations'];
+      if (savedRotations is Map) {
+        for (final element
+            in _level.elements.where((element) => element.isRotatable)) {
+          final value = savedRotations[element.point.key];
+          if (value is int && (value == 0 || value == 1)) {
+            _rotations[element.point.key] = value;
+          }
+        }
+      }
+      setState(() {
+        _simulation = CrystalLightEngine.trace(_level, _rotations);
+        _hintedElementKey = null;
+        _showPathHint = false;
+        _restoring = false;
+        _completionSent = false;
+        _restoreController.reset();
+      });
+    } else if (widget.hintTrigger != oldWidget.hintTrigger) {
       if (widget.stage >= 8) _showNextHint();
     }
   }

@@ -7,12 +7,13 @@ Widget _buildEarthAssetImage(
   String assetPath,
   EarthPuzzleImageSource source, {
   double opacity = 1,
+  BoxFit fit = BoxFit.cover,
 }) {
   return Opacity(
     opacity: opacity,
     child: Image.asset(
       assetPath,
-      fit: BoxFit.cover,
+      fit: fit,
       filterQuality: FilterQuality.high,
       cacheWidth: 1600,
       cacheHeight: 1200,
@@ -35,7 +36,11 @@ class EarthPicturePreview extends StatelessWidget {
   Widget build(BuildContext context) {
     final image = EarthImageCatalog.forLevel(stage);
     if (image.assetPath != null) {
-      return _buildEarthAssetImage(image.assetPath!, image);
+      return _buildEarthAssetImage(
+        image.assetPath!,
+        image,
+        fit: BoxFit.contain,
+      );
     }
     return CustomPaint(painter: EarthPicturePainter(image));
   }

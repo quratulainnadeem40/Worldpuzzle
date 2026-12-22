@@ -44,12 +44,13 @@ class AudioManager with WidgetsBindingObserver {
   Future<void>? _initializing;
   Future<void> _musicQueue = Future<void>.value();
   Future<void> _sfxQueue = Future<void>.value();
+  Future<void> _voiceQueue = Future<void>.value();
   StreamSubscription<dynamic>? _interruptionSubscription;
 
   bool _musicEnabled = true;
   bool _sfxEnabled = true;
-  double _musicVolume = 0.55;
-  double _sfxVolume = 0.85;
+  double _musicVolume = deepFocusMusicVolume;
+  double _sfxVolume = deepFocusSfxVolume;
   String? _currentTrack;
   String? _desiredTrack;
   int? _currentPlanetId;
@@ -89,7 +90,13 @@ class AudioManager with WidgetsBindingObserver {
     AudioEvent.restart: 'ui_navigation.wav',
   };
 
-  static const Duration sfxMinimumGap = Duration(milliseconds: 90);
+  static const Duration sfxMinimumGap = Duration(milliseconds: 120);
+  static const double deepFocusMusicVolume = 0.42;
+  static const double deepFocusSfxVolume = 0.78;
+  static const double voiceDuckRatio = 0.38;
+  static const Duration musicFadeDuration = Duration(milliseconds: 700);
+  static const Duration voiceDuckFadeDuration = Duration(milliseconds: 180);
+  static const Duration voiceRestoreFadeDuration = Duration(milliseconds: 320);
   final Map<AudioEvent, DateTime> _lastEventPlayedAt = {};
 
   static const String homeTrack = 'assets/audio/bgm/home_menu_identity.wav';
@@ -159,10 +166,12 @@ class AudioManager with WidgetsBindingObserver {
       final prefs = await SharedPreferences.getInstance();
       _musicEnabled = prefs.getBool('musicEnabled') ?? true;
       _sfxEnabled = prefs.getBool('soundEnabled') ?? true;
-      _musicVolume =
-          (prefs.getDouble('musicVolume') ?? 0.55).clamp(0.0, 1.0).toDouble();
-      _sfxVolume =
-          (prefs.getDouble('sfxVolume') ?? 0.85).clamp(0.0, 1.0).toDouble();
+      _musicVolume = (prefs.getDouble('musicVolume') ?? deepFocusMusicVolume)
+          .clamp(0.0, 1.0)
+          .toDouble();
+      _sfxVolume = (prefs.getDouble('sfxVolume') ?? deepFocusSfxVolume)
+          .clamp(0.0, 1.0)
+          .toDouble();
 
       try {
         final session = await AudioSession.instance;
@@ -229,21 +238,47 @@ class AudioManager with WidgetsBindingObserver {
       return;
     }
     if (!_sfxEnabled || !_isForeground) return;
-    try {
-      await _voice.stop();
-      await _voice.setAsset(asset);
-      await _voice.setVolume(_sfxVolume);
-      await _voice.play();
-    } catch (error) {
-      debugPrint('Voice unavailable ($asset): $error');
-    }
+
+    final operation = _voiceQueue.then((_) async {
+      if (!_sfxEnabled || !_isForeground) return;
+
+      await _musicQueue;
+      final duckMusic = _music.playing && _musicEnabled;
+      if (duckMusic) {
+        await _fadeMusicTo(
+          _musicVolume * voiceDuckRatio,
+          voiceDuckFadeDuration,
+        );
+      }
+
+      try {
+        await _voice.stop();
+        await _voice.setAsset(asset);
+        await _voice.setVolume(_sfxVolume);
+        await _voice.play();
+      } catch (error) {
+        debugPrint('Voice unavailable ($asset): $error');
+      } finally {
+        if (duckMusic && _music.playing) {
+          await _fadeMusicTo(
+            _musicVolume,
+            voiceRestoreFadeDuration,
+          );
+        }
+      }
+    });
+
+    _voiceQueue = operation.catchError((Object error) {
+      debugPrint('Voice queue failed: $error');
+    });
+    await _voiceQueue;
   }
 
   /// Remembers the requested track even while music is disabled/backgrounded.
   /// Music operations are serialized so rapid planet changes cannot race.
   Future<void> playMusic(
     String asset, {
-    Duration fade = const Duration(milliseconds: 900),
+    Duration fade = musicFadeDuration,
   }) async {
     await initialize();
     _desiredTrack = asset;

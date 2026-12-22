@@ -27,6 +27,15 @@ void main() {
     expect(tracks.toSet(), hasLength(8));
   });
 
+  test('deep-focus audio profile uses a softer music rhythm', () {
+    expect(AudioManager.deepFocusMusicVolume, lessThan(0.5));
+    expect(AudioManager.deepFocusSfxVolume, greaterThan(0.7));
+    expect(AudioManager.voiceDuckRatio, lessThan(0.5));
+    expect(AudioManager.musicFadeDuration.inMilliseconds, greaterThan(500));
+    expect(
+        AudioManager.sfxMinimumGap.inMilliseconds, greaterThanOrEqualTo(120));
+  });
+
   test('home and planet screen tracks are routed correctly', () {
     expect(AudioManager.screenTrackFor(home: true), AudioManager.homeTrack);
     expect(AudioManager.screenTrackFor(), AudioManager.homeTrack);

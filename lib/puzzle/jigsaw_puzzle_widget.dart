@@ -394,8 +394,8 @@ class _JigsawPuzzleWidgetState extends State<JigsawPuzzleWidget> {
         ClipRRect(
           borderRadius: BorderRadius.circular(8),
           child: SizedBox(
-            width: compact ? 43 : 54,
-            height: compact ? 33 : 39,
+            width: compact ? 48 : 60,
+            height: compact ? 36 : 45,
             child: EarthPicturePreview(stage: widget.stage),
           ),
         ),
@@ -475,10 +475,8 @@ class _JigsawPuzzleWidgetState extends State<JigsawPuzzleWidget> {
 
   Widget _buildTargetSlot(int slot) {
     final piece = _placement.pieceAtSlot(slot);
-    final isPlaced = piece != null;
     final isCorrect = _placement.isCorrectAtSlot(slot);
     final isHinted = _hintedPiece == slot;
-    final isWrong = isPlaced && !isCorrect;
 
     return DragTarget<PuzzlePieceDrag>(
       key: ValueKey('earth-slot-$slot'),
@@ -490,21 +488,17 @@ class _JigsawPuzzleWidgetState extends State<JigsawPuzzleWidget> {
         return AnimatedContainer(
           duration: const Duration(milliseconds: 160),
           decoration: BoxDecoration(
-            color: isWrong
-                ? const Color(0xFF7F2937)
-                : isHovering
-                    ? const Color(0xFF91E7A8).withValues(alpha: 0.24)
-                    : const Color(0xFF15352B),
+            color: isHovering
+                ? const Color(0xFF91E7A8).withValues(alpha: 0.24)
+                : const Color(0xFF15352B),
             borderRadius: BorderRadius.circular(7),
             border: Border.all(
-              color: isWrong
-                  ? const Color(0xFFFF7082)
-                  : isHinted
-                      ? AppColors.royalGold
-                      : isCorrect
-                          ? Colors.white.withValues(alpha: .88)
-                          : Colors.white.withValues(alpha: .42),
-              width: isHinted || isWrong ? 2.4 : 1,
+              color: isHinted
+                  ? AppColors.royalGold
+                  : isCorrect
+                      ? Colors.white.withValues(alpha: .88)
+                      : Colors.white.withValues(alpha: .42),
+              width: isHinted ? 2.4 : 1,
             ),
             boxShadow: isHinted
                 ? const [
@@ -519,7 +513,7 @@ class _JigsawPuzzleWidgetState extends State<JigsawPuzzleWidget> {
             fit: StackFit.expand,
             children: [
               if (piece == null)
-                _slotArtwork(slot, false, isHinted, true)
+                _slotArtwork(slot, false, isHinted)
               else
                 Draggable<PuzzlePieceDrag>(
                   key: ValueKey('earth-board-piece-$piece'),
@@ -537,9 +531,9 @@ class _JigsawPuzzleWidgetState extends State<JigsawPuzzleWidget> {
                   ),
                   childWhenDragging: Opacity(
                     opacity: 0.2,
-                    child: _slotArtwork(piece, true, isHinted, isCorrect),
+                    child: _slotArtwork(piece, true, isHinted),
                   ),
-                  child: _slotArtwork(piece, true, isHinted, isCorrect),
+                  child: _slotArtwork(piece, true, isHinted),
                 ),
               if (isHinted)
                 const Align(
@@ -562,18 +556,6 @@ class _JigsawPuzzleWidgetState extends State<JigsawPuzzleWidget> {
                       Icons.check_circle_rounded,
                       size: 14,
                       color: Color(0xFF9CF0AE),
-                    ),
-                  ),
-                ),
-              if (isWrong)
-                const Align(
-                  alignment: Alignment.bottomRight,
-                  child: Padding(
-                    padding: EdgeInsets.all(2),
-                    child: Icon(
-                      Icons.error_rounded,
-                      size: 14,
-                      color: Color(0xFFFF7082),
                     ),
                   ),
                 ),
@@ -750,7 +732,6 @@ class _JigsawPuzzleWidgetState extends State<JigsawPuzzleWidget> {
     int piece,
     bool isPlaced,
     bool isHinted,
-    bool isCorrect,
   ) {
     return EarthImageSegment(
       source: _image,
@@ -759,11 +740,8 @@ class _JigsawPuzzleWidgetState extends State<JigsawPuzzleWidget> {
       columns: _level.columns,
       pieceIndex: piece,
       opacity: isPlaced ? 1 : 0.32,
-      outlineColor: isPlaced && !isCorrect
-          ? const Color(0xFFFF7082)
-          : isHinted
-              ? AppColors.royalGold
-              : Colors.white.withValues(alpha: .6),
+      outlineColor:
+          isHinted ? AppColors.royalGold : Colors.white.withValues(alpha: .6),
     );
   }
 }
