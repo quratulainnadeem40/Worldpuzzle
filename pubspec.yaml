@@ -1,6 +1,5 @@
-﻿
 name: world_puzzle
-description: WORLD PUZZLE - Explore â€¢ Solve â€¢ Win (3D Arcade UI/UX, Offline-First)
+description: WORLD PUZZLE - Explore • Solve • Win (3D Arcade UI/UX, Offline-First)
 publish_to: 'none'
 version: 1.0.0+1
 
@@ -14,6 +13,11 @@ dependencies:
   just_audio: ^0.9.46
   audio_session: ^0.1.25
   google_fonts: ^6.2.1
+  audioplayers: ^6.1.0
+  flame: ^1.38.0
+  provider: ^6.1.2
+  sensors_plus: ^7.0.0
+  flutter_svg: ^2.0.10+1
 
 dev_dependencies:
   flutter_test:
@@ -31,6 +35,24 @@ flutter:
     - assets/audio/bgm/
     - assets/audio/sfx/
     - assets/audio/voice/
+    - assets/block_blast/sfx/
+    - assets/block_blast/icons/
+    - assets/block_blast/brand/
+    - assets/block_blast/music/
+    - assets/teatilt/audio/
+    - assets/teatilt/sprites/
+
+  fonts:
+    - family: LilitaOne
+      fonts:
+        - asset: assets/teatilt/fonts/LilitaOne.ttf
+    - family: Cinzel
+      fonts:
+        - asset: assets/teatilt/fonts/Cinzel.ttf
+    - family: NunitoSans
+      fonts:
+        - asset: assets/teatilt/fonts/NunitoSans.ttf
+
 flutter_launcher_icons:
   android: true
   ios: false
@@ -38,4 +60,3 @@ flutter_launcher_icons:
   min_sdk_android: 21
   adaptive_icon_background: "#02072C"
   adaptive_icon_foreground: "mockup/Glossy_Cosmic_World_Puzzle_Icons.png"
-

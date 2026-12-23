@@ -57,18 +57,46 @@ class _ArcadeModalFrame extends StatelessWidget {
         gradient: LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
-          colors: backgroundColors,
+          colors: backgroundColors ==
+                  const [Color(0xFF1E293B), Color(0xFF0F172A)]
+              ? const [Color(0xFF0D1D4A), Color(0xFF050B24)]
+              : backgroundColors,
         ),
         borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: const Color(0xFF38BDF8), width: 2.5),
+        border: Border.all(
+          color: AppColors.crystalCyan.withValues(alpha: 0.78),
+          width: 2.0,
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: AppColors.crystalCyan.withValues(alpha: 0.24),
+            blurRadius: 22,
+            spreadRadius: -4,
+          ),
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.6),
+            blurRadius: 18,
+            offset: const Offset(0, 8),
+          ),
+        ],
       ),
       child: Column(
         mainAxisSize: fitContent ? MainAxisSize.min : MainAxisSize.max,
         children: [
           Row(
             children: [
-              Icon(icon, color: AppColors.royalGold, size: 24),
-              const SizedBox(width: 8),
+              Container(
+                padding: const EdgeInsets.all(7),
+                decoration: BoxDecoration(
+                  color: AppColors.royalGold.withValues(alpha: 0.14),
+                  borderRadius: BorderRadius.circular(11),
+                  border: Border.all(
+                    color: AppColors.royalGold.withValues(alpha: 0.45),
+                  ),
+                ),
+                child: Icon(icon, color: AppColors.royalGold, size: 20),
+              ),
+              const SizedBox(width: 10),
               Expanded(
                 child: Text(
                   title,
@@ -77,6 +105,7 @@ class _ArcadeModalFrame extends StatelessWidget {
                   style: const TextStyle(
                     fontSize: 18,
                     fontWeight: FontWeight.w900,
+                    color: Colors.white,
                   ),
                 ),
               ),
@@ -91,7 +120,12 @@ class _ArcadeModalFrame extends StatelessWidget {
               ),
             ],
           ),
-          const Divider(color: Colors.white24),
+          const SizedBox(height: 10),
+          Divider(
+            color: AppColors.crystalCyan.withValues(alpha: 0.35),
+            height: 1,
+          ),
+          const SizedBox(height: 10),
           fitContent ? child : Expanded(child: child),
         ],
       ),
@@ -443,67 +477,198 @@ class ShopModal extends StatelessWidget {
       builder: (_, __) {
         final state = GameState.instance;
         return _ArcadeModalFrame(
-          title: 'Cosmic Shop (🪙 ${state.coins} | 💎 ${state.gems})',
+          title: 'Cosmic Shop',
           icon: Icons.storefront_rounded,
-          child: ListView(
+          child: Column(
             children: [
-              ListTile(
-                leading: const Icon(Icons.lightbulb_rounded,
-                    color: AppColors.royalGold, size: 30),
-                title: const Text('3x Puzzle Hints Pack',
-                    style: TextStyle(fontWeight: FontWeight.w800)),
-                subtitle: Text('Currently owned: ${state.hints} Hints'),
-                trailing: ArcadeButton(
-                  onTap: () =>
-                      state.buyShopItem(coinCost: 250, gemCost: 0, addHints: 3),
-                  child: const Text('250 🪙',
-                      style: TextStyle(fontWeight: FontWeight.w900)),
+              Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                decoration: BoxDecoration(
+                  color: const Color(0xFF060E28),
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(
+                    color: AppColors.crystalCyan.withValues(alpha: 0.4),
+                  ),
+                ),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceAround,
+                  children: [
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(
+                          Icons.monetization_on_rounded,
+                          color: AppColors.royalGold,
+                          size: 18,
+                        ),
+                        const SizedBox(width: 6),
+                        Text(
+                          '${state.coins} Coins',
+                          style: const TextStyle(
+                            fontWeight: FontWeight.w900,
+                            fontSize: 13,
+                          ),
+                        ),
+                      ],
+                    ),
+                    Container(width: 1, height: 18, color: Colors.white24),
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(
+                          Icons.diamond_rounded,
+                          color: AppColors.crystalCyan,
+                          size: 18,
+                        ),
+                        const SizedBox(width: 6),
+                        Text(
+                          '${state.gems} Gems',
+                          style: const TextStyle(
+                            fontWeight: FontWeight.w900,
+                            fontSize: 13,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
                 ),
               ),
-              ListTile(
-                leading: const Icon(Icons.auto_awesome,
-                    color: Color(0xFFFACC15), size: 30),
-                title: const Text('Golden Nova Astronaut Suit',
-                    style: TextStyle(fontWeight: FontWeight.w800)),
-                subtitle: const Text('Changes your live mascot suit on Hub'),
-                trailing: state.ownedSuits.contains(1)
-                    ? ArcadeButton(
-                        onTap: () => state.equipSuit(1),
-                        child: Text(state.equippedSuitIndex == 1
-                            ? 'Equipped ✓'
-                            : 'Equip'),
-                      )
-                    : ArcadeButton(
+              const SizedBox(height: 10),
+              Expanded(
+                child: ListView(
+                  children: [
+                    _ShopItemCard(
+                      icon: Icons.lightbulb_rounded,
+                      iconColor: AppColors.royalGold,
+                      title: '3x Puzzle Hints Pack',
+                      subtitle: 'Currently owned: ${state.hints} Hints',
+                      action: ArcadeButton(
                         onTap: () => state.buyShopItem(
-                            coinCost: 0, gemCost: 50, unlockSuit: 1),
-                        child: const Text('50 💎',
+                            coinCost: 250, gemCost: 0, addHints: 3),
+                        child: const Text('250 🪙',
                             style: TextStyle(fontWeight: FontWeight.w900)),
                       ),
-              ),
-              ListTile(
-                leading: const Icon(Icons.rocket_launch_rounded,
-                    color: Color(0xFF22D3EE), size: 30),
-                title: const Text('Cyber Neon Astronaut Suit',
-                    style: TextStyle(fontWeight: FontWeight.w800)),
-                subtitle: const Text('Glowing cyan & purple space armor'),
-                trailing: state.ownedSuits.contains(2)
-                    ? ArcadeButton(
-                        onTap: () => state.equipSuit(2),
-                        child: Text(state.equippedSuitIndex == 2
-                            ? 'Equipped ✓'
-                            : 'Equip'),
-                      )
-                    : ArcadeButton(
-                        onTap: () => state.buyShopItem(
-                            coinCost: 0, gemCost: 80, unlockSuit: 2),
-                        child: const Text('80 💎',
-                            style: TextStyle(fontWeight: FontWeight.w900)),
-                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    _ShopItemCard(
+                      icon: Icons.auto_awesome,
+                      iconColor: const Color(0xFFFACC15),
+                      title: 'Golden Nova Astronaut Suit',
+                      subtitle: 'Changes your live mascot suit on Hub',
+                      action: state.ownedSuits.contains(1)
+                          ? ArcadeButton(
+                              onTap: () => state.equipSuit(1),
+                              child: Text(state.equippedSuitIndex == 1
+                                  ? 'Equipped ✓'
+                                  : 'Equip'),
+                            )
+                          : ArcadeButton(
+                              onTap: () => state.buyShopItem(
+                                  coinCost: 0, gemCost: 50, unlockSuit: 1),
+                              child: const Text('50 💎',
+                                  style:
+                                      TextStyle(fontWeight: FontWeight.w900)),
+                            ),
+                    ),
+                    const SizedBox(height: 10),
+                    _ShopItemCard(
+                      icon: Icons.rocket_launch_rounded,
+                      iconColor: const Color(0xFF22D3EE),
+                      title: 'Cyber Neon Astronaut Suit',
+                      subtitle: 'Glowing cyan & purple space armor',
+                      action: state.ownedSuits.contains(2)
+                          ? ArcadeButton(
+                              onTap: () => state.equipSuit(2),
+                              child: Text(state.equippedSuitIndex == 2
+                                  ? 'Equipped ✓'
+                                  : 'Equip'),
+                            )
+                          : ArcadeButton(
+                              onTap: () => state.buyShopItem(
+                                  coinCost: 0, gemCost: 80, unlockSuit: 2),
+                              child: const Text('80 💎',
+                                  style:
+                                      TextStyle(fontWeight: FontWeight.w900)),
+                            ),
+                    ),
+                  ],
+                ),
               ),
             ],
           ),
         );
       },
+    );
+  }
+}
+
+class _ShopItemCard extends StatelessWidget {
+  final IconData icon;
+  final Color iconColor;
+  final String title;
+  final String subtitle;
+  final Widget action;
+
+  const _ShopItemCard({
+    required this.icon,
+    required this.iconColor,
+    required this.title,
+    required this.subtitle,
+    required this.action,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: const Color(0xFF0A173B),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(
+          color: AppColors.crystalCyan.withValues(alpha: 0.28),
+        ),
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 44,
+            height: 44,
+            decoration: BoxDecoration(
+              color: iconColor.withValues(alpha: 0.16),
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: iconColor.withValues(alpha: 0.45)),
+            ),
+            child: Icon(icon, color: iconColor, size: 24),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  title,
+                  style: const TextStyle(
+                    fontWeight: FontWeight.w800,
+                    fontSize: 13.5,
+                    color: Colors.white,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  subtitle,
+                  style: const TextStyle(
+                    fontSize: 11,
+                    color: AppColors.mutedBlue,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 8),
+          action,
+        ],
+      ),
     );
   }
 }

@@ -1,0 +1,172 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:world_puzzle/games/block_blast/block_blast_entry.dart';
+import 'package:world_puzzle/games/teatilt/core/storage/save_store.dart';
+import 'package:world_puzzle/games/teatilt/state/profile.dart';
+import 'package:world_puzzle/games/teatilt/teatilt_entry.dart';
+import 'package:world_puzzle/screens/eight_planet_screen.dart';
+import 'package:world_puzzle/screens/home_screen.dart';
+import 'package:world_puzzle/service/storage_service.dart';
+import 'package:world_puzzle/widgets/mascot_avatar.dart';
+
+void main() {
+  testWidgets(
+      'MainHubScreen and EightPlanetsScreen fit representative viewports',
+      (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    final state = GameState.instance;
+    await state.init();
+    await state.resetAllProgress();
+
+    const sizes = [
+      Size(320, 568),
+      Size(393, 852),
+      Size(430, 932),
+      Size(640, 360),
+    ];
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    for (final size in sizes) {
+      tester.view.physicalSize = size;
+      tester.view.devicePixelRatio = 1;
+
+      await tester.pumpWidget(const MaterialApp(home: MainHubScreen()));
+      await tester.pump(const Duration(milliseconds: 250));
+      expect(tester.takeException(), isNull, reason: 'MainHub at $size');
+      expect(find.byType(AstronautAndRobotMascot), findsOneWidget);
+      expect(find.text('PLAY'), findsOneWidget);
+
+      await tester.pumpWidget(const MaterialApp(home: EightPlanetsScreen()));
+      await tester.pump(const Duration(milliseconds: 250));
+      expect(tester.takeException(), isNull, reason: 'EightPlanets at $size');
+      expect(find.text('Games & Worlds'), findsOneWidget);
+    }
+  });
+
+  testWidgets('tapping currency pill on MainHubScreen opens Cosmic Shop',
+      (tester) async {
+    tester.view.physicalSize = const Size(430, 932);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    SharedPreferences.setMockInitialValues({'coins': 500, 'gems': 25});
+    await GameState.instance.init();
+
+    await tester.pumpWidget(const MaterialApp(home: MainHubScreen()));
+    await tester.pump(const Duration(milliseconds: 250));
+
+    await tester.tap(find.text('500'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 350));
+    expect(find.text('Cosmic Shop'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Games & Worlds launches Block Blast and TeaTilt cleanly',
+      (tester) async {
+    tester.view.physicalSize = const Size(430, 932);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    SharedPreferences.setMockInitialValues({});
+    await GameState.instance.init();
+    await GameState.instance.resetAllProgress();
+
+    await tester.pumpWidget(const MaterialApp(home: EightPlanetsScreen()));
+    await tester.pump(const Duration(milliseconds: 250));
+
+    expect(find.text('1. Block Blast'), findsOneWidget);
+    expect(find.text('2. TeaTilt'), findsOneWidget);
+
+    await tester.tap(find.text('1. Block Blast'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 700));
+    expect(find.byType(BlockBlastEntryScreen), findsOneWidget);
+    expect(tester.takeException(), isNull);
+
+    Navigator.of(tester.element(find.byType(BlockBlastEntryScreen))).pop();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 700));
+    expect(find.text('2. TeaTilt'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+
+    await tester.tap(find.text('2. TeaTilt'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 700));
+    expect(find.byType(TeaTiltEntryScreen), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets(
+      'TeaTilt nested Navigator opens Start delivery sheet with Profile provider',
+      (tester) async {
+    tester.view.physicalSize = const Size(430, 932);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    SharedPreferences.setMockInitialValues({});
+    final store = await SaveStore.open();
+    final profile = Profile(store);
+    await profile.load();
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Builder(
+          builder: (context) => Scaffold(
+            body: Center(
+              child: ElevatedButton(
+                onPressed: () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => TeaTiltEntryScreen(
+                      initialProfile: profile,
+                    ),
+                  ),
+                ),
+                child: const Text('Open TeaTilt'),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+
+    await tester.tap(find.text('Open TeaTilt'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 450));
+    expect(find.text('TeaTilt'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+
+    await tester.scrollUntilVisible(
+      find.text('Start delivery'),
+      250,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pump();
+    await tester.tap(find.text('Start delivery'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 450));
+    expect(find.text('Start ride'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+
+    Navigator.of(tester.element(find.text('Start ride'))).pop();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 450));
+    await tester.scrollUntilVisible(
+      find.text('Hub'),
+      -250,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pump();
+    await tester.tap(find.text('Hub'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 450));
+    expect(find.text('Open TeaTilt'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+}

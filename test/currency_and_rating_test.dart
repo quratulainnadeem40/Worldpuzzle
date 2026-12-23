@@ -162,7 +162,7 @@ void main() {
     FeedbackService.soundEnabled = false;
     FeedbackService.vibrationEnabled = false;
     await state.saveGameplayProgress({
-      'planetId': 1,
+      'planetId': 3,
       'stage': 1,
       'mistakes': 2,
       'attempts': 3,
@@ -170,7 +170,8 @@ void main() {
       'elapsedMilliseconds': 12000,
       'completionProcessed': false,
       'puzzleState': {
-        'slots': [0, null, null, null],
+        'playerRow': 1,
+        'playerColumn': 1,
         'completed': false,
       },
     });
@@ -205,13 +206,11 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 500));
 
-    expect(find.text('Earth Planet'), findsOneWidget);
-    expect(state.activeGameplay?['planetId'], 1);
+    expect(find.text('Ice Planet Planet'), findsOneWidget);
+    expect(state.activeGameplay?['planetId'], 3);
     expect(state.activeGameplay?['stage'], 1);
     expect(state.activeGameplay?['mistakes'], 2);
     expect(state.activeGameplay?['attempts'], 3);
-    expect(find.byKey(const ValueKey('earth-board-piece-0')), findsOneWidget);
-    expect(find.byKey(const ValueKey('earth-piece-0')), findsNothing);
     expect(tester.takeException(), isNull);
     await tester.runAsync(state.flushGameplayProgress);
   });

@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 
 enum PuzzleMechanic {
-  jigsaw, // 1. Earth Planet
-  shapeMatch, // 2. Mars / Ocean Planet
-  maze, // 3. Ice / Snow Planet
+  blockBlast, // 1. Block Blast (Trending Game)
+  teaTilt, // 2. TeaTilt (Trending Game)
+  maze, // 3. Ice Planet
   math, // 4. Desert Planet
   symbols, // 5. Magic Planet
   junglePath, // 6. Jungle Planet
@@ -11,16 +11,15 @@ enum PuzzleMechanic {
   crystalSlide, // 8. Crystal Planet
 }
 
-const int kEarthPlanetId = 1;
-const int kMarsPlanetId = 2;
-const int kEarthPlanetUnlockRequirement = 15;
-const int kMarsPlanetUnlockRequirement = 15;
+const int kBlockBlastGameId = 1;
+const int kTeaTiltGameId = 2;
+const int kFirstPuzzlePlanetId = 3;
 const int kLastProgressionPlanetId = 8;
 const int kPlanetUnlockStageRequirement = 15;
 const int kDefaultPlanetLevelCount = 8;
 
 bool planetSupportsUnlimitedLevels(int planetId) =>
-    planetId >= kEarthPlanetId && planetId <= kLastProgressionPlanetId;
+    planetId >= kFirstPuzzlePlanetId && planetId <= kLastProgressionPlanetId;
 
 int planetUnlockRequirement(int planetId) {
   if (planetSupportsUnlimitedLevels(planetId)) {
@@ -59,6 +58,7 @@ class PlanetConfig {
   final List<Color> gradientColors;
   final Color glowColor;
   final IconData emblem;
+  final bool isStandaloneGame;
 
   const PlanetConfig({
     required this.id,
@@ -68,27 +68,30 @@ class PlanetConfig {
     required this.gradientColors,
     required this.glowColor,
     required this.emblem,
+    this.isStandaloneGame = false,
   });
 }
 
 const List<PlanetConfig> kPlanets = [
   PlanetConfig(
     id: 1,
-    name: 'Earth',
-    subtitle: 'Solve the Jigsaw Puzzle',
-    mechanic: PuzzleMechanic.jigsaw,
-    gradientColors: [Color(0xFF4ADE80), Color(0xFF0284C7), Color(0xFF064E3B)],
-    glowColor: Color(0xFF4ADE80),
-    emblem: Icons.public,
+    name: 'Block Blast',
+    subtitle: 'Build Combos • Rule the Board',
+    mechanic: PuzzleMechanic.blockBlast,
+    gradientColors: [Color(0xFF60A5FA), Color(0xFF2563EB), Color(0xFF1E1B4B)],
+    glowColor: Color(0xFF38BDF8),
+    emblem: Icons.grid_view_rounded,
+    isStandaloneGame: true,
   ),
   PlanetConfig(
     id: 2,
-    name: 'Mars',
-    subtitle: 'Match the Shapes',
-    mechanic: PuzzleMechanic.shapeMatch,
-    gradientColors: [Color(0xFFFB923C), Color(0xFFDC2626), Color(0xFF7F1D1D)],
-    glowColor: Color(0xFFFB923C),
-    emblem: Icons.waves,
+    name: 'TeaTilt',
+    subtitle: 'Balance Chai • Dodge Traffic',
+    mechanic: PuzzleMechanic.teaTilt,
+    gradientColors: [Color(0xFFFBBF24), Color(0xFFB45309), Color(0xFF450A0A)],
+    glowColor: Color(0xFFF59E0B),
+    emblem: Icons.local_cafe_rounded,
+    isStandaloneGame: true,
   ),
   PlanetConfig(
     id: 3,
@@ -203,11 +206,11 @@ const List<AchievementItem> kAchievements = [
   ),
   AchievementItem(
     id: 'earth_master',
-    title: 'Earth Guardian',
-    description: 'Complete 8 stages on Earth',
+    title: 'Ice Guardian',
+    description: 'Complete 8 stages on Ice Planet',
     target: 8,
     rewardCoins: 500,
-    icon: Icons.public,
+    icon: Icons.ac_unit,
   ),
   AchievementItem(
     id: 'rich_astronaut',

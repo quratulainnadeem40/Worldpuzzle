@@ -1,10 +1,12 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:world_puzzle/core/theme.dart';
 import 'package:world_puzzle/screens/home_screen.dart';
-import 'package:world_puzzle/service/storage_service.dart';
 import 'package:world_puzzle/service/audio_manager.dart';
+import 'package:world_puzzle/service/storage_service.dart';
+import 'package:world_puzzle/widgets/cosmic_ui.dart';
 
 class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key});
@@ -15,59 +17,55 @@ class SplashScreen extends StatefulWidget {
 
 class _SplashScreenState extends State<SplashScreen>
     with TickerProviderStateMixin {
-  late AnimationController _ctrl;
-  late AnimationController _progressCtrl;
+  late final AnimationController _ctrl;
+  late final AnimationController _progressCtrl;
+  late final AnimationController _orbitCtrl;
 
   @override
   void initState() {
     super.initState();
 
-    // Existing logo animation
     _ctrl = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 1400),
+      duration: const Duration(milliseconds: 1200),
     )..forward();
 
-    // Loading progress animation
     _progressCtrl = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 1400),
     );
 
+    _orbitCtrl = AnimationController(
+      vsync: this,
+      duration: const Duration(seconds: 12),
+    )..repeat();
+
     _boot();
   }
 
   Future<void> _boot() async {
-    // Start loading progress from 0% to 85%
     final progressAnimation = _progressCtrl.animateTo(
       0.85,
       duration: const Duration(milliseconds: 1400),
       curve: Curves.easeInOut,
     );
 
-    // Initialize game data
     await GameState.instance.init();
     await AudioManager.instance.initialize();
     unawaited(AudioManager.instance.playSplashMusic());
     unawaited(AudioManager.instance.playSplashVoice());
 
-    // Wait until initial progress animation finishes
     await progressAnimation;
-
     if (!mounted) return;
 
-    // Complete remaining 15% (85% to 100%)
     await _progressCtrl.animateTo(
       1.0,
       duration: const Duration(milliseconds: 350),
       curve: Curves.easeOut,
     );
-
     if (!mounted) return;
 
-    // Briefly show completed progress before opening game
-    await Future.delayed(const Duration(milliseconds: 250));
-
+    await Future.delayed(const Duration(milliseconds: 220));
     if (!mounted) return;
 
     Navigator.of(context).pushReplacement(
@@ -84,63 +82,137 @@ class _SplashScreenState extends State<SplashScreen>
   void dispose() {
     _ctrl.dispose();
     _progressCtrl.dispose();
+    _orbitCtrl.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: Container(
-        decoration: const BoxDecoration(
-          gradient: RadialGradient(
-            center: Alignment.center,
-            radius: 1.1,
-            colors: [
-              Color(0xFF2E1A6B),
-              Color(0xFF10172F),
-              Color(0xFF060918),
-            ],
-          ),
-        ),
-        child: Center(
-          child: ScaleTransition(
-            scale: CurvedAnimation(
-              parent: _ctrl,
-              curve: Curves.elasticOut,
-            ),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const WorldPuzzleLogoBanner(large: true),
-                const SizedBox(height: 28),
-                SizedBox(
-                  width: 180,
-                  child: ClipRRect(
-                    borderRadius: BorderRadius.circular(12),
-                    child: AnimatedBuilder(
-                      animation: _progressCtrl,
-                      builder: (context, child) {
-                        return LinearProgressIndicator(
-                          value: _progressCtrl.value,
-                          minHeight: 8,
-                          backgroundColor: AppColors.deepSlate,
-                          valueColor: const AlwaysStoppedAnimation<Color>(
-                            AppColors.royalGold,
+      body: CosmicBackground(
+        accentColor: const Color(0xFF4F46E5),
+        secondaryAccent: const Color(0xFF0284C7),
+        starCount: 95,
+        child: SafeArea(
+          child: Center(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 24),
+              child: ScaleTransition(
+                scale: CurvedAnimation(
+                  parent: _ctrl,
+                  curve: Curves.easeOutBack,
+                ),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Stack(
+                      alignment: Alignment.center,
+                      children: [
+                        AnimatedBuilder(
+                          animation: _orbitCtrl,
+                          builder: (_, __) {
+                            return Transform.rotate(
+                              angle: _orbitCtrl.value * math.pi * 2,
+                              child: Container(
+                                width: 220,
+                                height: 220,
+                                decoration: BoxDecoration(
+                                  shape: BoxShape.circle,
+                                  border: Border.all(
+                                    color: AppColors.crystalCyan
+                                        .withValues(alpha: 0.22),
+                                    width: 1.5,
+                                  ),
+                                  gradient: SweepGradient(
+                                    colors: [
+                                      Colors.transparent,
+                                      AppColors.crystalCyan
+                                          .withValues(alpha: 0.35),
+                                      Colors.transparent,
+                                      AppColors.royalGold
+                                          .withValues(alpha: 0.25),
+                                      Colors.transparent,
+                                    ],
+                                  ),
+                                ),
+                              ),
+                            );
+                          },
+                        ),
+                        Container(
+                          width: 165,
+                          height: 165,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            boxShadow: [
+                              BoxShadow(
+                                color: AppColors.mysticPurple
+                                    .withValues(alpha: 0.38),
+                                blurRadius: 50,
+                                spreadRadius: 12,
+                              ),
+                            ],
                           ),
+                        ),
+                        const WorldPuzzleLogoBanner(large: true),
+                      ],
+                    ),
+                    const SizedBox(height: 36),
+                    AnimatedBuilder(
+                      animation: _progressCtrl,
+                      builder: (context, _) {
+                        final pct = (_progressCtrl.value * 100).round();
+                        return Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Container(
+                              width: 220,
+                              height: 12,
+                              padding: const EdgeInsets.all(2),
+                              decoration: BoxDecoration(
+                                color: const Color(0xFF0A1330),
+                                borderRadius: BorderRadius.circular(14),
+                                border: Border.all(
+                                  color: AppColors.crystalCyan
+                                      .withValues(alpha: 0.45),
+                                ),
+                              ),
+                              child: ClipRRect(
+                                borderRadius: BorderRadius.circular(10),
+                                child: FractionallySizedBox(
+                                  alignment: Alignment.centerLeft,
+                                  widthFactor:
+                                      _progressCtrl.value.clamp(0.04, 1.0),
+                                  child: Container(
+                                    decoration: const BoxDecoration(
+                                      gradient: LinearGradient(
+                                        colors: [
+                                          AppColors.crystalCyan,
+                                          AppColors.royalGold,
+                                        ],
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                            const SizedBox(height: 10),
+                            Text(
+                              'Loading 8 Worlds • Offline Ready • $pct%',
+                              style: const TextStyle(
+                                color: AppColors.mutedBlue,
+                                fontSize: 12.5,
+                                fontWeight: FontWeight.w700,
+                                letterSpacing: 0.3,
+                              ),
+                            ),
+                          ],
                         );
                       },
                     ),
-                  ),
+                  ],
                 ),
-                const SizedBox(height: 10),
-                const Text(
-                  'Loading 8 Worlds • Offline Ready',
-                  style: TextStyle(
-                    color: AppColors.mutedBlue,
-                    fontSize: 13,
-                  ),
-                ),
-              ],
+              ),
             ),
           ),
         ),
@@ -156,7 +228,7 @@ class WorldPuzzleLogoBanner extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final titleSize = large ? 42.0 : 28.0;
+    final titleSize = large ? 44.0 : 30.0;
     final subSize = large ? 36.0 : 24.0;
 
     return Column(
@@ -167,7 +239,8 @@ class WorldPuzzleLogoBanner extends StatelessWidget {
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
             colors: [
-              Color(0xFFFEF08A),
+              Color(0xFFFFF59D),
+              Color(0xFFFFCA28),
               Color(0xFFF59E0B),
             ],
           ).createShader(bounds),
@@ -176,14 +249,18 @@ class WorldPuzzleLogoBanner extends StatelessWidget {
             style: TextStyle(
               fontSize: titleSize,
               fontWeight: FontWeight.w900,
-              letterSpacing: 1.5,
-              height: 0.95,
+              letterSpacing: 2.0,
+              height: 0.94,
               color: Colors.white,
               shadows: const [
                 Shadow(
                   color: Color(0xFF78350F),
                   offset: Offset(0, 4),
                   blurRadius: 0,
+                ),
+                Shadow(
+                  color: Color(0x88F59E0B),
+                  blurRadius: 16,
                 ),
               ],
             ),
@@ -194,8 +271,9 @@ class WorldPuzzleLogoBanner extends StatelessWidget {
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
             colors: [
-              Color(0xFFBAE6FD),
-              Color(0xFF2563EB),
+              Color(0xFFE0F7FA),
+              Color(0xFF38BDF8),
+              Color(0xFF1D4ED8),
             ],
           ).createShader(bounds),
           child: Text(
@@ -203,8 +281,8 @@ class WorldPuzzleLogoBanner extends StatelessWidget {
             style: TextStyle(
               fontSize: subSize,
               fontWeight: FontWeight.w900,
-              letterSpacing: 1.5,
-              height: 0.95,
+              letterSpacing: 2.2,
+              height: 0.98,
               color: Colors.white,
               shadows: const [
                 Shadow(
@@ -212,54 +290,68 @@ class WorldPuzzleLogoBanner extends StatelessWidget {
                   offset: Offset(0, 4),
                   blurRadius: 0,
                 ),
+                Shadow(
+                  color: Color(0x8838BDF8),
+                  blurRadius: 14,
+                ),
               ],
             ),
           ),
         ),
-        const SizedBox(height: 4),
+        SizedBox(height: large ? 8 : 5),
         Container(
-          padding: const EdgeInsets.symmetric(
-            horizontal: 14,
-            vertical: 3,
+          padding: EdgeInsets.symmetric(
+            horizontal: large ? 16 : 12,
+            vertical: large ? 4 : 3,
           ),
           decoration: BoxDecoration(
             gradient: const LinearGradient(
               colors: [
-                AppColors.woodDark,
-                AppColors.woodLight,
-                AppColors.woodDark,
+                Color(0xFF1E2B58),
+                Color(0xFF312E81),
+                Color(0xFF1E2B58),
               ],
             ),
-            borderRadius: BorderRadius.circular(12),
+            borderRadius: BorderRadius.circular(20),
             border: Border.all(
-              color: AppColors.royalGold,
-              width: 1.5,
+              color: AppColors.royalGold.withValues(alpha: 0.85),
+              width: 1.4,
             ),
-          ),
-          child: const Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(
-                Icons.star_rounded,
-                color: AppColors.royalGold,
-                size: 14,
-              ),
-              SizedBox(width: 6),
-              Text(
-                'Explore • Solve • Win',
-                style: TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w800,
-                  color: Colors.white,
-                ),
-              ),
-              SizedBox(width: 6),
-              Icon(
-                Icons.star_rounded,
-                color: AppColors.royalGold,
-                size: 14,
+            boxShadow: [
+              BoxShadow(
+                color: AppColors.royalGold.withValues(alpha: 0.22),
+                blurRadius: 12,
               ),
             ],
+          ),
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Icon(
+                  Icons.star_rounded,
+                  color: AppColors.royalGold,
+                  size: 13,
+                ),
+                const SizedBox(width: 6),
+                Text(
+                  'Explore • Solve • Win',
+                  style: TextStyle(
+                    fontSize: large ? 12 : 11,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: 0.5,
+                    color: Colors.white,
+                  ),
+                ),
+                const SizedBox(width: 6),
+                const Icon(
+                  Icons.star_rounded,
+                  color: AppColors.royalGold,
+                  size: 13,
+                ),
+              ],
+            ),
           ),
         ),
       ],

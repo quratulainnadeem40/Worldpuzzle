@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:world_puzzle/core/theme.dart';
+import 'package:world_puzzle/games/block_blast/block_blast_entry.dart';
+import 'package:world_puzzle/games/teatilt/teatilt_entry.dart';
 import 'package:world_puzzle/model/game_model.dart';
 import 'package:world_puzzle/model/hub_modal.dart';
 import 'package:world_puzzle/screens/level_map_screen.dart';
@@ -149,10 +151,10 @@ class _WorldsAndExtrasScreenState extends State<WorldsAndExtrasScreen> {
                             onTap: () => setState(
                               () => _selectedTab = ExtrasTab.features,
                             ),
-                            child: Center(
+                            child: const Center(
                               child: Text(
                                 'Features',
-                                style: const TextStyle(
+                                style: TextStyle(
                                   fontSize: 13,
                                   fontWeight: FontWeight.w900,
                                 ),
@@ -224,10 +226,13 @@ class _WorldsAndExtrasScreenState extends State<WorldsAndExtrasScreen> {
                     return;
                   }
                   state.selectPlanet(planet.id);
+                  final Widget destination = switch (planet.mechanic) {
+                    PuzzleMechanic.blockBlast => const BlockBlastEntryScreen(),
+                    PuzzleMechanic.teaTilt => const TeaTiltEntryScreen(),
+                    _ => LevelMapScreen(planet: planet),
+                  };
                   Navigator.of(context).push(
-                    MaterialPageRoute(
-                      builder: (_) => LevelMapScreen(planet: planet),
-                    ),
+                    MaterialPageRoute<void>(builder: (_) => destination),
                   );
                 },
               ),

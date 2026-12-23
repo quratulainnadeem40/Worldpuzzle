@@ -34,7 +34,7 @@ void main() {
         );
         tester.view.devicePixelRatio = devicePixelRatio;
 
-        for (final planet in kPlanets) {
+        for (final planet in kPlanets.where((p) => !p.isStandaloneGame)) {
           for (var stage = 1; stage <= 8; stage++) {
             await tester.pumpWidget(
               MaterialApp(

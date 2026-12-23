@@ -3,19 +3,20 @@ import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:world_puzzle/core/theme.dart';
+import 'package:world_puzzle/games/block_blast/block_blast_entry.dart';
+import 'package:world_puzzle/games/teatilt/teatilt_entry.dart';
 import 'package:world_puzzle/model/game_model.dart';
 import 'package:world_puzzle/puzzle/crystal_slide_widget.dart';
 import 'package:world_puzzle/puzzle/galaxy_number_widget.dart';
-import 'package:world_puzzle/puzzle/jigsaw_puzzle_widget.dart';
 import 'package:world_puzzle/puzzle/jungle_path_widget.dart';
 import 'package:world_puzzle/puzzle/magic_symbol_widget.dart';
 import 'package:world_puzzle/puzzle/math_puzzle_widget.dart';
 import 'package:world_puzzle/puzzle/maze_puzzle_widget.dart';
-import 'package:world_puzzle/puzzle/shape_match.dart';
 import 'package:world_puzzle/service/audio_manager.dart';
 import 'package:world_puzzle/service/feedback_service.dart';
 import 'package:world_puzzle/service/storage_service.dart';
 import 'package:world_puzzle/widgets/arcade_button.dart';
+import 'package:world_puzzle/widgets/cosmic_ui.dart';
 
 class GameplayScreen extends StatefulWidget {
   final PlanetConfig planet;
@@ -105,17 +106,14 @@ class _GameplayScreenState extends State<GameplayScreen>
         );
       }
       if (state.levelConfiguration(widget.planet.id, widget.stage) == null) {
-        final configuration =
-            widget.planet.mechanic == PuzzleMechanic.shapeMatch
-                ? marsLevelConfigurationJson(widget.stage)
-                : jsonEncode({
-                    'levelId': '${widget.planet.id}-${widget.stage}',
-                    'planetId': widget.planet.id,
-                    'stage': widget.stage,
-                    'mechanic': widget.planet.mechanic.name,
-                    'seed': widget.planet.id * 1000003 + widget.stage * 104729,
-                    'difficulty': difficultyLabelForStage(widget.stage),
-                  });
+        final configuration = jsonEncode({
+          'levelId': '${widget.planet.id}-${widget.stage}',
+          'planetId': widget.planet.id,
+          'stage': widget.stage,
+          'mechanic': widget.planet.mechanic.name,
+          'seed': widget.planet.id * 1000003 + widget.stage * 104729,
+          'difficulty': difficultyLabelForStage(widget.stage),
+        });
         unawaited(
           state.saveLevelConfiguration(
             widget.planet.id,
@@ -205,11 +203,6 @@ class _GameplayScreenState extends State<GameplayScreen>
     _jungleEditing = false;
     _saveProgress();
 
-    final revealEarthPicture = widget.planet.mechanic == PuzzleMechanic.jigsaw;
-    if (revealEarthPicture) {
-      setState(() => _solved = true);
-    }
-
     final state = GameState.instance;
     final starsEarned = starsForMistakes(_mistakes);
     final wasNextPlanetUnlocked = widget.planet.id < kLastProgressionPlanetId &&
@@ -265,7 +258,7 @@ class _GameplayScreenState extends State<GameplayScreen>
       _starsEarned = starsEarned;
       _milestoneRewardGranted = false;
       _solved = true;
-      _showCompletionOverlay = !revealEarthPicture;
+      _showCompletionOverlay = true;
     });
     if (reward.coins > 0) {
       await FeedbackService.coin();
@@ -277,12 +270,6 @@ class _GameplayScreenState extends State<GameplayScreen>
       await FeedbackService.star();
     }
     await FeedbackService.levelComplete();
-
-    if (revealEarthPicture) {
-      await Future<void>.delayed(const Duration(milliseconds: 1500));
-      if (!mounted) return;
-      setState(() => _showCompletionOverlay = true);
-    }
   }
 
   void _recordMistake() {
@@ -552,26 +539,10 @@ class _GameplayScreenState extends State<GameplayScreen>
   Widget _buildPuzzleBody() {
     final key = ValueKey('${widget.planet.id}_${widget.stage}_$_resetSeed');
     switch (widget.planet.mechanic) {
-      case PuzzleMechanic.jigsaw:
-        return JigsawPuzzleWidget(
-          key: key,
-          stage: widget.stage,
-          hintTrigger: _hintTrigger,
-          onMistake: _recordMistake,
-          onSolved: _handleSolved,
-          initialState: _puzzleState,
-          onStateChanged: _handlePuzzleStateChanged,
-        );
-      case PuzzleMechanic.shapeMatch:
-        return ShapeMatchWidget(
-          key: key,
-          stage: widget.stage,
-          hintTrigger: _hintTrigger,
-          onMistake: _recordMistake,
-          onSolved: _handleSolved,
-          initialState: _puzzleState,
-          onStateChanged: _handlePuzzleStateChanged,
-        );
+      case PuzzleMechanic.blockBlast:
+        return const BlockBlastEntryScreen();
+      case PuzzleMechanic.teaTilt:
+        return const TeaTiltEntryScreen();
       case PuzzleMechanic.maze:
         return MazePuzzleWidget(
           key: key,
@@ -658,137 +629,6 @@ class _GameplayScreenState extends State<GameplayScreen>
     setState(() => _jungleEditing = false);
   }
 
-  Widget _buildMarsScreen() {
-    const primary = Color(0xFFFF8B55);
-    const secondary = Color(0xFFB83B45);
-    return Scaffold(
-      body: DecoratedBox(
-        decoration: const BoxDecoration(
-          gradient: RadialGradient(
-            center: Alignment(0, -0.35),
-            radius: 1.25,
-            colors: [Color(0xFF5A2632), Color(0xFF21172F), Color(0xFF0B1026)],
-            stops: [0, .55, 1],
-          ),
-        ),
-        child: SafeArea(
-          child: LayoutBuilder(
-            builder: (context, constraints) {
-              final compact =
-                  constraints.maxHeight < 690 || constraints.maxWidth < 360;
-              return Padding(
-                padding: EdgeInsets.fromLTRB(compact ? 10 : 16,
-                    compact ? 8 : 12, compact ? 10 : 16, compact ? 8 : 12),
-                child: Column(
-                  children: [
-                    _buildMarsHeader(compact, primary, secondary),
-                    SizedBox(height: compact ? 8 : 12),
-                    _buildMarsLevelProgress(compact),
-                    SizedBox(height: compact ? 9 : 13),
-                    Expanded(
-                      child: Stack(
-                        children: [
-                          Positioned.fill(
-                            child: IgnorePointer(
-                              ignoring: _hintRequestInFlight,
-                              child: ShapeMatchWidget(
-                                key: ValueKey(
-                                  'mars_${widget.stage}_$_resetSeed',
-                                ),
-                                stage: widget.stage,
-                                hintTrigger: _hintTrigger,
-                                onMistake: _recordMistake,
-                                onSolved: _handleSolved,
-                                initialState: _puzzleState,
-                                onStateChanged: _handlePuzzleStateChanged,
-                              ),
-                            ),
-                          ),
-                          if (_showCompletionOverlay)
-                            _buildCompletionOverlay(compact),
-                        ],
-                      ),
-                    ),
-                    SizedBox(height: compact ? 8 : 12),
-                    if (!_solved) _buildMarsControls(compact),
-                  ],
-                ),
-              );
-            },
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildMarsHeader(bool compact, Color primary, Color secondary) {
-    return Row(
-      children: [
-        ArcadeButton(
-          padding: EdgeInsets.all(compact ? 8 : 10),
-          borderRadius: 15,
-          onTap: () => Navigator.of(context).pop(),
-          child: const Icon(Icons.arrow_back_rounded, size: 20),
-        ),
-        SizedBox(width: compact ? 8 : 11),
-        Container(
-          width: compact ? 38 : 46,
-          height: compact ? 38 : 46,
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            gradient: LinearGradient(colors: [primary, secondary]),
-            border: Border.all(color: const Color(0xFFFFD18A), width: 1.5),
-            boxShadow: [
-              BoxShadow(color: primary.withValues(alpha: .35), blurRadius: 12)
-            ],
-          ),
-          child:
-              const Icon(Icons.public_rounded, color: Colors.white, size: 24),
-        ),
-        SizedBox(width: compact ? 8 : 10),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text('MARS PLANET',
-                  style: TextStyle(
-                      fontSize: compact ? 14 : 17,
-                      fontWeight: FontWeight.w900,
-                      letterSpacing: 1.1,
-                      color: Colors.white)),
-              Text('Level ${widget.stage}  •  ${_marsDifficulty(widget.stage)}',
-                  style: TextStyle(
-                      fontSize: compact ? 10 : 11,
-                      fontWeight: FontWeight.w700,
-                      color: const Color(0xFFFFD29A))),
-            ],
-          ),
-        ),
-        AnimatedBuilder(
-          animation: GameState.instance,
-          builder: (_, __) => Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              _marsWalletPill(
-                Icons.monetization_on_rounded,
-                GameState.instance.coins,
-                compact,
-                const Color(0xFFFFC857),
-              ),
-              const SizedBox(width: 5),
-              _marsWalletPill(
-                Icons.diamond_rounded,
-                GameState.instance.gems,
-                compact,
-                const Color(0xFF91D8FF),
-              ),
-            ],
-          ),
-        ),
-      ],
-    );
-  }
-
   Widget _marsWalletPill(
     IconData icon,
     int value,
@@ -816,51 +656,6 @@ class _GameplayScreenState extends State<GameplayScreen>
               color: Colors.white,
             ),
           ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildMarsLevelProgress(bool compact) {
-    final completedStages =
-        GameState.instance.getPlanetCompletedStages(kMarsPlanetId);
-    return Container(
-      padding: EdgeInsets.symmetric(horizontal: 12, vertical: compact ? 7 : 9),
-      decoration: BoxDecoration(
-        color: const Color(0xFF171B33).withValues(alpha: .9),
-        borderRadius: BorderRadius.circular(15),
-        border: Border.all(color: Colors.white.withValues(alpha: .12)),
-      ),
-      child: Row(
-        children: [
-          const Icon(Icons.flag_rounded, color: Color(0xFFFFC66D), size: 17),
-          const SizedBox(width: 7),
-          Text('MISSION',
-              style: TextStyle(
-                  color: Colors.white.withValues(alpha: .75),
-                  fontSize: compact ? 9 : 10,
-                  fontWeight: FontWeight.w900,
-                  letterSpacing: .8)),
-          const SizedBox(width: 9),
-          Expanded(
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(10),
-              child: LinearProgressIndicator(
-                value:
-                    (completedStages / planetUnlockRequirement(kMarsPlanetId))
-                        .clamp(0.0, 1.0),
-                minHeight: compact ? 6 : 8,
-                backgroundColor: Colors.white.withValues(alpha: .12),
-                valueColor: const AlwaysStoppedAnimation(Color(0xFFFFA45B)),
-              ),
-            ),
-          ),
-          const SizedBox(width: 9),
-          Text('$completedStages/${planetUnlockRequirement(kMarsPlanetId)}',
-              style: const TextStyle(
-                  color: Color(0xFFFFD27A),
-                  fontWeight: FontWeight.w900,
-                  fontSize: 11)),
         ],
       ),
     );
@@ -1354,120 +1149,6 @@ class _GameplayScreenState extends State<GameplayScreen>
     );
   }
 
-  Widget _buildMarsControls(bool compact) {
-    return AnimatedBuilder(
-      animation: GameState.instance,
-      builder: (context, _) {
-        final coins = GameState.instance.coins;
-        return Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Expanded(
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      _marsActionButton(
-                        'HINT ($_freeHintsLeft)',
-                        Icons.lightbulb_rounded,
-                        const Color(0xFFFFC857),
-                        _triggerHint,
-                        compact,
-                      ),
-                      if (_freeHintsLeft == 0) ...[
-                        const SizedBox(height: 4),
-                        _buildBuyHintButton(coins),
-                      ],
-                    ],
-                  ),
-                ),
-                SizedBox(width: compact ? 7 : 10),
-                Expanded(
-                  child: _marsActionButton(
-                    'RESET',
-                    Icons.refresh_rounded,
-                    const Color(0xFF68D9FF),
-                    _triggerReset,
-                    compact,
-                  ),
-                ),
-                SizedBox(width: compact ? 7 : 10),
-                Expanded(
-                  child: _marsActionButton(
-                    'NEXT',
-                    Icons.arrow_forward_rounded,
-                    _solved ? const Color(0xFF79E5A8) : const Color(0xFF77819E),
-                    _goNext,
-                    compact,
-                    enabled: _solved,
-                  ),
-                ),
-              ],
-            ),
-          ],
-        );
-      },
-    );
-  }
-
-  Widget _marsActionButton(String label, IconData icon, Color color,
-      VoidCallback action, bool compact,
-      {bool enabled = true}) {
-    return IgnorePointer(
-      ignoring: !enabled,
-      child: Opacity(
-        opacity: enabled || label != 'NEXT' ? 1 : .55,
-        child: ArcadeButton(
-          padding:
-              EdgeInsets.symmetric(vertical: compact ? 9 : 12, horizontal: 4),
-          borderRadius: 15,
-          gradient: [
-            color.withValues(alpha: .28),
-            color.withValues(alpha: .12)
-          ],
-          borderColor: color.withValues(alpha: .85),
-          onTap: action,
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Icon(icon, color: color, size: compact ? 17 : 19),
-              const SizedBox(width: 5),
-              Text(label,
-                  style: TextStyle(
-                      fontSize: compact ? 10 : 11,
-                      fontWeight: FontWeight.w900,
-                      color: Colors.white)),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  String _marsDifficulty(int stage) {
-    return marsDifficultyForStage(stage);
-  }
-
-  Widget _walletValue(IconData icon, int value, Color color) {
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Icon(icon, color: color, size: 13),
-        const SizedBox(width: 3),
-        Text(
-          '$value',
-          style: const TextStyle(
-            fontSize: 10,
-            fontWeight: FontWeight.w800,
-            color: Colors.white,
-          ),
-        ),
-      ],
-    );
-  }
-
   @override
   void dispose() {
     _saveProgress();
@@ -1478,6 +1159,13 @@ class _GameplayScreenState extends State<GameplayScreen>
 
   @override
   Widget build(BuildContext context) {
+    if (widget.planet.mechanic == PuzzleMechanic.blockBlast) {
+      return const BlockBlastEntryScreen();
+    }
+    if (widget.planet.mechanic == PuzzleMechanic.teaTilt) {
+      return const TeaTiltEntryScreen();
+    }
+
     final state = GameState.instance;
     if (!state.isStageUnlocked(widget.planet.id, widget.stage)) {
       return _buildLockedAccessScreen(
@@ -1485,271 +1173,296 @@ class _GameplayScreenState extends State<GameplayScreen>
       );
     }
 
-    if (widget.planet.mechanic == PuzzleMechanic.shapeMatch) {
-      return _buildMarsScreen();
-    }
     final primaryColor = widget.planet.gradientColors.first;
     final secondaryColor = widget.planet.gradientColors.length > 1
         ? widget.planet.gradientColors[1]
         : primaryColor;
 
     return Scaffold(
-      body: Container(
-        decoration: BoxDecoration(
-          gradient: RadialGradient(
-            center: Alignment.center,
-            radius: 1.2,
-            colors: [
-              secondaryColor.withValues(alpha: 0.55),
-              AppColors.midnightNavy,
-            ],
-          ),
-        ),
+      backgroundColor: AppColors.spaceAbyss,
+      body: CosmicBackground(
+        accentColor: secondaryColor,
+        secondaryAccent: primaryColor,
+        starSeed: widget.planet.id * 41 + widget.stage,
+        starCount: 75,
         child: SafeArea(
           child: LayoutBuilder(
             builder: (context, constraints) {
+              final isShort = constraints.maxHeight < 480;
               final isCompact =
-                  constraints.maxWidth < 520 || constraints.maxHeight < 500;
+                  constraints.maxWidth < 400 || constraints.maxHeight < 620;
               final narrowHeader = constraints.maxWidth < 360;
 
-              return Container(
-                margin: EdgeInsets.symmetric(
-                  horizontal: isCompact ? 8 : 16,
-                  vertical: isCompact ? 6 : 8,
-                ),
-                padding: EdgeInsets.all(isCompact ? 9 : 12),
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                    colors: [
-                      primaryColor.withValues(alpha: 0.25),
-                      AppColors.secondaryNavy.withValues(alpha: 0.95),
-                    ],
-                  ),
-                  borderRadius: BorderRadius.circular(24),
-                  border: Border.all(color: primaryColor, width: 3),
-                  boxShadow: [
-                    BoxShadow(
-                      color: widget.planet.glowColor.withValues(alpha: 0.35),
-                      blurRadius: 20,
-                    ),
-                  ],
+              return Padding(
+                padding: EdgeInsets.fromLTRB(
+                  isCompact ? 10 : 16,
+                  isShort ? 4 : (isCompact ? 8 : 12),
+                  isCompact ? 10 : 16,
+                  isShort ? 4 : (isCompact ? 8 : 12),
                 ),
                 child: Column(
                   children: [
-                    // TOP CARD HEADER
-                    Row(
-                      children: [
-                        ArcadeButton(
-                          padding: const EdgeInsets.all(7),
-                          borderRadius: 14,
-                          onTap: () => Navigator.of(context).pop(),
-                          child: const Icon(Icons.arrow_back_rounded, size: 18),
-                        ),
-                        const SizedBox(width: 8),
-                        CircleAvatar(
-                          radius: isCompact ? 15 : 18,
-                          backgroundColor: secondaryColor,
-                          child: Icon(
-                            widget.planet.emblem,
-                            color: Colors.white,
-                            size: isCompact ? 17 : 20,
+                    // TOP COSMIC HEADER
+                    CosmicGlassCard(
+                      padding: EdgeInsets.symmetric(
+                        horizontal: isCompact ? 9 : 12,
+                        vertical: isShort ? 5 : (isCompact ? 7 : 9),
+                      ),
+                      borderRadius: 18,
+                      borderColor: widget.planet.glowColor,
+                      glowColor: widget.planet.glowColor,
+                      child: Row(
+                        children: [
+                          ArcadeButton(
+                            padding: EdgeInsets.all(
+                              isShort ? 6 : (isCompact ? 7 : 9),
+                            ),
+                            borderRadius: 13,
+                            onTap: () => Navigator.of(context).pop(),
+                            child:
+                                const Icon(Icons.arrow_back_rounded, size: 18),
                           ),
-                        ),
-                        const SizedBox(width: 8),
-                        Flexible(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Text(
-                                '${widget.planet.name} Planet',
-                                overflow: TextOverflow.ellipsis,
-                                style: TextStyle(
-                                  fontSize: isCompact ? 13 : 16,
-                                  fontWeight: FontWeight.w900,
-                                ),
+                          const SizedBox(width: 8),
+                          Container(
+                            width: isShort ? 30 : (isCompact ? 34 : 40),
+                            height: isShort ? 30 : (isCompact ? 34 : 40),
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              gradient: RadialGradient(
+                                center: const Alignment(-0.3, -0.3),
+                                colors: widget.planet.gradientColors,
                               ),
-                              Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Text(
-                                    'Level ${widget.stage} ',
-                                    style: const TextStyle(
-                                      fontSize: 11,
-                                      fontWeight: FontWeight.w700,
-                                      color: AppColors.cloudWhite,
-                                    ),
-                                  ),
-                                  if (!narrowHeader)
-                                    ...List.generate(
-                                      3,
-                                      (i) => Icon(
-                                        Icons.star_rounded,
-                                        size: 15,
-                                        color: _solved
-                                            ? AppColors.royalGold
-                                            : AppColors.royalGold
-                                                .withValues(alpha: 0.38),
-                                      ),
-                                    ),
-                                ],
+                              border: Border.all(
+                                color: Colors.white.withValues(alpha: 0.75),
+                                width: 1.5,
                               ),
-                            ],
-                          ),
-                        ),
-                        const SizedBox(width: 6),
-                        SizedBox(
-                          width: narrowHeader ? 90 : (isCompact ? 128 : 150),
-                          child: FittedBox(
-                            fit: BoxFit.scaleDown,
-                            child: AnimatedBuilder(
-                              animation: GameState.instance,
-                              builder: (_, __) => Container(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 9,
-                                  vertical: 5,
+                              boxShadow: [
+                                BoxShadow(
+                                  color: widget.planet.glowColor
+                                      .withValues(alpha: 0.4),
+                                  blurRadius: 10,
                                 ),
-                                decoration: BoxDecoration(
-                                  color: Colors.black45,
-                                  borderRadius: BorderRadius.circular(14),
-                                  border:
-                                      Border.all(color: AppColors.royalGold),
-                                ),
-                                child: Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    _walletValue(
-                                      Icons.lightbulb_rounded,
-                                      _freeHintsLeft,
-                                      AppColors.royalGold,
-                                    ),
-                                    const SizedBox(width: 8),
-                                    _walletValue(
-                                      Icons.monetization_on_rounded,
-                                      GameState.instance.coins,
-                                      const Color(0xFFFFC857),
-                                    ),
-                                    if (widget.planet.mechanic ==
-                                            PuzzleMechanic.jigsaw ||
-                                        widget.planet.mechanic ==
-                                            PuzzleMechanic.maze ||
-                                        widget.planet.mechanic ==
-                                            PuzzleMechanic.math ||
-                                        widget.planet.mechanic ==
-                                            PuzzleMechanic.symbols ||
-                                        widget.planet.mechanic ==
-                                            PuzzleMechanic.crystalSlide ||
-                                        widget.planet.mechanic ==
-                                            PuzzleMechanic.junglePath ||
-                                        widget.planet.mechanic ==
-                                            PuzzleMechanic.galaxyNumber) ...[
-                                      const SizedBox(width: 8),
-                                      _walletValue(
-                                        Icons.diamond_rounded,
-                                        GameState.instance.gems,
-                                        const Color(0xFFD8A7FF),
-                                      ),
-                                    ],
-                                  ],
-                                ),
-                              ),
+                              ],
+                            ),
+                            child: Icon(
+                              widget.planet.emblem,
+                              color: Colors.white,
+                              size: isShort ? 16 : (isCompact ? 18 : 21),
                             ),
                           ),
-                        ),
-                      ],
+                          const SizedBox(width: 9),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Text(
+                                  '${widget.planet.name} Planet',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    fontSize: isCompact ? 13.5 : 16,
+                                    fontWeight: FontWeight.w900,
+                                    color: Colors.white,
+                                  ),
+                                ),
+                                FittedBox(
+                                  fit: BoxFit.scaleDown,
+                                  alignment: Alignment.centerLeft,
+                                  child: Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Text(
+                                        'Level ${widget.stage} ',
+                                        style: const TextStyle(
+                                          fontSize: 11,
+                                          fontWeight: FontWeight.w800,
+                                          color: AppColors.royalGold,
+                                        ),
+                                      ),
+                                      if (!narrowHeader)
+                                        ...List.generate(
+                                          3,
+                                          (i) => Icon(
+                                            Icons.star_rounded,
+                                            size: 14,
+                                            color: _solved
+                                                ? AppColors.royalGold
+                                                : AppColors.royalGold
+                                                    .withValues(alpha: 0.32),
+                                          ),
+                                        ),
+                                    ],
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(width: 6),
+                          AnimatedBuilder(
+                            animation: GameState.instance,
+                            builder: (_, __) => Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                _marsWalletPill(
+                                  Icons.monetization_on_rounded,
+                                  GameState.instance.coins,
+                                  isCompact || narrowHeader,
+                                  AppColors.royalGold,
+                                ),
+                                const SizedBox(width: 5),
+                                _marsWalletPill(
+                                  Icons.diamond_rounded,
+                                  GameState.instance.gems,
+                                  isCompact || narrowHeader,
+                                  const Color(0xFF91D8FF),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
 
-                    const SizedBox(height: 8),
+                    if (!isShort) ...[
+                      SizedBox(height: isCompact ? 7 : 10),
 
-                    // PUZZLE STAGE AREA
-                    Expanded(
-                      child: ClipRRect(
-                        borderRadius: BorderRadius.circular(18),
-                        child: Stack(
-                          alignment: Alignment.center,
+                      // OBJECTIVE STRIP
+                      Container(
+                        width: double.infinity,
+                        padding: EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: isCompact ? 6 : 8,
+                        ),
+                        decoration: BoxDecoration(
+                          color: const Color(0xCC0D1838),
+                          borderRadius: BorderRadius.circular(14),
+                          border: Border.all(
+                            color: primaryColor.withValues(alpha: 0.38),
+                          ),
+                        ),
+                        child: Row(
                           children: [
-                            Positioned.fill(
-                              child: IgnorePointer(
-                                ignoring: _hintRequestInFlight,
-                                child: widget.planet.mechanic ==
-                                        PuzzleMechanic.jigsaw
-                                    ? _buildPuzzleBody()
-                                    : LayoutBuilder(
-                                        builder: (context, puzzleConstraints) {
-                                          final puzzleWidth =
-                                              puzzleConstraints.maxWidth < 480
-                                                  ? puzzleConstraints.maxWidth
-                                                  : 480.0;
-                                          return SingleChildScrollView(
-                                            physics: widget.planet.mechanic ==
-                                                        PuzzleMechanic
-                                                            .junglePath ||
-                                                    (widget.planet.mechanic ==
-                                                            PuzzleMechanic
-                                                                .crystalSlide &&
-                                                        widget.stage == 6)
-                                                ? const NeverScrollableScrollPhysics()
-                                                : null,
-                                            padding: const EdgeInsets.symmetric(
-                                              vertical: 8,
-                                            ),
-                                            child: ConstrainedBox(
-                                              constraints: BoxConstraints(
-                                                minHeight:
-                                                    puzzleConstraints.maxHeight,
-                                              ),
-                                              child: Center(
-                                                child: SizedBox(
-                                                  width: puzzleWidth,
-                                                  child: _buildPuzzleBody(),
-                                                ),
-                                              ),
-                                            ),
-                                          );
-                                        },
-                                      ),
+                            Icon(
+                              Icons.auto_awesome_rounded,
+                              color: AppColors.royalGold,
+                              size: isCompact ? 14 : 16,
+                            ),
+                            const SizedBox(width: 7),
+                            Expanded(
+                              child: Text(
+                                widget.planet.subtitle,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontSize: isCompact ? 11 : 12,
+                                  fontWeight: FontWeight.w800,
+                                  color: AppColors.cloudWhite,
+                                ),
                               ),
                             ),
-                            if (_showCompletionOverlay)
-                              _buildCompletionOverlay(isCompact),
+                            const SizedBox(width: 8),
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 7,
+                                vertical: 2,
+                              ),
+                              decoration: BoxDecoration(
+                                color: Colors.black38,
+                                borderRadius: BorderRadius.circular(10),
+                                border: Border.all(
+                                  color: AppColors.royalGold
+                                      .withValues(alpha: 0.5),
+                                ),
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  const Icon(
+                                    Icons.lightbulb_rounded,
+                                    color: AppColors.royalGold,
+                                    size: 12,
+                                  ),
+                                  const SizedBox(width: 3),
+                                  Text(
+                                    '$_freeHintsLeft',
+                                    style: const TextStyle(
+                                      fontSize: 10.5,
+                                      fontWeight: FontWeight.w900,
+                                      color: AppColors.royalGold,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
                           ],
                         ),
                       ),
+                    ],
+
+                    SizedBox(height: isShort ? 5 : (isCompact ? 7 : 10)),
+
+                    // PUZZLE STAGE AREA
+                    Expanded(
+                      child: CosmicGlassCard(
+                        padding: EdgeInsets.all(
+                          isShort ? 4 : (isCompact ? 6 : 10),
+                        ),
+                        borderRadius: 22,
+                        borderColor: primaryColor.withValues(alpha: 0.55),
+                        glowColor: widget.planet.glowColor,
+                        child: ClipRRect(
+                          borderRadius: BorderRadius.circular(16),
+                          child: Stack(
+                            alignment: Alignment.center,
+                            children: [
+                              Positioned.fill(
+                                child: IgnorePointer(
+                                  ignoring: _hintRequestInFlight,
+                                  child: LayoutBuilder(
+                                    builder: (context, puzzleConstraints) {
+                                      final puzzleWidth =
+                                          puzzleConstraints.maxWidth < 480
+                                              ? puzzleConstraints.maxWidth
+                                              : 480.0;
+                                      return SingleChildScrollView(
+                                        physics: widget.planet.mechanic ==
+                                                    PuzzleMechanic.junglePath ||
+                                                (widget.planet.mechanic ==
+                                                        PuzzleMechanic
+                                                            .crystalSlide &&
+                                                    widget.stage == 6)
+                                            ? const NeverScrollableScrollPhysics()
+                                            : null,
+                                        padding: const EdgeInsets.symmetric(
+                                          vertical: 6,
+                                        ),
+                                        child: ConstrainedBox(
+                                          constraints: BoxConstraints(
+                                            minHeight:
+                                                puzzleConstraints.maxHeight,
+                                          ),
+                                          child: Center(
+                                            child: SizedBox(
+                                              width: puzzleWidth,
+                                              child: _buildPuzzleBody(),
+                                            ),
+                                          ),
+                                        ),
+                                      );
+                                    },
+                                  ),
+                                ),
+                              ),
+                              if (_showCompletionOverlay)
+                                _buildCompletionOverlay(isCompact),
+                            ],
+                          ),
+                        ),
+                      ),
                     ),
 
-                    const SizedBox(height: 6),
-
-                    // WOODEN OBJECTIVE BANNER
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 14,
-                        vertical: 4,
-                      ),
-                      decoration: BoxDecoration(
-                        gradient: const LinearGradient(
-                          colors: [AppColors.woodLight, AppColors.woodDark],
-                        ),
-                        borderRadius: BorderRadius.circular(12),
-                        border: Border.all(
-                          color: AppColors.royalGold,
-                          width: 1.5,
-                        ),
-                      ),
-                      child: Text(
-                        widget.planet.subtitle,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w900,
-                          color: Color(0xFFFEF08A),
-                        ),
-                      ),
-                    ),
-
-                    const SizedBox(height: 6),
+                    SizedBox(height: isShort ? 5 : (isCompact ? 7 : 10)),
 
                     // HINT / RESET / NEXT CONTROLS
                     if (!_solved)
@@ -1757,38 +1470,49 @@ class _GameplayScreenState extends State<GameplayScreen>
                         animation: GameState.instance,
                         builder: (context, _) {
                           final coins = GameState.instance.coins;
-                          return FittedBox(
-                            fit: BoxFit.scaleDown,
-                            child: Row(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: [
-                                Column(
+                          return Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Expanded(
+                                child: Column(
                                   mainAxisSize: MainAxisSize.min,
                                   children: [
                                     ArcadeButton(
-                                      padding: const EdgeInsets.symmetric(
-                                        horizontal: 14,
-                                        vertical: 6,
+                                      padding: EdgeInsets.symmetric(
+                                        vertical:
+                                            isShort ? 6 : (isCompact ? 8 : 11),
+                                        horizontal: 6,
                                       ),
+                                      borderRadius: 16,
+                                      gradient: const [
+                                        Color(0xFF3B2F13),
+                                        Color(0xFF1F180A),
+                                      ],
+                                      borderColor: AppColors.royalGold,
                                       onTap: _triggerHint,
-                                      child: Row(
-                                        mainAxisSize: MainAxisSize.min,
-                                        children: [
-                                          const Icon(
-                                            Icons.lightbulb_rounded,
-                                            color: AppColors.royalGold,
-                                            size: 18,
-                                          ),
-                                          const SizedBox(width: 4),
-                                          Text(
-                                            'Hint ($_freeHintsLeft)',
-                                            style: const TextStyle(
-                                              fontSize: 12,
-                                              fontWeight: FontWeight.w800,
+                                      child: FittedBox(
+                                        fit: BoxFit.scaleDown,
+                                        child: Row(
+                                          mainAxisAlignment:
+                                              MainAxisAlignment.center,
+                                          mainAxisSize: MainAxisSize.min,
+                                          children: [
+                                            const Icon(
+                                              Icons.lightbulb_rounded,
+                                              color: AppColors.royalGold,
+                                              size: 18,
                                             ),
-                                          ),
-                                        ],
+                                            const SizedBox(width: 5),
+                                            Text(
+                                              'Hint ($_freeHintsLeft)',
+                                              style: const TextStyle(
+                                                fontSize: 12,
+                                                fontWeight: FontWeight.w900,
+                                                color: Colors.white,
+                                              ),
+                                            ),
+                                          ],
+                                        ),
                                       ),
                                     ),
                                     if (_freeHintsLeft == 0) ...[
@@ -1797,69 +1521,99 @@ class _GameplayScreenState extends State<GameplayScreen>
                                     ],
                                   ],
                                 ),
-                                const SizedBox(width: 12),
-                                ArcadeButton(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 14,
-                                    vertical: 6,
+                              ),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: ArcadeButton(
+                                  padding: EdgeInsets.symmetric(
+                                    vertical:
+                                        isShort ? 6 : (isCompact ? 8 : 11),
+                                    horizontal: 6,
                                   ),
+                                  borderRadius: 16,
+                                  gradient: const [
+                                    Color(0xFF163C66),
+                                    Color(0xFF0C2142),
+                                  ],
+                                  borderColor: const Color(0xFF38BDF8),
                                   onTap: _triggerReset,
-                                  child: const Row(
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: [
-                                      Icon(
-                                        Icons.refresh_rounded,
-                                        color: Color(0xFF38BDF8),
-                                        size: 18,
-                                      ),
-                                      SizedBox(width: 4),
-                                      Text(
-                                        'Reset',
-                                        style: TextStyle(
-                                          fontSize: 12,
-                                          fontWeight: FontWeight.w800,
+                                  child: const FittedBox(
+                                    fit: BoxFit.scaleDown,
+                                    child: Row(
+                                      mainAxisAlignment:
+                                          MainAxisAlignment.center,
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        Icon(
+                                          Icons.refresh_rounded,
+                                          color: Color(0xFF38BDF8),
+                                          size: 18,
                                         ),
-                                      ),
-                                    ],
+                                        SizedBox(width: 5),
+                                        Text(
+                                          'Reset',
+                                          style: TextStyle(
+                                            fontSize: 12,
+                                            fontWeight: FontWeight.w900,
+                                            color: Colors.white,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
                                   ),
                                 ),
-                                const SizedBox(width: 12),
-                                ArcadeButton(
+                              ),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: ArcadeButton(
                                   gradient: _solved
                                       ? const [
                                           AppColors.playGreenTop,
                                           AppColors.playGreenBot,
                                         ]
                                       : const [
-                                          Color(0xFF2B6CB0),
-                                          Color(0xFF132D63)
+                                          Color(0xFF1E293B),
+                                          Color(0xFF0F172A),
                                         ],
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 14,
-                                    vertical: 6,
+                                  borderColor: _solved
+                                      ? const Color(0xFF86EFAC)
+                                      : Colors.white30,
+                                  padding: EdgeInsets.symmetric(
+                                    vertical:
+                                        isShort ? 6 : (isCompact ? 8 : 11),
+                                    horizontal: 6,
                                   ),
+                                  borderRadius: 16,
                                   onTap: _goNext,
-                                  child: const Row(
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: [
-                                      Icon(
-                                        Icons.arrow_forward_rounded,
-                                        color: AppColors.royalGold,
-                                        size: 18,
-                                      ),
-                                      SizedBox(width: 4),
-                                      Text(
-                                        'Next',
-                                        style: TextStyle(
-                                          fontSize: 12,
-                                          fontWeight: FontWeight.w800,
+                                  child: FittedBox(
+                                    fit: BoxFit.scaleDown,
+                                    child: Row(
+                                      mainAxisAlignment:
+                                          MainAxisAlignment.center,
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        Icon(
+                                          Icons.arrow_forward_rounded,
+                                          color: _solved
+                                              ? Colors.white
+                                              : AppColors.royalGold,
+                                          size: 18,
                                         ),
-                                      ),
-                                    ],
+                                        const SizedBox(width: 5),
+                                        const Text(
+                                          'Next',
+                                          style: TextStyle(
+                                            fontSize: 12,
+                                            fontWeight: FontWeight.w900,
+                                            color: Colors.white,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
                                   ),
                                 ),
-                              ],
-                            ),
+                              ),
+                            ],
                           );
                         },
                       ),
@@ -1885,8 +1639,7 @@ class _GameplayScreenState extends State<GameplayScreen>
     final message = !planetUnlocked
         ? 'Complete all ${planetUnlockRequirement(planetIndex > 0 ? kPlanets[planetIndex - 1].id : widget.planet.id)} levels on $requiredPlanet to unlock this planet.'
         : widget.stage > 1 &&
-                (widget.planet.id == kEarthPlanetId ||
-                    widget.planet.id == kMarsPlanetId ||
+                (planetSupportsUnlimitedLevels(widget.planet.id) ||
                     widget.stage <= kDefaultPlanetLevelCount)
             ? 'Complete Level ${widget.stage - 1} first to unlock Level ${widget.stage}.'
             : 'This level is not available.';

@@ -1,3 +1,4 @@
 {
-    "cmake.sourceDirectory": "C:/Users/amc/Desktop/world_puzzle_game/windows"
+    "cmake.sourceDirectory": "C:/Users/amc/Desktop/world_puzzle_game/windows",
+    "java.configuration.updateBuildConfiguration": "interactive"
 }

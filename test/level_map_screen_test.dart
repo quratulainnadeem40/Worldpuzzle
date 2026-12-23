@@ -25,7 +25,7 @@ void main() {
       tester.view.physicalSize = size;
       tester.view.devicePixelRatio = 1;
 
-      for (final planet in kPlanets) {
+      for (final planet in kPlanets.where((p) => !p.isStandaloneGame)) {
         await tester.pumpWidget(
           MaterialApp(
             key: ValueKey('${planet.id}-${size.width}-${size.height}'),
@@ -67,6 +67,7 @@ void main() {
     SharedPreferences.setMockInitialValues({});
     await GameState.instance.init();
 
+    final firstPuzzlePlanet = kPlanets.firstWhere((p) => !p.isStandaloneGame);
     const openLevelsKey = ValueKey('open-levels');
     await tester.pumpWidget(
       MaterialApp(
@@ -78,7 +79,7 @@ void main() {
                 onPressed: () {
                   Navigator.of(context).push(
                     MaterialPageRoute<void>(
-                      builder: (_) => LevelMapScreen(planet: kPlanets.first),
+                      builder: (_) => LevelMapScreen(planet: firstPuzzlePlanet),
                     ),
                   );
                 },
@@ -103,7 +104,7 @@ void main() {
     expect(find.byType(LevelMapScreen), findsOneWidget);
 
     await tester.pumpWidget(
-      MaterialApp(home: LevelMapScreen(planet: kPlanets.first)),
+      MaterialApp(home: LevelMapScreen(planet: firstPuzzlePlanet)),
     );
     await tester.pumpAndSettle();
     await tester.tap(

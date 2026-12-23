@@ -51,8 +51,8 @@ class _ArcadeButtonState extends State<ArcadeButton> {
       onTapCancel: () => setState(() => _pressed = false),
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 90),
+        curve: Curves.easeOut,
         transform: Matrix4.translationValues(0, _pressed ? widget.depth : 0, 0),
-        padding: widget.padding,
         decoration: BoxDecoration(
           gradient: LinearGradient(
             begin: Alignment.topCenter,
@@ -60,9 +60,17 @@ class _ArcadeButtonState extends State<ArcadeButton> {
             colors: widget.gradient,
           ),
           borderRadius: BorderRadius.circular(widget.borderRadius),
-          border: Border.all(color: widget.borderColor, width: 2),
+          border: Border.all(
+            color: widget.borderColor.withValues(alpha: 0.9),
+            width: 1.8,
+          ),
           boxShadow: _pressed
-              ? []
+              ? [
+                  BoxShadow(
+                    color: widget.borderColor.withValues(alpha: 0.25),
+                    blurRadius: 6,
+                  ),
+                ]
               : [
                   BoxShadow(
                     color: widget.shadowColor,
@@ -70,13 +78,49 @@ class _ArcadeButtonState extends State<ArcadeButton> {
                     blurRadius: 0,
                   ),
                   BoxShadow(
-                    color: widget.borderColor.withValues(alpha: 0.35),
-                    blurRadius: 10,
-                    spreadRadius: 1,
+                    color: widget.borderColor.withValues(alpha: 0.30),
+                    blurRadius: 12,
+                    spreadRadius: 0.5,
                   ),
                 ],
         ),
-        child: widget.child,
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(
+            (widget.borderRadius - 1.5).clamp(0.0, 999.0),
+          ),
+          child: Stack(
+            children: [
+              // Top glossy sheen
+              Positioned(
+                top: 0,
+                left: 6,
+                right: 6,
+                height: 10,
+                child: IgnorePointer(
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.vertical(
+                        top: Radius.circular(widget.borderRadius),
+                      ),
+                      gradient: LinearGradient(
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                        colors: [
+                          Colors.white.withValues(alpha: 0.24),
+                          Colors.white.withValues(alpha: 0.0),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+              Padding(
+                padding: widget.padding,
+                child: widget.child,
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }

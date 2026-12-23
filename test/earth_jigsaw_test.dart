@@ -54,7 +54,7 @@ void main() {
       expect(frame.image.width / frame.image.height, closeTo(4 / 3, 0.01),
           reason: assetPath);
     }
-  }, timeout: Timeout(Duration(minutes: 2)));
+  }, timeout: const Timeout(Duration(minutes: 2)));
 
   test('Earth image assignments remain unique and stable beyond Level 25', () {
     final assignments = List.generate(

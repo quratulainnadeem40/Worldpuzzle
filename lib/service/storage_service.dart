@@ -6,7 +6,7 @@ import 'package:world_puzzle/model/game_model.dart'
     show
         kAchievements,
         kDefaultPlanetLevelCount,
-        kMarsPlanetId,
+        kFirstPuzzlePlanetId,
         kLastProgressionPlanetId,
         kPlanetUnlockStageRequirement,
         kPlanets,
@@ -25,9 +25,8 @@ const int kFreeHintsPerGame = 3;
 const int kDefaultHintCoinCost = 50;
 const String _activeGameplayKey = 'activeGameplay';
 
-String planetMilestoneRewardId(int planetId) => planetId == kMarsPlanetId
-    ? kMarsLevel15MilestoneRewardId
-    : 'planet_${planetId}_level_15_milestone';
+String planetMilestoneRewardId(int planetId) =>
+    'planet_${planetId}_level_15_milestone';
 
 class StageReward {
   final int coins;
@@ -351,7 +350,7 @@ class GameState extends ChangeNotifier with WidgetsBindingObserver {
 
   Future<void> saveMarsLevelConfiguration(
       int stage, String configuration) async {
-    await saveLevelConfiguration(kMarsPlanetId, stage, configuration);
+    await saveLevelConfiguration(kFirstPuzzlePlanetId, stage, configuration);
   }
 
   Future<void> saveLevelConfiguration(
@@ -372,16 +371,6 @@ class GameState extends ChangeNotifier with WidgetsBindingObserver {
     if (levelConfigurations.containsKey(key)) return;
 
     levelConfigurations[key] = configuration;
-    if (planetId == kMarsPlanetId) {
-      marsLevelConfigurations[stage] = configuration;
-      await _prefs.setString(
-        'marsLevelConfigurations',
-        jsonEncode({
-          for (final entry in marsLevelConfigurations.entries)
-            entry.key.toString(): entry.value,
-        }),
-      );
-    }
     await _prefs.setString(
         'levelConfigurations', jsonEncode(levelConfigurations));
   }
@@ -510,9 +499,15 @@ class GameState extends ChangeNotifier with WidgetsBindingObserver {
   bool isPlanetUnlocked(int planetId) {
     final planetIndex = kPlanets.indexWhere((planet) => planet.id == planetId);
     if (planetIndex < 0) return false;
-    if (planetIndex == 0) return true;
+    final planet = kPlanets[planetIndex];
+    if (planet.isStandaloneGame) return true;
 
-    final previousPlanetId = kPlanets[planetIndex - 1].id;
+    final puzzlePlanets =
+        kPlanets.where((item) => !item.isStandaloneGame).toList();
+    final puzzleIndex = puzzlePlanets.indexWhere((item) => item.id == planetId);
+    if (puzzleIndex <= 0) return true;
+
+    final previousPlanetId = puzzlePlanets[puzzleIndex - 1].id;
     return _hasCompletedPlanetUnlockStages(previousPlanetId);
   }
 
@@ -527,6 +522,10 @@ class GameState extends ChangeNotifier with WidgetsBindingObserver {
   }
 
   bool isStageUnlocked(int planetId, int stage) {
+    final planetIndex = kPlanets.indexWhere((planet) => planet.id == planetId);
+    if (planetIndex < 0 || kPlanets[planetIndex].isStandaloneGame) {
+      return false;
+    }
     if (stage < 1 ||
         (!planetSupportsUnlimitedLevels(planetId) &&
             stage > kDefaultPlanetLevelCount) ||
@@ -541,6 +540,7 @@ class GameState extends ChangeNotifier with WidgetsBindingObserver {
   PlanetConfig? nextPlanetAfter(int planetId) {
     final planetIndex = kPlanets.indexWhere((planet) => planet.id == planetId);
     if (planetIndex < 0 ||
+        kPlanets[planetIndex].isStandaloneGame ||
         planetIndex == kPlanets.length - 1 ||
         !isPlanetUnlocked(planetId) ||
         !_hasCompletedPlanetUnlockStages(planetId)) {
@@ -551,7 +551,7 @@ class GameState extends ChangeNotifier with WidgetsBindingObserver {
   }
 
   Future<bool> claimMarsLevel15MilestoneReward() async {
-    return claimPlanetMilestoneReward(kMarsPlanetId);
+    return claimPlanetMilestoneReward(kFirstPuzzlePlanetId);
   }
 
   Future<bool> claimPlanetMilestoneReward(int planetId) async {
@@ -611,7 +611,7 @@ class GameState extends ChangeNotifier with WidgetsBindingObserver {
       case 'five_stars':
         return totalStars;
       case 'earth_master':
-        return getPlanetCompletedStages(1);
+        return getPlanetCompletedStages(kFirstPuzzlePlanetId);
       case 'rich_astronaut':
         return coins;
       default:

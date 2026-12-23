@@ -49,7 +49,7 @@ class _PlanetOrb3DState extends State<PlanetOrb3D>
     return AnimatedBuilder(
       animation: _floatCtrl,
       builder: (context, child) {
-        final dy = (_floatCtrl.value - 0.5) * 6.0;
+        final dy = (_floatCtrl.value - 0.5) * 5.0;
         return Transform.translate(offset: Offset(0, dy), child: child);
       },
       child: Semantics(
@@ -62,93 +62,147 @@ class _PlanetOrb3DState extends State<PlanetOrb3D>
               FeedbackService.tap();
             } else {
               FeedbackService.planetSelect();
-              unawaited(
-                AudioManager.instance.playPlanetVoice(widget.planet.id),
-              );
+              if (!widget.planet.isStandaloneGame) {
+                unawaited(
+                  AudioManager.instance.playPlanetVoice(widget.planet.id),
+                );
+              }
             }
             widget.onTap();
           },
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              // Green downward chevron indicator above active planet
               SizedBox(
-                height: 18,
+                height: 16,
                 child: widget.isSelected
                     ? const Icon(
                         Icons.keyboard_arrow_down_rounded,
                         color: Color(0xFF4ADE80),
-                        size: 26,
+                        size: 24,
                         shadows: [Shadow(color: Colors.black, blurRadius: 6)],
                       )
                     : null,
               ),
-              // 3D Floating Island Sphere
-              Container(
-                width: 66,
-                height: 66,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  gradient: RadialGradient(
-                    center: const Alignment(-0.35, -0.35),
-                    radius: 0.85,
-                    colors: widget.planet.gradientColors,
-                  ),
-                  border: Border.all(
-                    color: widget.isSelected
-                        ? const Color(0xFF4ADE80)
-                        : Colors.white.withValues(alpha: 0.55),
-                    width: widget.isSelected ? 3 : 1.8,
-                  ),
-                  boxShadow: [
-                    BoxShadow(
-                      color: widget.planet.glowColor.withValues(
-                        alpha: widget.isSelected ? 0.75 : 0.4,
-                      ),
-                      blurRadius: widget.isSelected ? 18 : 10,
-                      spreadRadius: widget.isSelected ? 3 : 1,
-                    ),
-                  ],
-                ),
+              // 3D Sphere with atmospheric rim & planetary ring accent
+              SizedBox(
+                width: 82,
+                height: 68,
                 child: Stack(
                   alignment: Alignment.center,
                   children: [
-                    // Specular 3D gloss arc
-                    Positioned(
-                      top: 6,
-                      left: 12,
-                      child: Container(
-                        width: 24,
-                        height: 10,
-                        decoration: BoxDecoration(
-                          color: Colors.white.withValues(alpha: 0.35),
-                          borderRadius: BorderRadius.circular(10),
-                        ),
-                      ),
-                    ),
-                    if (widget.isLocked)
-                      Positioned.fill(
-                        child: DecoratedBox(
+                    // Subtle tilted orbital ring for select planets
+                    if (widget.planet.id == 7 ||
+                        widget.planet.id == 8 ||
+                        widget.isSelected)
+                      Transform.rotate(
+                        angle: -0.28,
+                        child: Container(
+                          width: 80,
+                          height: 24,
                           decoration: BoxDecoration(
-                            shape: BoxShape.circle,
-                            color: Colors.black.withValues(alpha: 0.38),
+                            borderRadius: BorderRadius.circular(40),
+                            border: Border.all(
+                              color: widget.isSelected
+                                  ? const Color(0xFF4ADE80)
+                                      .withValues(alpha: 0.7)
+                                  : widget.planet.glowColor
+                                      .withValues(alpha: 0.45),
+                              width: 2.2,
+                            ),
                           ),
                         ),
                       ),
-                    AnimatedSwitcher(
-                      duration: const Duration(milliseconds: 260),
-                      child: Icon(
-                        widget.isLocked
-                            ? Icons.lock_rounded
-                            : widget.planet.emblem,
-                        key: ValueKey(widget.isLocked),
-                        color: Colors.white,
-                        size: widget.isLocked ? 27 : 30,
-                        shadows: const [
-                          Shadow(
-                            color: Colors.black54,
-                            offset: Offset(0, 2),
-                            blurRadius: 4,
+                    Container(
+                      width: 66,
+                      height: 66,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        gradient: RadialGradient(
+                          center: const Alignment(-0.35, -0.35),
+                          radius: 0.88,
+                          colors: widget.planet.gradientColors,
+                        ),
+                        border: Border.all(
+                          color: widget.isSelected
+                              ? const Color(0xFF4ADE80)
+                              : Colors.white.withValues(alpha: 0.65),
+                          width: widget.isSelected ? 2.8 : 1.6,
+                        ),
+                        boxShadow: [
+                          BoxShadow(
+                            color: widget.planet.glowColor.withValues(
+                              alpha: widget.isLocked
+                                  ? 0.16
+                                  : widget.isSelected
+                                      ? 0.75
+                                      : 0.42,
+                            ),
+                            blurRadius: widget.isSelected ? 20 : 12,
+                            spreadRadius: widget.isSelected ? 3 : 1,
+                          ),
+                        ],
+                      ),
+                      child: Stack(
+                        alignment: Alignment.center,
+                        children: [
+                          // Inner atmospheric shadow crescent
+                          Positioned.fill(
+                            child: DecoratedBox(
+                              decoration: BoxDecoration(
+                                shape: BoxShape.circle,
+                                gradient: RadialGradient(
+                                  center: const Alignment(-0.4, -0.4),
+                                  radius: 0.95,
+                                  colors: [
+                                    Colors.white.withValues(alpha: 0.25),
+                                    Colors.transparent,
+                                    Colors.black.withValues(alpha: 0.32),
+                                  ],
+                                  stops: const [0.0, 0.55, 1.0],
+                                ),
+                              ),
+                            ),
+                          ),
+                          // Specular 3D gloss highlight
+                          Positioned(
+                            top: 7,
+                            left: 13,
+                            child: Container(
+                              width: 22,
+                              height: 9,
+                              decoration: BoxDecoration(
+                                color: Colors.white.withValues(alpha: 0.42),
+                                borderRadius: BorderRadius.circular(10),
+                              ),
+                            ),
+                          ),
+                          if (widget.isLocked)
+                            Positioned.fill(
+                              child: DecoratedBox(
+                                decoration: BoxDecoration(
+                                  shape: BoxShape.circle,
+                                  color: Colors.black.withValues(alpha: 0.46),
+                                ),
+                              ),
+                            ),
+                          AnimatedSwitcher(
+                            duration: const Duration(milliseconds: 260),
+                            child: Icon(
+                              widget.isLocked
+                                  ? Icons.lock_rounded
+                                  : widget.planet.emblem,
+                              key: ValueKey(widget.isLocked),
+                              color: Colors.white,
+                              size: widget.isLocked ? 26 : 30,
+                              shadows: const [
+                                Shadow(
+                                  color: Colors.black54,
+                                  offset: Offset(0, 2),
+                                  blurRadius: 4,
+                                ),
+                              ],
+                            ),
                           ),
                         ],
                       ),
@@ -156,18 +210,21 @@ class _PlanetOrb3DState extends State<PlanetOrb3D>
                   ],
                 ),
               ),
-              const SizedBox(height: 4),
-              // Dark pill label: "1. Earth ★ 0/8"
+              const SizedBox(height: 5),
+              // Dark glass pill label: "1. Earth ★ 0/15"
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                 decoration: BoxDecoration(
-                  color: const Color(0xFF090E24).withValues(alpha: 0.88),
-                  borderRadius: BorderRadius.circular(10),
+                  color: const Color(0xE6070F2B),
+                  borderRadius: BorderRadius.circular(12),
                   border: Border.all(
                     color: widget.isSelected
                         ? const Color(0xFF4ADE80)
-                        : Colors.white24,
-                    width: 1,
+                        : widget.isLocked
+                            ? Colors.white24
+                            : widget.planet.glowColor.withValues(alpha: 0.5),
+                    width: 1.1,
                   ),
                 ),
                 child: Column(
@@ -175,21 +232,40 @@ class _PlanetOrb3DState extends State<PlanetOrb3D>
                     Text(
                       '${widget.planet.id}. ${widget.planet.name}',
                       style: const TextStyle(
-                        fontSize: 11,
-                        fontWeight: FontWeight.w800,
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w900,
                         color: Colors.white,
-                        height: 1.1,
+                        height: 1.15,
                       ),
                     ),
+                    const SizedBox(height: 1),
                     if (widget.isLocked)
                       const Text(
                         'LOCKED',
                         style: TextStyle(
                           fontSize: 9,
                           fontWeight: FontWeight.w900,
-                          letterSpacing: 0.6,
+                          letterSpacing: 0.7,
                           color: Colors.white70,
                         ),
+                      )
+                    else if (widget.planet.isStandaloneGame)
+                      const Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(Icons.local_fire_department_rounded,
+                              color: Color(0xFFFFCA45), size: 12),
+                          SizedBox(width: 2),
+                          Text(
+                            'TRENDING',
+                            style: TextStyle(
+                              fontSize: 9.5,
+                              fontWeight: FontWeight.w900,
+                              letterSpacing: 0.4,
+                              color: Color(0xFFFDE047),
+                            ),
+                          ),
+                        ],
                       )
                     else
                       Row(
@@ -202,7 +278,7 @@ class _PlanetOrb3DState extends State<PlanetOrb3D>
                             '${widget.completedStages}/${planetUnlockRequirement(widget.planet.id)}',
                             style: const TextStyle(
                               fontSize: 10,
-                              fontWeight: FontWeight.w700,
+                              fontWeight: FontWeight.w800,
                               color: Color(0xFFFDE047),
                             ),
                           ),
