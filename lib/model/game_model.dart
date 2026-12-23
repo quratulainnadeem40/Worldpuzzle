@@ -4,30 +4,25 @@ enum PuzzleMechanic {
   blockBlast, // 1. Block Blast (Trending Game)
   teaTilt, // 2. TeaTilt (Trending Game)
   colorBlockJam, // 3. Color Block Jam (Trending Game)
-  math, // 4. Desert Planet
-  symbols, // 5. Magic Planet
-  junglePath, // 6. Jungle Planet
-  galaxyNumber, // 7. Galaxy Planet
-  crystalSlide, // 8. Crystal Planet
+  waterSort, // 4. Water Sort (Trending Game)
+  wordSearch, // 5. Word Search Explorer (Trending Game)
+  game2048, // 6. 2048 Original (Trending Game)
 }
 
 const int kBlockBlastGameId = 1;
 const int kTeaTiltGameId = 2;
 const int kColorBlockJamGameId = 3;
-const int kFirstPuzzlePlanetId = 4;
-const int kLastProgressionPlanetId = 8;
+const int kWaterSortGameId = 4;
+const int kWordSearchGameId = 5;
+const int kGame2048Id = 6;
+const int kFirstPuzzlePlanetId = 1;
+const int kLastProgressionPlanetId = 6;
 const int kPlanetUnlockStageRequirement = 15;
 const int kDefaultPlanetLevelCount = 8;
 
-bool planetSupportsUnlimitedLevels(int planetId) =>
-    planetId >= kFirstPuzzlePlanetId && planetId <= kLastProgressionPlanetId;
+bool planetSupportsUnlimitedLevels(int planetId) => false;
 
-int planetUnlockRequirement(int planetId) {
-  if (planetSupportsUnlimitedLevels(planetId)) {
-    return kPlanetUnlockStageRequirement;
-  }
-  return kDefaultPlanetLevelCount;
-}
+int planetUnlockRequirement(int planetId) => kDefaultPlanetLevelCount;
 
 int starsForMistakes(int mistakes) {
   if (mistakes < 0) {
@@ -106,48 +101,33 @@ const List<PlanetConfig> kPlanets = [
   ),
   PlanetConfig(
     id: 4,
-    name: 'Desert',
-    subtitle: 'Solve the Math Puzzle',
-    mechanic: PuzzleMechanic.math,
-    gradientColors: [Color(0xFFFDE047), Color(0xFFD97706), Color(0xFF78350F)],
-    glowColor: Color(0xFFFACC15),
-    emblem: Icons.wb_sunny,
+    name: 'Water Sort',
+    subtitle: 'Colorful Challenge',
+    mechanic: PuzzleMechanic.waterSort,
+    gradientColors: [Color(0xFF38BDF8), Color(0xFF0284C7), Color(0xFF1E3A8A)],
+    glowColor: Color(0xFF0EA5E9),
+    emblem: Icons.science_rounded,
+    isStandaloneGame: true,
   ),
   PlanetConfig(
     id: 5,
-    name: 'Magic',
-    subtitle: 'Craft Magical Spells',
-    mechanic: PuzzleMechanic.symbols,
-    gradientColors: [Color(0xFFE879F9), Color(0xFF7E22CE), Color(0xFF3B0764)],
-    glowColor: Color(0xFFD946EF),
-    emblem: Icons.auto_awesome,
+    name: 'Word Search',
+    subtitle: 'Find All Words',
+    mechanic: PuzzleMechanic.wordSearch,
+    gradientColors: [Color(0xFF34D399), Color(0xFF059669), Color(0xFF064E3B)],
+    glowColor: Color(0xFF10B981),
+    emblem: Icons.search_rounded,
+    isStandaloneGame: true,
   ),
   PlanetConfig(
     id: 6,
-    name: 'Jungle',
-    subtitle: 'Connect the Path',
-    mechanic: PuzzleMechanic.junglePath,
-    gradientColors: [Color(0xFFA3E635), Color(0xFF15803D), Color(0xFF14532D)],
-    glowColor: Color(0xFF84CC16),
-    emblem: Icons.eco,
-  ),
-  PlanetConfig(
-    id: 7,
-    name: 'Galaxy',
-    subtitle: 'Find the Next Number',
-    mechanic: PuzzleMechanic.galaxyNumber,
-    gradientColors: [Color(0xFF818CF8), Color(0xFF3730A3), Color(0xFF1E1B4B)],
-    glowColor: Color(0xFF6366F1),
-    emblem: Icons.rocket_launch,
-  ),
-  PlanetConfig(
-    id: 8,
-    name: 'Crystal',
-    subtitle: 'Crystal Light Path • Restore the Energy',
-    mechanic: PuzzleMechanic.crystalSlide,
-    gradientColors: [Color(0xFFF472B6), Color(0xFF9333EA), Color(0xFF311042)],
-    glowColor: Color(0xFFEC4899),
-    emblem: Icons.diamond,
+    name: '2048',
+    subtitle: 'Slide & Merge',
+    mechanic: PuzzleMechanic.game2048,
+    gradientColors: [Color(0xFFFBBF24), Color(0xFFEA580C), Color(0xFF7C2D12)],
+    glowColor: Color(0xFFF59E0B),
+    emblem: Icons.filter_2_rounded,
+    isStandaloneGame: true,
   ),
 ];
 
@@ -208,11 +188,11 @@ const List<AchievementItem> kAchievements = [
   ),
   AchievementItem(
     id: 'earth_master',
-    title: 'Desert Guardian',
-    description: 'Complete 8 stages on Desert Planet',
+    title: 'Puzzle Master',
+    description: 'Complete 8 puzzle stages across games',
     target: 8,
     rewardCoins: 500,
-    icon: Icons.wb_sunny,
+    icon: Icons.rocket_launch,
   ),
   AchievementItem(
     id: 'rich_astronaut',

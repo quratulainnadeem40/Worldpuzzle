@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:world_puzzle/service/audio_manager.dart';
 import 'package:world_puzzle/widgets/cosmic_ui.dart';
 
@@ -58,8 +57,11 @@ class _BlockBlastEntryScreenState extends State<BlockBlastEntryScreen>
         seedColor: const Color(0xFF2B3A8C),
         brightness: Brightness.dark,
       ),
-      textTheme: GoogleFonts.getTextTheme('Nunito', base.textTheme)
-          .apply(bodyColor: Colors.white, displayColor: Colors.white),
+      textTheme: base.textTheme.apply(
+        fontFamily: 'NunitoSans',
+        bodyColor: Colors.white,
+        displayColor: Colors.white,
+      ),
       textSelectionTheme: const TextSelectionThemeData(
         cursorColor: P.gold,
         selectionHandleColor: P.gold,

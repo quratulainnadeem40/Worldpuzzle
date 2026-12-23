@@ -227,47 +227,46 @@ class _GalaxyNumberWidgetState extends State<GalaxyNumberWidget> {
               ],
             ),
             SizedBox(height: compact ? 14 : 22),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.center,
+            Wrap(
+              alignment: WrapAlignment.center,
+              spacing: 6,
+              runSpacing: 8,
               children: _options.map((v) {
-                return Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 3),
-                  child: Stack(
-                    clipBehavior: Clip.none,
-                    children: [
-                      ArcadeButton(
-                        gradient: const [Color(0xFF4F46E5), Color(0xFF1E1B4B)],
-                        borderColor: _hintedOption == v
-                            ? AppColors.royalGold
-                            : const Color(0xFF818CF8),
-                        shadowColor: _hintedOption == v
-                            ? AppColors.royalGold
-                            : const Color(0xFF091636),
-                        padding: EdgeInsets.symmetric(
-                          horizontal: answerPadding,
-                          vertical: 12,
-                        ),
-                        onTap: () => _choose(v),
-                        child: Text(
-                          '$v',
-                          style: const TextStyle(
-                            fontSize: 20,
-                            fontWeight: FontWeight.w900,
-                          ),
+                return Stack(
+                  clipBehavior: Clip.none,
+                  children: [
+                    ArcadeButton(
+                      gradient: const [Color(0xFF4F46E5), Color(0xFF1E1B4B)],
+                      borderColor: _hintedOption == v
+                          ? AppColors.royalGold
+                          : const Color(0xFF818CF8),
+                      shadowColor: _hintedOption == v
+                          ? AppColors.royalGold
+                          : const Color(0xFF091636),
+                      padding: EdgeInsets.symmetric(
+                        horizontal: answerPadding,
+                        vertical: 12,
+                      ),
+                      onTap: () => _choose(v),
+                      child: Text(
+                        '$v',
+                        style: const TextStyle(
+                          fontSize: 20,
+                          fontWeight: FontWeight.w900,
                         ),
                       ),
-                      if (_hintedOption == v)
-                        const Positioned(
-                          top: -8,
-                          right: -5,
-                          child: Icon(
-                            Icons.lightbulb_rounded,
-                            color: AppColors.royalGold,
-                            size: 19,
-                          ),
+                    ),
+                    if (_hintedOption == v)
+                      const Positioned(
+                        top: -8,
+                        right: -5,
+                        child: Icon(
+                          Icons.lightbulb_rounded,
+                          color: AppColors.royalGold,
+                          size: 19,
                         ),
-                    ],
-                  ),
+                      ),
+                  ],
                 );
               }).toList(),
             ),

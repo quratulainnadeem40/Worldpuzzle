@@ -611,7 +611,7 @@ class GameState extends ChangeNotifier with WidgetsBindingObserver {
       case 'five_stars':
         return totalStars;
       case 'earth_master':
-        return getPlanetCompletedStages(kFirstPuzzlePlanetId);
+        return stageStars.values.where((stars) => stars > 0).length;
       case 'rich_astronaut':
         return coins;
       default:

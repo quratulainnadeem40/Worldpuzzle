@@ -23,30 +23,30 @@ extension BlockColorStyle on BlockColor {
       };
 
   Color get face => switch (this) {
-        BlockColor.red => const Color(0xFFF43F5E),
-        BlockColor.blue => const Color(0xFF3B82F6),
-        BlockColor.green => const Color(0xFF10B981),
-        BlockColor.yellow => const Color(0xFFF59E0B),
-        BlockColor.purple => const Color(0xFFA855F7),
-        BlockColor.cyan => const Color(0xFF06B6D4),
+        BlockColor.red => const Color(0xFFDF2929),
+        BlockColor.blue => const Color(0xFF1995E8),
+        BlockColor.green => const Color(0xFF146326),
+        BlockColor.yellow => const Color(0xFFF6B91A),
+        BlockColor.purple => const Color(0xFFC23CCB),
+        BlockColor.cyan => const Color(0xFFF07B16),
       };
 
   Color get highlight => switch (this) {
-        BlockColor.red => const Color(0xFFFDA4AF),
-        BlockColor.blue => const Color(0xFF93C5FD),
-        BlockColor.green => const Color(0xFF6EE7B7),
-        BlockColor.yellow => const Color(0xFFFDE68A),
-        BlockColor.purple => const Color(0xFFD8B4FE),
-        BlockColor.cyan => const Color(0xFF67E8F9),
+        BlockColor.red => const Color(0xFFFF7A7A),
+        BlockColor.blue => const Color(0xFF72CAFF),
+        BlockColor.green => const Color(0xFF2D9C46),
+        BlockColor.yellow => const Color(0xFFFFE26A),
+        BlockColor.purple => const Color(0xFFEE87F5),
+        BlockColor.cyan => const Color(0xFFFFB25E),
       };
 
   Color get shadow => switch (this) {
-        BlockColor.red => const Color(0xFF9F1239),
-        BlockColor.blue => const Color(0xFF1D4ED8),
-        BlockColor.green => const Color(0xFF047857),
-        BlockColor.yellow => const Color(0xFFB45309),
-        BlockColor.purple => const Color(0xFF6B21A8),
-        BlockColor.cyan => const Color(0xFF0E7490),
+        BlockColor.red => const Color(0xFF8F1111),
+        BlockColor.blue => const Color(0xFF0B5897),
+        BlockColor.green => const Color(0xFF093613),
+        BlockColor.yellow => const Color(0xFFB37606),
+        BlockColor.purple => const Color(0xFF7C1C84),
+        BlockColor.cyan => const Color(0xFFA64904),
       };
 }
 

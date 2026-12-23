@@ -1,83 +1,34 @@
-import 'dart:async';
-import 'dart:math' as math;
-
 import 'package:flutter/material.dart';
-import 'package:world_puzzle/core/theme.dart';
 import 'package:world_puzzle/games/block_blast/block_blast_entry.dart';
 import 'package:world_puzzle/games/color_block_jam/color_block_jam_entry.dart';
+import 'package:world_puzzle/games/game_2048/game_2048_entry.dart';
 import 'package:world_puzzle/games/teatilt/teatilt_entry.dart';
+import 'package:world_puzzle/games/water_sort/water_sort_entry.dart';
+import 'package:world_puzzle/games/word_search/word_search_entry.dart';
 import 'package:world_puzzle/model/game_model.dart';
-import 'package:world_puzzle/screens/level_map_screen.dart';
-import 'package:world_puzzle/service/app_route_observer.dart';
-import 'package:world_puzzle/service/audio_manager.dart';
 import 'package:world_puzzle/service/feedback_service.dart';
 import 'package:world_puzzle/service/storage_service.dart';
-import 'package:world_puzzle/widgets/arcade_button.dart';
-import 'package:world_puzzle/widgets/cosmic_ui.dart';
-import 'package:world_puzzle/widgets/planet_orb_3d.dart';
+import 'package:world_puzzle/widgets/puzzle_hub_ui.dart';
 
 class EightPlanetsScreen extends StatefulWidget {
-  const EightPlanetsScreen({super.key});
+  const EightPlanetsScreen({super.key, this.embedded = false});
+
+  final bool embedded;
 
   @override
   State<EightPlanetsScreen> createState() => _EightPlanetsScreenState();
 }
 
-class _EightPlanetsScreenState extends State<EightPlanetsScreen>
-    with SingleTickerProviderStateMixin, RouteAware {
-  late final AnimationController _controller;
-  ModalRoute<dynamic>? _route;
-
-  @override
-  void initState() {
-    super.initState();
-    _controller = AnimationController(
-      vsync: this,
-      duration: const Duration(seconds: 18),
-    )..repeat();
-  }
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    final route = ModalRoute.of(context);
-    if (route != _route) {
-      if (_route != null) appRouteObserver.unsubscribe(this);
-      _route = route;
-      if (route != null) appRouteObserver.subscribe(this, route);
-    }
-  }
-
-  @override
-  void didPush() {
-    unawaited(AudioManager.instance.playHomeMusic());
-    unawaited(AudioManager.instance.playHomeVoice());
-  }
-
-  @override
-  void didPopNext() {
-    unawaited(AudioManager.instance.playHomeMusic());
-    unawaited(AudioManager.instance.playHomeVoice());
-  }
+class _EightPlanetsScreenState extends State<EightPlanetsScreen> {
+  final TextEditingController _searchCtrl = TextEditingController();
+  String _query = '';
+  HubCategory _category = HubCategory.all;
+  bool _unlockedOnly = false;
 
   @override
   void dispose() {
-    appRouteObserver.unsubscribe(this);
-    _controller.dispose();
+    _searchCtrl.dispose();
     super.dispose();
-  }
-
-  String _mechanicLabel(PuzzleMechanic mechanic) {
-    return switch (mechanic) {
-      PuzzleMechanic.blockBlast => 'TRENDING',
-      PuzzleMechanic.teaTilt => 'TRENDING',
-      PuzzleMechanic.colorBlockJam => 'TRENDING',
-      PuzzleMechanic.math => 'MATH',
-      PuzzleMechanic.symbols => 'RUNES',
-      PuzzleMechanic.junglePath => 'PATH',
-      PuzzleMechanic.galaxyNumber => 'SEQUENCE',
-      PuzzleMechanic.crystalSlide => 'LIGHT',
-    };
   }
 
   void _openPlanet(PlanetConfig planet, bool isUnlocked) {
@@ -99,314 +50,308 @@ class _EightPlanetsScreenState extends State<EightPlanetsScreen>
       PuzzleMechanic.blockBlast => const BlockBlastEntryScreen(),
       PuzzleMechanic.teaTilt => const TeaTiltEntryScreen(),
       PuzzleMechanic.colorBlockJam => const ColorBlockJamEntryScreen(),
-      _ => LevelMapScreen(planet: planet),
+      PuzzleMechanic.waterSort => const WaterSortEntryScreen(),
+      PuzzleMechanic.wordSearch => const WordSearchEntryScreen(),
+      PuzzleMechanic.game2048 => const Game2048EntryScreen(),
     };
     Navigator.of(context).push(
-      MaterialPageRoute<void>(builder: (_) => destination),
+      buildSmoothGameRoute(destination),
     );
   }
 
   @override
   Widget build(BuildContext context) {
     return AnimatedBuilder(
-      animation: Listenable.merge([GameState.instance, _controller]),
+      animation: GameState.instance,
       builder: (context, _) {
         final state = GameState.instance;
-        final unlockedCount = kPlanets
-            .take(kLastProgressionPlanetId)
-            .where((p) => state.isPlanetUnlocked(p.id))
-            .length;
+        final canPop = !widget.embedded && Navigator.of(context).canPop();
 
-        return Scaffold(
-          backgroundColor: AppColors.spaceAbyss,
-          body: CosmicBackground(
-            accentColor: const Color(0xFF0284C7),
-            secondaryAccent: const Color(0xFF7C3AED),
-            starSeed: 77,
-            starCount: 90,
-            child: SafeArea(
-              child: LayoutBuilder(
-                builder: (context, constraints) {
-                  final compact = constraints.maxWidth < 370;
-                  final wide = constraints.maxWidth >= 720;
-                  final crossAxisCount = wide ? 4 : 2;
+        final filtered = kPlanets.take(kLastProgressionPlanetId).where((p) {
+          if (!p.matchesCategory(_category)) return false;
+          if (_unlockedOnly && !state.isPlanetUnlocked(p.id)) return false;
+          final q = _query.trim().toLowerCase();
+          if (q.isNotEmpty) {
+            final hay = '${p.name} ${p.subtitle} ${p.shortTag}'.toLowerCase();
+            if (!hay.contains(q)) return false;
+          }
+          return true;
+        }).toList();
 
-                  return Center(
-                    child: ConstrainedBox(
-                      constraints: const BoxConstraints(maxWidth: 960),
-                      child: Padding(
-                        padding: EdgeInsets.fromLTRB(
-                          compact ? 10 : 14,
-                          compact ? 8 : 12,
-                          compact ? 10 : 14,
-                          compact ? 8 : 12,
-                        ),
-                        child: Column(
-                          children: [
-                            CosmicTopBar(
-                              title: 'Games & Worlds',
-                              subtitle:
-                                  '$unlockedCount/$kLastProgressionPlanetId Unlocked',
-                              compact: compact,
-                              onBack: () {
-                                FeedbackService.navigation();
-                                Navigator.of(context).pop();
-                              },
-                              backLabel: 'Home',
-                              trailing: Container(
-                                padding: EdgeInsets.symmetric(
-                                  horizontal: compact ? 8 : 10,
-                                  vertical: compact ? 5 : 6,
+        final body = SafeArea(
+          bottom: !widget.embedded,
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 780),
+              child: CustomScrollView(
+                physics: const BouncingScrollPhysics(),
+                slivers: [
+                  SliverPadding(
+                    padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+                    sliver: SliverToBoxAdapter(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          // Header
+                          Row(
+                            children: [
+                              if (canPop) ...[
+                                _RoundHeaderButton(
+                                  icon: Icons.arrow_back_rounded,
+                                  onTap: () {
+                                    FeedbackService.navigation();
+                                    Navigator.of(context).pop();
+                                  },
                                 ),
-                                decoration: BoxDecoration(
-                                  color: const Color(0xFF071130),
-                                  borderRadius: BorderRadius.circular(14),
-                                  border: Border.all(
-                                    color: AppColors.royalGold
-                                        .withValues(alpha: 0.65),
+                                const SizedBox(width: 10),
+                              ],
+                              const Expanded(
+                                child: Text(
+                                  'All Games',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    fontSize: 22,
+                                    fontWeight: FontWeight.w900,
+                                    color: HubPalette.ink,
+                                    letterSpacing: -0.3,
                                   ),
                                 ),
-                                child: Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    const Icon(
-                                      Icons.star_rounded,
-                                      color: AppColors.royalGold,
-                                      size: 16,
-                                    ),
-                                    const SizedBox(width: 4),
-                                    Text(
-                                      '${state.totalStars}',
-                                      style: const TextStyle(
-                                        fontSize: 12,
-                                        fontWeight: FontWeight.w900,
-                                        color: Colors.white,
-                                      ),
-                                    ),
-                                  ],
-                                ),
                               ),
-                            ),
-                            SizedBox(height: compact ? 8 : 12),
-                            Expanded(
-                              child: GridView.builder(
-                                padding: const EdgeInsets.symmetric(
-                                  vertical: 4,
-                                  horizontal: 2,
-                                ),
-                                physics: const BouncingScrollPhysics(),
-                                gridDelegate:
-                                    SliverGridDelegateWithFixedCrossAxisCount(
-                                  crossAxisCount: crossAxisCount,
-                                  crossAxisSpacing: compact ? 10 : 12,
-                                  mainAxisSpacing: compact ? 10 : 12,
-                                  childAspectRatio: wide ? 0.92 : 0.94,
-                                ),
-                                itemCount: kLastProgressionPlanetId,
-                                itemBuilder: (context, idx) {
-                                  final planet = kPlanets[idx];
-                                  final isUnlocked =
-                                      state.isPlanetUnlocked(planet.id);
-                                  final isSelected = isUnlocked &&
-                                      state.selectedPlanetId == planet.id;
-                                  final completed =
-                                      state.getPlanetCompletedStages(planet.id);
-                                  final target =
-                                      planetUnlockRequirement(planet.id);
-                                  final wave = math.sin(
-                                    _controller.value * math.pi * 2 +
-                                        idx * 0.85,
-                                  );
-
-                                  return CosmicGlassCard(
-                                    padding: const EdgeInsets.fromLTRB(
-                                      8,
-                                      8,
-                                      8,
-                                      9,
-                                    ),
-                                    borderRadius: 22,
-                                    borderWidth: isSelected ? 2.2 : 1.4,
-                                    borderColor: !isUnlocked
-                                        ? Colors.white24
-                                        : isSelected
-                                            ? AppColors.success
-                                            : planet.glowColor,
-                                    glowColor: !isUnlocked
-                                        ? Colors.transparent
-                                        : planet.glowColor,
-                                    gradientColors: isUnlocked
-                                        ? [
-                                            Color.lerp(
-                                              const Color(0xEB102254),
-                                              planet.glowColor,
-                                              0.14,
-                                            )!,
-                                            const Color(0xEC07102C),
-                                          ]
-                                        : const [
-                                            Color(0xCC111933),
-                                            Color(0xCC090E20),
-                                          ],
-                                    child: Column(
-                                      children: [
-                                        Row(
-                                          mainAxisAlignment:
-                                              MainAxisAlignment.spaceBetween,
-                                          children: [
-                                            Flexible(
-                                              child: Container(
-                                                padding:
-                                                    const EdgeInsets.symmetric(
-                                                  horizontal: 7,
-                                                  vertical: 2,
-                                                ),
-                                                decoration: BoxDecoration(
-                                                  color: Colors.black38,
-                                                  borderRadius:
-                                                      BorderRadius.circular(10),
-                                                ),
-                                                child: Text(
-                                                  _mechanicLabel(
-                                                      planet.mechanic),
-                                                  maxLines: 1,
-                                                  overflow:
-                                                      TextOverflow.ellipsis,
-                                                  style: TextStyle(
-                                                    fontSize: 8.5,
-                                                    fontWeight: FontWeight.w800,
-                                                    letterSpacing: 0.5,
-                                                    color: isUnlocked
-                                                        ? const Color(
-                                                            0xFFBAE6FD)
-                                                        : Colors.white38,
-                                                  ),
-                                                ),
-                                              ),
-                                            ),
-                                            if (isSelected) ...[
-                                              const SizedBox(width: 4),
-                                              Container(
-                                                padding:
-                                                    const EdgeInsets.symmetric(
-                                                  horizontal: 7,
-                                                  vertical: 2,
-                                                ),
-                                                decoration: BoxDecoration(
-                                                  color: AppColors.success
-                                                      .withValues(alpha: 0.2),
-                                                  borderRadius:
-                                                      BorderRadius.circular(10),
-                                                  border: Border.all(
-                                                    color: AppColors.success,
-                                                    width: 1,
-                                                  ),
-                                                ),
-                                                child: const Text(
-                                                  'ACTIVE',
-                                                  style: TextStyle(
-                                                    fontSize: 8,
-                                                    fontWeight: FontWeight.w900,
-                                                    color: AppColors.success,
-                                                  ),
-                                                ),
-                                              ),
-                                            ],
-                                          ],
-                                        ),
-                                        Expanded(
-                                          child: Center(
-                                            child: Transform.translate(
-                                              offset: Offset(0, wave * 3.0),
-                                              child: FittedBox(
-                                                fit: BoxFit.scaleDown,
-                                                child: PlanetOrb3D(
-                                                  planet: planet,
-                                                  completedStages: completed,
-                                                  isSelected: isSelected,
-                                                  isLocked: !isUnlocked,
-                                                  onTap: () => _openPlanet(
-                                                    planet,
-                                                    isUnlocked,
-                                                  ),
-                                                ),
-                                              ),
-                                            ),
-                                          ),
-                                        ),
-                                        const SizedBox(height: 5),
-                                        ClipRRect(
-                                          borderRadius:
-                                              BorderRadius.circular(6),
-                                          child: LinearProgressIndicator(
-                                            value: !isUnlocked
-                                                ? 0.0
-                                                : planet.isStandaloneGame
-                                                    ? 1.0
-                                                    : (completed / target)
-                                                        .clamp(0.0, 1.0),
-                                            minHeight: 4.5,
-                                            backgroundColor: Colors.white
-                                                .withValues(alpha: 0.1),
-                                            valueColor:
-                                                AlwaysStoppedAnimation<Color>(
-                                              isUnlocked
-                                                  ? planet.gradientColors.first
-                                                  : Colors.white24,
-                                            ),
-                                          ),
-                                        ),
-                                      ],
-                                    ),
+                              _RoundHeaderButton(
+                                icon: _unlockedOnly
+                                    ? Icons.lock_open_rounded
+                                    : Icons.tune_rounded,
+                                active: _unlockedOnly,
+                                onTap: () {
+                                  FeedbackService.navigation();
+                                  setState(
+                                    () => _unlockedOnly = !_unlockedOnly,
                                   );
                                 },
                               ),
-                            ),
-                            SizedBox(height: compact ? 8 : 10),
-                            ArcadeButton(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 34,
-                                vertical: 11,
-                              ),
-                              borderRadius: 24,
-                              gradient: const [
-                                Color(0xFF1E40AF),
-                                Color(0xFF0F1F52),
+                            ],
+                          ),
+                          const SizedBox(height: 12),
+
+                          // Search input
+                          Container(
+                            decoration: BoxDecoration(
+                              color: HubPalette.surface,
+                              borderRadius: BorderRadius.circular(14),
+                              border: Border.all(color: HubPalette.border),
+                              boxShadow: const [
+                                BoxShadow(
+                                  color: Color(0x0A1E2952),
+                                  blurRadius: 10,
+                                  offset: Offset(0, 3),
+                                ),
                               ],
-                              borderColor: AppColors.crystalCyan,
-                              onFeedback: FeedbackService.navigation,
-                              onTap: () => Navigator.of(context).pop(),
-                              child: const Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Icon(
-                                    Icons.home_rounded,
-                                    color: AppColors.royalGold,
-                                    size: 20,
-                                  ),
-                                  SizedBox(width: 8),
-                                  Text(
-                                    'Home',
-                                    style: TextStyle(
-                                      fontSize: 14,
-                                      fontWeight: FontWeight.w900,
-                                      color: Colors.white,
-                                    ),
-                                  ),
-                                ],
+                            ),
+                            child: TextField(
+                              controller: _searchCtrl,
+                              onChanged: (v) => setState(() => _query = v),
+                              style: const TextStyle(
+                                fontSize: 13.5,
+                                fontWeight: FontWeight.w700,
+                                color: HubPalette.ink,
+                              ),
+                              decoration: InputDecoration(
+                                hintText: 'Search games...',
+                                hintStyle: const TextStyle(
+                                  color: HubPalette.inkMuted,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                                prefixIcon: const Icon(
+                                  Icons.search_rounded,
+                                  color: HubPalette.inkMuted,
+                                  size: 20,
+                                ),
+                                suffixIcon: _query.isNotEmpty
+                                    ? IconButton(
+                                        icon: const Icon(
+                                          Icons.close_rounded,
+                                          size: 18,
+                                          color: HubPalette.inkMuted,
+                                        ),
+                                        onPressed: () {
+                                          _searchCtrl.clear();
+                                          setState(() => _query = '');
+                                        },
+                                      )
+                                    : null,
+                                border: InputBorder.none,
+                                contentPadding: const EdgeInsets.symmetric(
+                                  horizontal: 12,
+                                  vertical: 12,
+                                ),
                               ),
                             ),
-                          ],
-                        ),
+                          ),
+                          const SizedBox(height: 12),
+
+                          // Category Filter Pills
+                          SizedBox(
+                            height: 36,
+                            child: ListView.separated(
+                              scrollDirection: Axis.horizontal,
+                              itemCount: HubCategory.values.length,
+                              separatorBuilder: (_, __) =>
+                                  const SizedBox(width: 8),
+                              itemBuilder: (_, idx) {
+                                final cat = HubCategory.values[idx];
+                                final selected = cat == _category;
+                                return ChoiceChip(
+                                  label: Text(cat.label),
+                                  selected: selected,
+                                  showCheckmark: false,
+                                  onSelected: (_) {
+                                    FeedbackService.navigation();
+                                    setState(() => _category = cat);
+                                  },
+                                  labelStyle: TextStyle(
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w800,
+                                    color: selected
+                                        ? Colors.white
+                                        : HubPalette.inkMuted,
+                                  ),
+                                  backgroundColor: HubPalette.surface,
+                                  selectedColor: HubPalette.indigo,
+                                  side: BorderSide(
+                                    color: selected
+                                        ? HubPalette.indigo
+                                        : HubPalette.border,
+                                  ),
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(12),
+                                  ),
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 10,
+                                  ),
+                                );
+                              },
+                            ),
+                          ),
+                          const SizedBox(height: 14),
+                        ],
                       ),
                     ),
-                  );
-                },
+                  ),
+
+                  if (filtered.isEmpty)
+                    const SliverFillRemaining(
+                      hasScrollBody: false,
+                      child: Center(
+                        child: Text(
+                          'No matching games found',
+                          style: TextStyle(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w700,
+                            color: HubPalette.inkMuted,
+                          ),
+                        ),
+                      ),
+                    )
+                  else
+                    SliverPadding(
+                      padding: const EdgeInsets.fromLTRB(16, 0, 16, 20),
+                      sliver: SliverLayoutBuilder(
+                        builder: (context, constraints) {
+                          final wide = constraints.crossAxisExtent >= 640;
+                          final cols = wide ? 3 : 2;
+                          final cardW =
+                              (constraints.crossAxisExtent - (cols - 1) * 12) /
+                                  cols;
+                          final aspect = (cardW / (cardW * 0.96))
+                              .clamp(0.84, 1.08)
+                              .toDouble();
+
+                          return SliverGrid(
+                            gridDelegate:
+                                SliverGridDelegateWithFixedCrossAxisCount(
+                              crossAxisCount: cols,
+                              crossAxisSpacing: 12,
+                              mainAxisSpacing: 12,
+                              childAspectRatio: aspect,
+                            ),
+                            delegate: SliverChildBuilderDelegate(
+                              (context, idx) {
+                                final planet = filtered[idx];
+                                final unlocked =
+                                    state.isPlanetUnlocked(planet.id);
+                                final completed =
+                                    state.getPlanetCompletedStages(planet.id);
+                                final target =
+                                    planetUnlockRequirement(planet.id);
+                                return PuzzleGameCard(
+                                  planet: planet,
+                                  title: '${planet.id}. ${planet.name}',
+                                  unlocked: unlocked,
+                                  completedStages: completed,
+                                  targetStages: target,
+                                  showDetailedProgress: true,
+                                  onTap: () => _openPlanet(planet, unlocked),
+                                );
+                              },
+                              childCount: filtered.length,
+                            ),
+                          );
+                        },
+                      ),
+                    ),
+                ],
               ),
             ),
           ),
         );
+
+        if (widget.embedded) {
+          return body;
+        }
+
+        return Scaffold(
+          backgroundColor: HubPalette.bgTop,
+          body: PuzzleHubBackdrop(child: body),
+        );
       },
+    );
+  }
+}
+
+class _RoundHeaderButton extends StatelessWidget {
+  const _RoundHeaderButton({
+    required this.icon,
+    required this.onTap,
+    this.active = false,
+  });
+
+  final IconData icon;
+  final VoidCallback onTap;
+  final bool active;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: active ? HubPalette.indigo : HubPalette.surface,
+      shape: CircleBorder(
+        side: BorderSide(
+          color: active ? HubPalette.indigo : HubPalette.border,
+        ),
+      ),
+      child: InkWell(
+        customBorder: const CircleBorder(),
+        onTap: onTap,
+        child: SizedBox(
+          width: 40,
+          height: 40,
+          child: Icon(
+            icon,
+            size: 20,
+            color: active ? Colors.white : HubPalette.ink,
+          ),
+        ),
+      ),
     );
   }
 }

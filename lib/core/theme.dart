@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 class AppColors {
   static const Color midnightNavy = Color(0xFF070C1F);
@@ -28,15 +27,16 @@ class AppColors {
 
 class AppTheme {
   static ThemeData get darkArcadeTheme {
-    final baseText =
-        GoogleFonts.fredokaTextTheme(ThemeData.dark().textTheme).apply(
-      bodyColor: AppColors.cloudWhite,
-      displayColor: AppColors.cloudWhite,
-    );
+    final baseText = ThemeData.dark().textTheme.apply(
+          fontFamily: 'NunitoSans',
+          bodyColor: AppColors.cloudWhite,
+          displayColor: AppColors.cloudWhite,
+        );
 
     return ThemeData(
       useMaterial3: true,
       brightness: Brightness.dark,
+      fontFamily: 'NunitoSans',
       scaffoldBackgroundColor: AppColors.spaceAbyss,
       textTheme: baseText,
       colorScheme: const ColorScheme.dark(

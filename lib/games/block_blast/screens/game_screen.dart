@@ -4,7 +4,6 @@ import 'dart:math';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 import '../game/game_state.dart';
 import '../game/modes.dart';
@@ -467,8 +466,6 @@ class _GameScreenState extends State<GameScreen> with SingleTickerProviderStateM
         setState(() {});
       });
     }
-    // Re-measure canvas labels once the game fonts arrive.
-    GoogleFonts.pendingFonts([lil(10), nun(10)]).then((_) => clearTextCache()).catchError((_) {});
   }
 
   // ---------------- battery saving ----------------

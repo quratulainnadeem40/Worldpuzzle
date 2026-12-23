@@ -3,9 +3,12 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:world_puzzle/games/block_blast/block_blast_entry.dart';
 import 'package:world_puzzle/games/color_block_jam/color_block_jam_entry.dart';
+import 'package:world_puzzle/games/game_2048/game_2048_entry.dart';
 import 'package:world_puzzle/games/teatilt/core/storage/save_store.dart';
 import 'package:world_puzzle/games/teatilt/state/profile.dart';
 import 'package:world_puzzle/games/teatilt/teatilt_entry.dart';
+import 'package:world_puzzle/games/water_sort/water_sort_entry.dart';
+import 'package:world_puzzle/games/word_search/word_search_entry.dart';
 import 'package:world_puzzle/screens/eight_planet_screen.dart';
 import 'package:world_puzzle/screens/home_screen.dart';
 import 'package:world_puzzle/service/storage_service.dart';
@@ -33,16 +36,29 @@ void main() {
       tester.view.physicalSize = size;
       tester.view.devicePixelRatio = 1;
 
-      await tester.pumpWidget(const MaterialApp(home: MainHubScreen()));
+      await tester.pumpWidget(
+        MaterialApp(
+          key: ValueKey('hub_$size'),
+          home: const MainHubScreen(),
+        ),
+      );
       await tester.pump(const Duration(milliseconds: 250));
       expect(tester.takeException(), isNull, reason: 'MainHub at $size');
+      expect(find.text('Daily Challenge'), findsOneWidget);
+      expect(find.text('Play Now'), findsOneWidget);
+      await tester.tap(find.text('Profile'));
+      await tester.pump(const Duration(milliseconds: 150));
       expect(find.byType(AstronautAndRobotMascot), findsOneWidget);
-      expect(find.text('PLAY'), findsOneWidget);
 
-      await tester.pumpWidget(const MaterialApp(home: EightPlanetsScreen()));
+      await tester.pumpWidget(
+        MaterialApp(
+          key: ValueKey('games_$size'),
+          home: const EightPlanetsScreen(),
+        ),
+      );
       await tester.pump(const Duration(milliseconds: 250));
       expect(tester.takeException(), isNull, reason: 'EightPlanets at $size');
-      expect(find.text('Games & Worlds'), findsOneWidget);
+      expect(find.text('All Games'), findsOneWidget);
     }
   });
 
@@ -67,7 +83,7 @@ void main() {
   });
 
   testWidgets(
-      'Games & Worlds launches Block Blast, TeaTilt and Color Block Jam cleanly',
+      'Games & Worlds launches Block Blast, TeaTilt, Color Block Jam, Water Sort and Word Search cleanly',
       (tester) async {
     tester.view.physicalSize = const Size(430, 932);
     tester.view.devicePixelRatio = 1;
@@ -84,6 +100,7 @@ void main() {
     expect(find.text('1. Block Blast'), findsOneWidget);
     expect(find.text('2. TeaTilt'), findsOneWidget);
     expect(find.text('3. Color Block Jam'), findsOneWidget);
+    expect(find.text('4. Water Sort'), findsOneWidget);
 
     await tester.tap(find.text('1. Block Blast'));
     await tester.pump();
@@ -113,6 +130,45 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 700));
     expect(find.byType(ColorBlockJamEntryScreen), findsOneWidget);
+    expect(tester.takeException(), isNull);
+
+    Navigator.of(tester.element(find.byType(ColorBlockJamEntryScreen))).pop();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 700));
+    expect(find.text('4. Water Sort'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+
+    await tester.tap(find.text('4. Water Sort'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 700));
+    expect(find.byType(WaterSortEntryScreen), findsOneWidget);
+    expect(tester.takeException(), isNull);
+
+    Navigator.of(tester.element(find.byType(WaterSortEntryScreen))).pop();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 700));
+    await tester.scrollUntilVisible(
+      find.text('5. Word Search'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.tap(find.text('5. Word Search'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 700));
+    Navigator.of(tester.element(find.byType(WordSearchEntryScreen))).pop();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 700));
+    await tester.scrollUntilVisible(
+      find.text('6. 2048'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.ensureVisible(find.text('6. 2048'));
+    await tester.pump();
+    await tester.tap(find.text('6. 2048'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 700));
+    expect(find.byType(Game2048EntryScreen), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 

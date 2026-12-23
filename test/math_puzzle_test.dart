@@ -1,10 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:shared_preferences/shared_preferences.dart';
-import 'package:world_puzzle/model/game_model.dart';
 import 'package:world_puzzle/puzzle/math_puzzle_widget.dart';
-import 'package:world_puzzle/screens/game_play_screen.dart';
-import 'package:world_puzzle/service/storage_service.dart';
 import 'package:world_puzzle/widgets/arcade_button.dart';
 
 void main() {
@@ -177,38 +173,6 @@ void main() {
       );
       expect(tester.takeException(), isNull, reason: 'At $size');
     }
-  });
-
-  testWidgets('Desert gameplay HUD shows coin and gem balances',
-      (tester) async {
-    tester.view.physicalSize = const Size(420, 820);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.resetPhysicalSize);
-    addTearDown(tester.view.resetDevicePixelRatio);
-
-    SharedPreferences.setMockInitialValues({});
-    await GameState.instance.init();
-    await GameState.instance.resetAllProgress();
-    for (var planetId = 1; planetId <= 3; planetId++) {
-      for (var stage = 1; stage <= 15; stage++) {
-        GameState.instance.stageStars['${planetId}_$stage'] = 3;
-      }
-    }
-    GameState.instance.notifyStateChanged();
-
-    await tester.pumpWidget(
-      MaterialApp(
-        home: GameplayScreen(
-          planet: kPlanets[3],
-          stage: 1,
-        ),
-      ),
-    );
-    await tester.pumpAndSettle();
-
-    expect(find.byIcon(Icons.diamond_rounded), findsWidgets);
-    expect(find.byIcon(Icons.monetization_on_rounded), findsWidgets);
-    expect(tester.takeException(), isNull);
   });
 }
 

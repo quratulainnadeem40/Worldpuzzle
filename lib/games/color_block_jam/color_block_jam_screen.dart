@@ -30,11 +30,13 @@ class _ColorBlockJamScreenState extends State<ColorBlockJamScreen>
 
   Timer? _countdownTimer;
   Timer? _fxTimer;
+  Timer? _completionDelayTimer;
   late final AnimationController _pulseController;
 
   int _secondsLeft = 60;
   bool _timerStarted = false;
   int _freezeBonusSeconds = 0;
+  bool _completing = false;
   bool _levelFinished = false;
   bool _levelFailed = false;
   int _coins = 150;
@@ -73,6 +75,7 @@ class _ColorBlockJamScreenState extends State<ColorBlockJamScreen>
   void dispose() {
     _countdownTimer?.cancel();
     _fxTimer?.cancel();
+    _completionDelayTimer?.cancel();
     _toastTimer?.cancel();
     _pulseController.dispose();
     super.dispose();
@@ -81,6 +84,7 @@ class _ColorBlockJamScreenState extends State<ColorBlockJamScreen>
   void _loadLevel(int number) {
     _countdownTimer?.cancel();
     _fxTimer?.cancel();
+    _completionDelayTimer?.cancel();
     final level = JamLevels.forNumber(number);
     unawaited(ColorBlockJamStore.setCurrentLevel(number));
     setState(() {
@@ -92,6 +96,7 @@ class _ColorBlockJamScreenState extends State<ColorBlockJamScreen>
       _secondsLeft = level.timeLimitSeconds;
       _timerStarted = false;
       _freezeBonusSeconds = 0;
+      _completing = false;
       _levelFinished = false;
       _levelFailed = false;
       _draggingId = null;
@@ -315,8 +320,18 @@ class _ColorBlockJamScreenState extends State<ColorBlockJamScreen>
 
     if (movedPiece.hasLayer) {
       _showToast('Outer layer peeled! Clear ${movedPiece.innerColor!.label} core');
-    } else if (nextBoard.isSolved) {
-      unawaited(_completeLevel());
+    } else if (nextBoard.isSolved && !_completing) {
+      _completing = true;
+      _countdownTimer?.cancel();
+      _completionDelayTimer?.cancel();
+      _completionDelayTimer = Timer(
+        const Duration(milliseconds: 420),
+        () {
+          if (mounted) {
+            unawaited(_completeLevel());
+          }
+        },
+      );
     }
   }
 
@@ -325,7 +340,7 @@ class _ColorBlockJamScreenState extends State<ColorBlockJamScreen>
     double cellSize,
     double rimSize,
   ) {
-    if (_levelFinished || _levelFailed) return;
+    if (_completing || _levelFinished || _levelFailed) return;
     final local = details.localPosition;
     final c = ((local.dx - rimSize) / cellSize).floor();
     final r = ((local.dy - rimSize) / cellSize).floor();
@@ -395,7 +410,7 @@ class _ColorBlockJamScreenState extends State<ColorBlockJamScreen>
           EdgeSide.left => -fracCol,
           EdgeSide.right => fracCol,
         };
-        if (outwardPull >= 0.36) {
+        if (outwardPull >= 0.65) {
           triggeredExit = side;
           break;
         }
@@ -452,12 +467,12 @@ class _ColorBlockJamScreenState extends State<ColorBlockJamScreen>
         _board.matchingExitGate(settledPiece, EdgeSide.right) != null;
 
     fracRow = fracRow.clamp(
-      canUp ? -0.49 : (exitTop ? -0.45 : -0.06),
-      canDown ? 0.49 : (exitBottom ? 0.45 : 0.06),
+      canUp ? -0.49 : (exitTop ? -0.85 : -0.06),
+      canDown ? 0.49 : (exitBottom ? 0.85 : 0.06),
     );
     fracCol = fracCol.clamp(
-      canLeft ? -0.49 : (exitLeft ? -0.45 : -0.06),
-      canRight ? 0.49 : (exitRight ? 0.45 : 0.06),
+      canLeft ? -0.49 : (exitLeft ? -0.85 : -0.06),
+      canRight ? 0.49 : (exitRight ? 0.85 : 0.06),
     );
 
     EdgeSide? hoverGate;
@@ -493,7 +508,7 @@ class _ColorBlockJamScreenState extends State<ColorBlockJamScreen>
           EdgeSide.left => -_fracCol,
           EdgeSide.right => _fracCol,
         };
-        if (outwardPull >= 0.16) {
+        if (outwardPull >= 0.45) {
           _commitExit(piece, side, cellSize, rimSize);
           return;
         }
@@ -650,16 +665,16 @@ class _ColorBlockJamScreenState extends State<ColorBlockJamScreen>
     final secs = (_secondsLeft % 60).toString().padLeft(2, '0');
 
     return Scaffold(
-      backgroundColor: const Color(0xFF0C1226),
+      backgroundColor: const Color(0xFFDCE6FA),
       body: Container(
         decoration: const BoxDecoration(
           gradient: LinearGradient(
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
             colors: [
-              Color(0xFF131B3A),
-              Color(0xFF0B1022),
-              Color(0xFF080D1C),
+              Color(0xFFF1F6FF),
+              Color(0xFFDCE6FA),
+              Color(0xFFC5D5F5),
             ],
           ),
         ),
@@ -693,12 +708,26 @@ class _ColorBlockJamScreenState extends State<ColorBlockJamScreen>
                                     vertical: 8,
                                   ),
                                   decoration: BoxDecoration(
-                                    color: const Color(0xFF1A254B),
+                                    gradient: const LinearGradient(
+                                      begin: Alignment.topCenter,
+                                      end: Alignment.bottomCenter,
+                                      colors: [
+                                        Color(0xFF3CB5FF),
+                                        Color(0xFF1D74DC),
+                                      ],
+                                    ),
                                     borderRadius: BorderRadius.circular(18),
                                     border: Border.all(
-                                      color:
-                                          const Color(0xFF38BDF8).withAlpha(110),
+                                      color: const Color(0xFF1E3A5F),
+                                      width: 1.5,
                                     ),
+                                    boxShadow: const [
+                                      BoxShadow(
+                                        color: Color(0x331E3A5F),
+                                        offset: Offset(0, 3),
+                                        blurRadius: 4,
+                                      ),
+                                    ],
                                   ),
                                   child: Row(
                                     mainAxisAlignment: MainAxisAlignment.center,
@@ -719,7 +748,7 @@ class _ColorBlockJamScreenState extends State<ColorBlockJamScreen>
                                       const Icon(
                                         Icons.keyboard_arrow_down_rounded,
                                         size: 18,
-                                        color: Color(0xFF93C5FD),
+                                        color: Colors.white,
                                       ),
                                     ],
                                   ),
@@ -733,18 +762,28 @@ class _ColorBlockJamScreenState extends State<ColorBlockJamScreen>
                                 vertical: 8,
                               ),
                               decoration: BoxDecoration(
-                                color: _freezeBonusSeconds > 0
-                                    ? const Color(0xFF0E7490)
-                                    : timerUrgent
-                                        ? const Color(0xFF7F1D1D)
-                                        : const Color(0xFF1A254B),
+                                gradient: LinearGradient(
+                                  begin: Alignment.topCenter,
+                                  end: Alignment.bottomCenter,
+                                  colors: _freezeBonusSeconds > 0
+                                      ? const [
+                                          Color(0xFF22D3EE),
+                                          Color(0xFF0284C7),
+                                        ]
+                                      : timerUrgent
+                                          ? const [
+                                              Color(0xFFF87171),
+                                              Color(0xFFDC2626),
+                                            ]
+                                          : const [
+                                              Color(0xFF2C98F0),
+                                              Color(0xFF155CC0),
+                                            ],
+                                ),
                                 borderRadius: BorderRadius.circular(18),
                                 border: Border.all(
-                                  color: _freezeBonusSeconds > 0
-                                      ? const Color(0xFF67E8F9)
-                                      : timerUrgent
-                                          ? const Color(0xFFF87171)
-                                          : Colors.white24,
+                                  color: const Color(0xFF1E3A5F),
+                                  width: 1.5,
                                 ),
                               ),
                               child: Row(
@@ -778,11 +817,11 @@ class _ColorBlockJamScreenState extends State<ColorBlockJamScreen>
                                 vertical: 8,
                               ),
                               decoration: BoxDecoration(
-                                color: const Color(0xFF1A254B),
+                                color: const Color(0xFF273452),
                                 borderRadius: BorderRadius.circular(18),
                                 border: Border.all(
-                                  color:
-                                      const Color(0xFFFACC15).withAlpha(110),
+                                  color: const Color(0xFF1E293B),
+                                  width: 1.5,
                                 ),
                               ),
                               child: Row(
@@ -799,7 +838,7 @@ class _ColorBlockJamScreenState extends State<ColorBlockJamScreen>
                                     style: const TextStyle(
                                       fontSize: 13,
                                       fontWeight: FontWeight.w900,
-                                      color: Color(0xFFFDE047),
+                                      color: Colors.white,
                                     ),
                                   ),
                                 ],
@@ -827,7 +866,7 @@ class _ColorBlockJamScreenState extends State<ColorBlockJamScreen>
                                 style: const TextStyle(
                                   fontSize: 20,
                                   fontWeight: FontWeight.w900,
-                                  color: Colors.white,
+                                  color: Color(0xFF1E293B),
                                 ),
                               ),
                             ),
@@ -845,7 +884,7 @@ class _ColorBlockJamScreenState extends State<ColorBlockJamScreen>
                                     ? Icons.vibration_rounded
                                     : Icons.do_not_disturb_on_outlined,
                                 size: 18,
-                                color: Colors.white60,
+                                color: const Color(0xFF475569),
                               ),
                               tooltip: 'Toggle Haptics',
                             ),
@@ -858,10 +897,10 @@ class _ColorBlockJamScreenState extends State<ColorBlockJamScreen>
                           textAlign: TextAlign.center,
                           style: TextStyle(
                             fontSize: 12.5,
-                            fontWeight: FontWeight.w700,
+                            fontWeight: FontWeight.w800,
                             color: _toastMessage != null
-                                ? const Color(0xFFFDE047)
-                                : const Color(0xFF94A3B8),
+                                ? const Color(0xFFB45309)
+                                : const Color(0xFF475569),
                           ),
                         ),
                       ],
@@ -902,6 +941,7 @@ class _ColorBlockJamScreenState extends State<ColorBlockJamScreen>
                               width: boardW,
                               height: boardH,
                               child: GestureDetector(
+                                key: const ValueKey('cbj-board'),
                                 behavior: HitTestBehavior.opaque,
                                 onPanStart: (d) =>
                                     _handlePanStart(d, cellSize, rimSize),
@@ -1086,66 +1126,91 @@ class _JamBoardPainter extends CustomPainter {
       board.rows * cellSize,
     );
 
-    // Outer frame
+    // Outer molded 3D board drop shadow & frame
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(
+        outerRect.shift(const Offset(0, 6)),
+        Radius.circular(rimSize * 0.9),
+      ),
+      Paint()..color = const Color(0xFF1A2036).withAlpha(110),
+    );
     canvas.drawRRect(
       RRect.fromRectAndRadius(outerRect, Radius.circular(rimSize * 0.9)),
-      Paint()..color = const Color(0xFF1F2A4D),
+      Paint()..color = const Color(0xFF353E5C),
     );
     canvas.drawRRect(
-      RRect.fromRectAndRadius(outerRect.deflate(1.5), Radius.circular(rimSize * 0.85)),
+      RRect.fromRectAndRadius(
+        outerRect.deflate(1.5),
+        Radius.circular(rimSize * 0.85),
+      ),
       Paint()
         ..style = PaintingStyle.stroke
-        ..strokeWidth = 2
-        ..color = Colors.white.withAlpha(32),
+        ..strokeWidth = 2.2
+        ..color = const Color(0xFF566289),
     );
 
-    // Inner grid well
+    // Inner cool light-slate recessed grid well
     canvas.drawRRect(
       RRect.fromRectAndRadius(gridRect, const Radius.circular(10)),
-      Paint()..color = const Color(0xFF0E152E),
+      Paint()..color = const Color(0xFFC8D3EA),
     );
 
-    // Individual recessed grid slots + fixed stone obstacles
+    // Individual recessed grid slots + 3D hollow frame obstacles
     for (var r = 0; r < board.rows; r++) {
       for (var c = 0; c < board.cols; c++) {
         final cellRect = Rect.fromLTWH(
-          rimSize + c * cellSize + 2,
-          rimSize + r * cellSize + 2,
-          cellSize - 4,
-          cellSize - 4,
+          rimSize + c * cellSize + 1.5,
+          rimSize + r * cellSize + 1.5,
+          cellSize - 3,
+          cellSize - 3,
         );
         final isObstacle = board.fixedObstacles.contains(math.Point<int>(r, c));
         if (isObstacle) {
+          // Molded 3D dark square frame with hollow center pit
+          canvas.drawRRect(
+            RRect.fromRectAndRadius(
+              cellRect.shift(const Offset(0, 3)),
+              const Radius.circular(8),
+            ),
+            Paint()..color = const Color(0xFF1B2136),
+          );
           canvas.drawRRect(
             RRect.fromRectAndRadius(cellRect, const Radius.circular(8)),
-            Paint()..color = const Color(0xFF334155),
+            Paint()..color = const Color(0xFF3B4566),
           );
           canvas.drawRRect(
-            RRect.fromRectAndRadius(cellRect.deflate(2), const Radius.circular(6)),
+            RRect.fromRectAndRadius(
+              cellRect.deflate(1.5),
+              const Radius.circular(7),
+            ),
             Paint()
               ..style = PaintingStyle.stroke
-              ..strokeWidth = 2
-              ..color = const Color(0xFF64748B),
+              ..strokeWidth = 1.5
+              ..color = const Color(0xFF5C6891),
           );
-          // Stone X brace
-          final xPaint = Paint()
-            ..color = const Color(0xFF1E293B)
-            ..strokeWidth = 2.5
-            ..strokeCap = StrokeCap.round;
-          canvas.drawLine(
-            cellRect.topLeft + const Offset(10, 10),
-            cellRect.bottomRight - const Offset(10, 10),
-            xPaint,
+          final pitRect = cellRect.deflate(cellSize * 0.24);
+          canvas.drawRRect(
+            RRect.fromRectAndRadius(pitRect, const Radius.circular(5)),
+            Paint()..color = const Color(0xFF212840),
           );
-          canvas.drawLine(
-            cellRect.topRight + const Offset(-10, 10),
-            cellRect.bottomLeft + const Offset(10, -10),
-            xPaint,
+          canvas.drawRRect(
+            RRect.fromRectAndRadius(
+              pitRect.deflate(3.5),
+              const Radius.circular(3.5),
+            ),
+            Paint()..color = const Color(0xFFD5DFF4),
           );
         } else {
           canvas.drawRRect(
-            RRect.fromRectAndRadius(cellRect, const Radius.circular(7)),
-            Paint()..color = const Color(0xFF141E3F),
+            RRect.fromRectAndRadius(cellRect, const Radius.circular(6)),
+            Paint()..color = const Color(0xFFD9E2F5),
+          );
+          canvas.drawRRect(
+            RRect.fromRectAndRadius(cellRect, const Radius.circular(6)),
+            Paint()
+              ..style = PaintingStyle.stroke
+              ..strokeWidth = 1
+              ..color = const Color(0xFFB7C4DF),
           );
         }
       }
@@ -1329,12 +1394,13 @@ class _JamBoardPainter extends CustomPainter {
     required bool isHinted,
     required bool isDragged,
   }) {
-    const inset = 2.5;
+    const inset = 2.2;
     final cellSet = piece.cells.toSet();
-    final radius = math.min(11.0, cellSize * 0.2);
+    final radius = math.min(10.0, cellSize * 0.16);
 
     // Build seamless union path across all cells of the polyomino
     var unionPath = Path();
+    var bevelPath = Path();
     var shadowPath = Path();
     for (final offset in piece.cells) {
       final r = piece.row + offset.x + dRow;
@@ -1367,15 +1433,19 @@ class _JamBoardPainter extends CustomPainter {
       final p = Path()..addRRect(rrect);
       unionPath = Path.combine(PathOperation.union, unionPath, p);
 
-      final sp = Path()..addRRect(rrect.shift(const Offset(0, 4)));
+      final bp = Path()..addRRect(rrect.shift(const Offset(0, 4.5)));
+      bevelPath = Path.combine(PathOperation.union, bevelPath, bp);
+
+      final sp = Path()..addRRect(rrect.shift(const Offset(0, 6.5)));
       shadowPath = Path.combine(PathOperation.union, shadowPath, sp);
     }
 
-    // 3D Drop Shadow / Extruded Lip
-    canvas.drawPath(shadowPath, Paint()..color = piece.color.shadow);
-    // Main candy face
+    // Contact shadow + 3D extruded plastic base
+    canvas.drawPath(shadowPath, Paint()..color = Colors.black.withAlpha(65));
+    canvas.drawPath(bevelPath, Paint()..color = piece.color.shadow);
+    // Main plastic block face
     canvas.drawPath(unionPath, Paint()..color = piece.color.face);
-    // Glossy inner rim
+    // Crisp top bevel highlight
     canvas.drawPath(
       unionPath,
       Paint()
@@ -1383,6 +1453,44 @@ class _JamBoardPainter extends CustomPainter {
         ..strokeWidth = isDragged ? 3.0 : 1.8
         ..color = isDragged ? Colors.white : piece.color.highlight,
     );
+
+    // Molded circular LEGO studs inside every cell of the block
+    final studCount = cellSize >= 56 ? 4 : 3;
+    final innerPad = cellSize * 0.14;
+    final usableSpan = cellSize - inset * 2 - innerPad * 2;
+    final step = usableSpan / studCount;
+    final studRadius = step * 0.34;
+    final studDropPaint = Paint()..color = piece.color.shadow;
+    final studFacePaint = Paint()..color = piece.color.face;
+    final studRimPaint = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = math.max(1.0, studRadius * 0.28)
+      ..color = piece.color.highlight.withAlpha(155);
+
+    for (final offset in piece.cells) {
+      final cellLeft = rimSize + (piece.col + offset.y + dCol) * cellSize + inset;
+      final cellTop = rimSize + (piece.row + offset.x + dRow) * cellSize + inset;
+      for (var sr = 0; sr < studCount; sr++) {
+        for (var sc = 0; sc < studCount; sc++) {
+          final cx = cellLeft + innerPad + (sc + 0.5) * step;
+          final cy = cellTop + innerPad + (sr + 0.5) * step;
+          final center = Offset(cx, cy);
+          canvas.drawCircle(
+            center.translate(0, studRadius * 0.28),
+            studRadius,
+            studDropPaint,
+          );
+          canvas.drawCircle(center, studRadius, studFacePaint);
+          canvas.drawArc(
+            Rect.fromCircle(center: center, radius: studRadius * 0.86),
+            math.pi * 1.1,
+            math.pi * 0.8,
+            false,
+            studRimPaint,
+          );
+        }
+      }
+    }
 
     if (isHinted) {
       canvas.drawPath(
@@ -1402,19 +1510,33 @@ class _JamBoardPainter extends CustomPainter {
       rimSize + (piece.row + anchorCell.x + dRow + 0.5) * cellSize,
     );
 
-    // Directional lock arrows on each cell or anchor
+    // Directional lock arrows on a crisp centered badge
     if (piece.axisLock != AxisLock.none) {
-      final arrowPaint = Paint()
-        ..color = Colors.white.withAlpha(220)
-        ..strokeWidth = 2.4
-        ..style = PaintingStyle.stroke
-        ..strokeCap = StrokeCap.round
-        ..strokeJoin = StrokeJoin.round;
       final midC =
           rimSize + (piece.minCol + piece.cellCols * 0.5 + dCol) * cellSize;
       final midR =
           rimSize + (piece.minRow + piece.cellRows * 0.5 + dRow) * cellSize;
-      final span = cellSize * 0.28;
+      final pillW = piece.axisLock == AxisLock.horizontal
+          ? cellSize * 0.7
+          : cellSize * 0.42;
+      final pillH = piece.axisLock == AxisLock.horizontal
+          ? cellSize * 0.38
+          : cellSize * 0.7;
+      canvas.drawRRect(
+        RRect.fromRectAndRadius(
+          Rect.fromCenter(center: Offset(midC, midR), width: pillW, height: pillH),
+          const Radius.circular(99),
+        ),
+        Paint()..color = Colors.black.withAlpha(90),
+      );
+
+      final arrowPaint = Paint()
+        ..color = Colors.white.withAlpha(240)
+        ..strokeWidth = 2.6
+        ..style = PaintingStyle.stroke
+        ..strokeCap = StrokeCap.round
+        ..strokeJoin = StrokeJoin.round;
+      final span = cellSize * 0.24;
       if (piece.axisLock == AxisLock.horizontal) {
         canvas.drawLine(
           Offset(midC - span, midR),
@@ -1450,13 +1572,17 @@ class _JamBoardPainter extends CustomPainter {
       }
     }
 
-    // Inner color core badge for layered peel blocks
+    // Inner color core plate for layered peel blocks
     if (piece.innerColor != null) {
       final inner = piece.innerColor!;
-      final r = math.min(12.0, cellSize * 0.22);
+      final r = math.min(13.0, cellSize * 0.24);
       final coreRect = RRect.fromRectAndRadius(
         Rect.fromCenter(center: badgeCenter, width: r * 2, height: r * 2),
         const Radius.circular(6),
+      );
+      canvas.drawRRect(
+        coreRect.shift(const Offset(0, 2)),
+        Paint()..color = inner.shadow,
       );
       canvas.drawRRect(coreRect, Paint()..color = inner.face);
       canvas.drawRRect(
@@ -1472,7 +1598,7 @@ class _JamBoardPainter extends CustomPainter {
     if (piece.isFrozen) {
       canvas.drawPath(
         unionPath,
-        Paint()..color = const Color(0xFFBAE6FD).withAlpha(135),
+        Paint()..color = const Color(0xFFBAE6FD).withAlpha(145),
       );
       canvas.drawPath(
         unionPath,
@@ -1484,7 +1610,7 @@ class _JamBoardPainter extends CustomPainter {
       canvas.drawCircle(
         badgeCenter,
         cellSize * 0.24,
-        Paint()..color = const Color(0xFF0C4A6E).withAlpha(220),
+        Paint()..color = const Color(0xFF0C4A6E).withAlpha(230),
       );
       final tp = TextPainter(
         text: TextSpan(
@@ -1522,7 +1648,7 @@ class _HudPillButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: const Color(0xFF1A254B),
+      color: const Color(0xFF273452),
       borderRadius: BorderRadius.circular(18),
       child: InkWell(
         borderRadius: BorderRadius.circular(18),
@@ -1534,7 +1660,7 @@ class _HudPillButton extends StatelessWidget {
           ),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(18),
-            border: Border.all(color: Colors.white24),
+            border: Border.all(color: const Color(0xFF1E293B), width: 1.5),
           ),
           child: Row(
             mainAxisSize: MainAxisSize.min,
@@ -1634,113 +1760,123 @@ class _ResultOverlay extends StatelessWidget {
     return ColoredBox(
       color: Colors.black.withAlpha(175),
       child: Center(
-        child: Container(
-          width: math.min(340, MediaQuery.sizeOf(context).width - 40),
-          padding: const EdgeInsets.fromLTRB(22, 24, 22, 20),
-          decoration: BoxDecoration(
-            color: const Color(0xFF151E3F),
-            borderRadius: BorderRadius.circular(24),
-            border: Border.all(
-              color: won ? const Color(0xFFFACC15) : const Color(0xFFF87171),
-              width: 2,
-            ),
+        child: TweenAnimationBuilder<double>(
+          tween: Tween(begin: 0.85, end: 1.0),
+          duration: const Duration(milliseconds: 240),
+          curve: Curves.easeOutBack,
+          builder: (context, scale, child) => Transform.scale(
+            scale: scale,
+            child: child,
           ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(
-                won ? Icons.emoji_events_rounded : Icons.timer_off_rounded,
-                size: 52,
+          child: Container(
+            width: math.min(340, MediaQuery.sizeOf(context).width - 40),
+            padding: const EdgeInsets.fromLTRB(22, 24, 22, 20),
+            decoration: BoxDecoration(
+              color: const Color(0xFF151E3F),
+              borderRadius: BorderRadius.circular(24),
+              border: Border.all(
                 color: won ? const Color(0xFFFACC15) : const Color(0xFFF87171),
+                width: 2,
               ),
-              const SizedBox(height: 10),
-              Text(
-                won ? 'Level $levelNumber Cleared!' : "Time's Up!",
-                style: const TextStyle(
-                  fontSize: 22,
-                  fontWeight: FontWeight.w900,
-                  color: Colors.white,
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(
+                  won ? Icons.emoji_events_rounded : Icons.timer_off_rounded,
+                  size: 52,
+                  color:
+                      won ? const Color(0xFFFACC15) : const Color(0xFFF87171),
                 ),
-              ),
-              const SizedBox(height: 10),
-              if (won) ...[
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: List.generate(
-                    3,
-                    (i) => Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 4),
-                      child: Icon(
-                        Icons.star_rounded,
-                        size: 34,
-                        color: i < stars
-                            ? const Color(0xFFFACC15)
-                            : Colors.white24,
+                const SizedBox(height: 10),
+                Text(
+                  won ? 'Level $levelNumber Cleared!' : "Time's Up!",
+                  style: const TextStyle(
+                    fontSize: 22,
+                    fontWeight: FontWeight.w900,
+                    color: Colors.white,
+                  ),
+                ),
+                const SizedBox(height: 10),
+                if (won) ...[
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: List.generate(
+                      3,
+                      (i) => Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 4),
+                        child: Icon(
+                          Icons.star_rounded,
+                          size: 34,
+                          color: i < stars
+                              ? const Color(0xFFFACC15)
+                              : Colors.white24,
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  Text(
+                    '+$rewardCoins Coins Earned',
+                    style: const TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w800,
+                      color: Color(0xFF6EE7B7),
+                    ),
+                  ),
+                ] else
+                  Text(
+                    canAffordRevive
+                        ? 'Add +20 seconds for $rewardCoins coins or retry this level.'
+                        : 'Try clearing outer blocks first to open paths faster!',
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(
+                      fontSize: 13.5,
+                      fontWeight: FontWeight.w600,
+                      color: Color(0xFFCBD5E1),
+                    ),
+                  ),
+                const SizedBox(height: 20),
+                SizedBox(
+                  width: double.infinity,
+                  child: ElevatedButton(
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: won
+                          ? const Color(0xFF10B981)
+                          : const Color(0xFF3B82F6),
+                      foregroundColor: Colors.white,
+                      padding: const EdgeInsets.symmetric(vertical: 14),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                    ),
+                    onPressed: onPrimary,
+                    child: Text(
+                      won
+                          ? 'Next Level'
+                          : (canAffordRevive
+                              ? '+20s Revive ($rewardCoins)'
+                              : 'Try Again'),
+                      style: const TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w900,
                       ),
                     ),
                   ),
                 ),
-                const SizedBox(height: 10),
-                Text(
-                  '+$rewardCoins Coins Earned',
-                  style: const TextStyle(
-                    fontSize: 15,
-                    fontWeight: FontWeight.w800,
-                    color: Color(0xFF6EE7B7),
-                  ),
-                ),
-              ] else
-                Text(
-                  canAffordRevive
-                      ? 'Add +20 seconds for $rewardCoins coins or retry this level.'
-                      : 'Try clearing outer blocks first to open paths faster!',
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(
-                    fontSize: 13.5,
-                    fontWeight: FontWeight.w600,
-                    color: Color(0xFFCBD5E1),
-                  ),
-                ),
-              const SizedBox(height: 20),
-              SizedBox(
-                width: double.infinity,
-                child: ElevatedButton(
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: won
-                        ? const Color(0xFF10B981)
-                        : const Color(0xFF3B82F6),
-                    foregroundColor: Colors.white,
-                    padding: const EdgeInsets.symmetric(vertical: 14),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(14),
-                    ),
-                  ),
-                  onPressed: onPrimary,
+                const SizedBox(height: 8),
+                TextButton(
+                  onPressed: onSecondary,
                   child: Text(
-                    won
-                        ? 'Next Level'
-                        : (canAffordRevive
-                            ? '+20s Revive ($rewardCoins)'
-                            : 'Try Again'),
+                    won ? 'Replay Level' : 'Restart Level',
                     style: const TextStyle(
-                      fontSize: 15,
-                      fontWeight: FontWeight.w900,
+                      color: Colors.white70,
+                      fontWeight: FontWeight.w700,
                     ),
                   ),
                 ),
-              ),
-              const SizedBox(height: 8),
-              TextButton(
-                onPressed: onSecondary,
-                child: Text(
-                  won ? 'Replay Level' : 'Restart Level',
-                  style: const TextStyle(
-                    color: Colors.white70,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),

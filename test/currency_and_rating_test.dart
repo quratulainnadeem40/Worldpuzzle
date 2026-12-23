@@ -1,11 +1,9 @@
-import 'dart:convert';
-
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:world_puzzle/games/game_2048/game_2048_entry.dart';
 import 'package:world_puzzle/model/game_model.dart';
 import 'package:world_puzzle/model/hub_modal.dart';
-import 'package:world_puzzle/screens/game_play_screen.dart';
 import 'package:world_puzzle/screens/home_screen.dart';
 import 'package:world_puzzle/service/feedback_service.dart';
 import 'package:world_puzzle/service/storage_service.dart';
@@ -88,63 +86,16 @@ void main() {
     expect(state.activeGameplay, isNull);
   });
 
-  testWidgets('gameplay mistakes determine stars and the completion reward',
-      (tester) async {
-    tester.view.physicalSize = const Size(900, 1400);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.resetPhysicalSize);
-    addTearDown(tester.view.resetDevicePixelRatio);
-
-    SharedPreferences.setMockInitialValues({
-      'stageStars': jsonEncode({
-        for (var planetId = 1; planetId <= 3; planetId++)
-          for (var stage = 1; stage <= 15; stage++) '${planetId}_$stage': 3,
-      }),
-    });
+  test('gameplay reward coins scale cleanly by star rating', () async {
+    SharedPreferences.setMockInitialValues({});
     final state = GameState.instance;
     await state.init();
-    expect(state.activeGameplay, isNull);
-    final soundEnabled = FeedbackService.soundEnabled;
-    final vibrationEnabled = FeedbackService.vibrationEnabled;
-    addTearDown(() {
-      FeedbackService.soundEnabled = soundEnabled;
-      FeedbackService.vibrationEnabled = vibrationEnabled;
-    });
-    FeedbackService.soundEnabled = false;
-    FeedbackService.vibrationEnabled = false;
+    await state.resetAllProgress();
 
-    await tester.pumpWidget(
-      MaterialApp(
-        home: GameplayScreen(planet: kPlanets[3], stage: 1),
-      ),
-    );
-    await tester.pumpAndSettle();
-
-    for (final wrongAnswer in [5, 8, 9]) {
-      await tester.tap(find.byKey(ValueKey('math-choice-$wrongAnswer')));
-      await tester.pump();
-    }
-    await tester.pumpAndSettle();
-    expect(state.activeGameplay?['mistakes'], 3);
-    await tester.tap(find.byKey(const ValueKey('math-choice-6')));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey('math-choice-9')));
-    await tester.pump();
-    await tester.tap(find.byKey(const ValueKey('math-choice-20')));
-    await tester.pumpAndSettle();
-    await tester.pump(const Duration(milliseconds: 50));
-    await tester.pumpAndSettle();
-
-    expect(state.stageStars['4_1'], 2);
-    expect(state.coins, 90);
-    expect(state.gems, 5);
-    expect(find.text('Total mistakes: 4'), findsOneWidget);
-    expect(
-      find.text('Good Job! You did well. Keep improving your performance!'),
-      findsOneWidget,
-    );
-    expect(find.textContaining('+90 Coins'), findsOneWidget);
-    await tester.runAsync(state.flushGameplayProgress);
+    final twoStar = await state.recordStageWin(1, 1, 2);
+    expect(twoStar.coins, 90);
+    expect(twoStar.gems, 5);
+    expect(state.stageStars['1_1'], 2);
   });
 
   testWidgets('startup offers resume and returns directly to saved gameplay',
@@ -162,7 +113,7 @@ void main() {
     FeedbackService.soundEnabled = false;
     FeedbackService.vibrationEnabled = false;
     await state.saveGameplayProgress({
-      'planetId': 4,
+      'planetId': 6,
       'stage': 1,
       'mistakes': 2,
       'attempts': 3,
@@ -201,8 +152,8 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 500));
 
-    expect(find.text('Desert Planet'), findsOneWidget);
-    expect(state.activeGameplay?['planetId'], 4);
+    expect(find.byType(Game2048EntryScreen), findsOneWidget);
+    expect(state.activeGameplay?['planetId'], 6);
     expect(state.activeGameplay?['stage'], 1);
     expect(state.activeGameplay?['mistakes'], 2);
     expect(state.activeGameplay?['attempts'], 3);

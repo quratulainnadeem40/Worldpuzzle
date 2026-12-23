@@ -156,4 +156,68 @@ void main() {
     expect(find.text('Select Level'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('gate exit requires full pull and waits for exit animation before win overlay',
+      (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    tester.view.physicalSize = const Size(430, 932);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    // Pump Level 1 (4x4): red gate at top cols 1..2; clear b1 & g1 via drags?
+    // Wait: test directly on ColorBlockJamScreen with Level 1:
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: ColorBlockJamEntryScreen(initialLevelNumber: 1),
+      ),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 200));
+
+    final boardFinder = find.byKey(const ValueKey('cbj-board'));
+    final boardRect = tester.getRect(boardFinder);
+    final rimSize = (boardRect.shortestSide * 0.068).clamp(16.0, 26.0);
+    final cellSize = (boardRect.width - rimSize * 2) / 4;
+
+    Offset cellCenter(int row, int col) => Offset(
+          boardRect.left + rimSize + (col + 0.5) * cellSize,
+          boardRect.top + rimSize + (row + 0.5) * cellSize,
+        );
+
+    // Step 1: Slide green 1x1 block at (1,0) down through bottom(0,2) gate.
+    await tester.dragFrom(cellCenter(1, 0), Offset(0, cellSize * 3.4));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(find.text('Level 1 Cleared!'), findsNothing);
+
+    // Step 2: Slide blue vertical block at (0..1, 1) right 2 -> (0..1, 3),
+    // down 1 -> (1..2, 3), then right out right(1,2).
+    await tester.dragFrom(cellCenter(0, 1), Offset(cellSize * 2.35, 0));
+    await tester.pump();
+    await tester.dragFrom(cellCenter(0, 3), Offset(0, cellSize * 1.35));
+    await tester.pump();
+    await tester.dragFrom(cellCenter(1, 3), Offset(cellSize * 1.3, 0));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(find.text('Level 1 Cleared!'), findsNothing);
+
+    // Step 3: Last block is red horizontal at (2, 1..2).
+    // Slide 2 cells up to (0, 1) with only a slight outward nudge (< 0.45): should NOT exit yet.
+    await tester.dragFrom(cellCenter(2, 1), Offset(0, -cellSize * 2.35));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(find.text('Level 1 Cleared!'), findsNothing);
+
+    // Pulling firmly through the top gate exits first, then shows completion after the exit animation.
+    await tester.dragFrom(cellCenter(0, 1), Offset(0, -cellSize * 1.2));
+    await tester.pump();
+    expect(find.text('Level 1 Cleared!'), findsNothing);
+
+    await tester.pump(const Duration(milliseconds: 500));
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(find.text('Level 1 Cleared!'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
 }

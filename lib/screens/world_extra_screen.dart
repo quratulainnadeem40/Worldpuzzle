@@ -2,10 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:world_puzzle/core/theme.dart';
 import 'package:world_puzzle/games/block_blast/block_blast_entry.dart';
 import 'package:world_puzzle/games/color_block_jam/color_block_jam_entry.dart';
+import 'package:world_puzzle/games/game_2048/game_2048_entry.dart';
 import 'package:world_puzzle/games/teatilt/teatilt_entry.dart';
+import 'package:world_puzzle/games/water_sort/water_sort_entry.dart';
+import 'package:world_puzzle/games/word_search/word_search_entry.dart';
 import 'package:world_puzzle/model/game_model.dart';
 import 'package:world_puzzle/model/hub_modal.dart';
-import 'package:world_puzzle/screens/level_map_screen.dart';
 import 'package:world_puzzle/service/storage_service.dart';
 import 'package:world_puzzle/widgets/arcade_button.dart';
 import 'package:world_puzzle/widgets/planet_orb_3d.dart';
@@ -232,7 +234,9 @@ class _WorldsAndExtrasScreenState extends State<WorldsAndExtrasScreen> {
                     PuzzleMechanic.teaTilt => const TeaTiltEntryScreen(),
                     PuzzleMechanic.colorBlockJam =>
                       const ColorBlockJamEntryScreen(),
-                    _ => LevelMapScreen(planet: planet),
+                    PuzzleMechanic.waterSort => const WaterSortEntryScreen(),
+                    PuzzleMechanic.wordSearch => const WordSearchEntryScreen(),
+                    PuzzleMechanic.game2048 => const Game2048EntryScreen(),
                   };
                   Navigator.of(context).push(
                     MaterialPageRoute<void>(builder: (_) => destination),

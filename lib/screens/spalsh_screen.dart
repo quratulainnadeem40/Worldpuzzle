@@ -2,11 +2,10 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
-import 'package:world_puzzle/core/theme.dart';
 import 'package:world_puzzle/screens/home_screen.dart';
 import 'package:world_puzzle/service/audio_manager.dart';
 import 'package:world_puzzle/service/storage_service.dart';
-import 'package:world_puzzle/widgets/cosmic_ui.dart';
+import 'package:world_puzzle/widgets/puzzle_hub_ui.dart';
 
 class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key});
@@ -17,36 +16,27 @@ class SplashScreen extends StatefulWidget {
 
 class _SplashScreenState extends State<SplashScreen>
     with TickerProviderStateMixin {
-  late final AnimationController _ctrl;
+  late final AnimationController _introCtrl;
   late final AnimationController _progressCtrl;
-  late final AnimationController _orbitCtrl;
 
   @override
   void initState() {
     super.initState();
-
-    _ctrl = AnimationController(
+    _introCtrl = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 1200),
+      duration: const Duration(milliseconds: 1350),
     )..forward();
-
     _progressCtrl = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 1400),
+      duration: const Duration(milliseconds: 1200),
     );
-
-    _orbitCtrl = AnimationController(
-      vsync: this,
-      duration: const Duration(seconds: 12),
-    )..repeat();
-
     _boot();
   }
 
   Future<void> _boot() async {
     final progressAnimation = _progressCtrl.animateTo(
       0.85,
-      duration: const Duration(milliseconds: 1400),
+      duration: const Duration(milliseconds: 1200),
       curve: Curves.easeInOut,
     );
 
@@ -60,135 +50,125 @@ class _SplashScreenState extends State<SplashScreen>
 
     await _progressCtrl.animateTo(
       1.0,
-      duration: const Duration(milliseconds: 350),
+      duration: const Duration(milliseconds: 300),
       curve: Curves.easeOut,
     );
     if (!mounted) return;
 
-    await Future.delayed(const Duration(milliseconds: 220));
+    await Future.delayed(const Duration(milliseconds: 180));
     if (!mounted) return;
 
     Navigator.of(context).pushReplacement(
-      PageRouteBuilder(
-        transitionDuration: const Duration(milliseconds: 450),
-        pageBuilder: (_, __, ___) => const MainHubScreen(),
-        transitionsBuilder: (_, anim, __, child) =>
-            FadeTransition(opacity: anim, child: child),
+      buildSmoothGameRoute(
+        const MainHubScreen(),
+        duration: const Duration(milliseconds: 520),
       ),
     );
   }
 
   @override
   void dispose() {
-    _ctrl.dispose();
+    _introCtrl.dispose();
     _progressCtrl.dispose();
-    _orbitCtrl.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
+    const titleText = 'Puzzle Hub';
+
     return Scaffold(
-      body: CosmicBackground(
-        accentColor: const Color(0xFF4F46E5),
-        secondaryAccent: const Color(0xFF0284C7),
-        starCount: 95,
+      backgroundColor: HubPalette.bgTop,
+      body: PuzzleHubBackdrop(
         child: SafeArea(
           child: Center(
             child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 24),
-              child: ScaleTransition(
-                scale: CurvedAnimation(
-                  parent: _ctrl,
-                  curve: Curves.easeOutBack,
-                ),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Stack(
-                      alignment: Alignment.center,
-                      children: [
-                        AnimatedBuilder(
-                          animation: _orbitCtrl,
-                          builder: (_, __) {
-                            return Transform.rotate(
-                              angle: _orbitCtrl.value * math.pi * 2,
-                              child: Container(
-                                width: 220,
-                                height: 220,
-                                decoration: BoxDecoration(
-                                  shape: BoxShape.circle,
-                                  border: Border.all(
-                                    color: AppColors.crystalCyan
-                                        .withValues(alpha: 0.22),
-                                    width: 1.5,
-                                  ),
-                                  gradient: SweepGradient(
-                                    colors: [
-                                      Colors.transparent,
-                                      AppColors.crystalCyan
-                                          .withValues(alpha: 0.35),
-                                      Colors.transparent,
-                                      AppColors.royalGold
-                                          .withValues(alpha: 0.25),
-                                      Colors.transparent,
-                                    ],
-                                  ),
-                                ),
-                              ),
-                            );
-                          },
-                        ),
-                        Container(
-                          width: 165,
-                          height: 165,
-                          decoration: BoxDecoration(
-                            shape: BoxShape.circle,
-                            boxShadow: [
-                              BoxShadow(
-                                color: AppColors.mysticPurple
-                                    .withValues(alpha: 0.38),
-                                blurRadius: 50,
-                                spreadRadius: 12,
-                              ),
-                            ],
+              padding: const EdgeInsets.symmetric(horizontal: 28),
+              child: AnimatedBuilder(
+                animation: Listenable.merge([_introCtrl, _progressCtrl]),
+                builder: (context, _) {
+                  final t = _introCtrl.value;
+                  // Stage 1 (0.00 -> 0.44): Stroke draws rounded logo outline
+                  final drawFrac = (t / 0.44).clamp(0.0, 1.0);
+                  // Stage 2 (0.24 -> 0.78): Liquid wave fills badge cleanly
+                  final fillFrac = ((t - 0.24) / 0.54).clamp(0.0, 1.0);
+                  // Stage 3 (0.34 -> 0.88): Title types in + subtitle/curtain rises
+                  final typeFrac = ((t - 0.34) / 0.46).clamp(0.0, 1.0);
+                  final charCount =
+                      (titleText.length * typeFrac).ceil().clamp(0, titleText.length);
+                  final subReveal = ((t - 0.55) / 0.35).clamp(0.0, 1.0);
+                  final pct = (_progressCtrl.value * 100).round();
+
+                  return Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      // Shared-element Hero carries badge straight to Home header
+                      Hero(
+                        tag: 'puzzle-hub-logo',
+                        child: Material(
+                          type: MaterialType.transparency,
+                          child: _SplashLiquidLogoBadge(
+                            size: 112,
+                            drawFraction: drawFrac,
+                            fillFraction: fillFrac,
+                            wavePhase: t * math.pi * 4,
                           ),
                         ),
-                        const WorldPuzzleLogoBanner(large: true),
-                      ],
-                    ),
-                    const SizedBox(height: 36),
-                    AnimatedBuilder(
-                      animation: _progressCtrl,
-                      builder: (context, _) {
-                        final pct = (_progressCtrl.value * 100).round();
-                        return Column(
+                      ),
+                      const SizedBox(height: 22),
+                      // Typewriter title reveal
+                      Text(
+                        titleText.substring(0, charCount),
+                        style: const TextStyle(
+                          fontSize: 32,
+                          fontWeight: FontWeight.w900,
+                          color: HubPalette.ink,
+                          letterSpacing: -0.6,
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      Opacity(
+                        opacity: subReveal,
+                        child: Transform.translate(
+                          offset: Offset(0, 12 * (1 - subReveal)),
+                          child: const Text(
+                            'Multiple Puzzle Games Collection',
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              fontSize: 14,
+                              fontWeight: FontWeight.w700,
+                              color: HubPalette.inkMuted,
+                            ),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 36),
+                      Opacity(
+                        opacity: 0.4 + 0.6 * subReveal,
+                        child: Column(
                           mainAxisSize: MainAxisSize.min,
                           children: [
                             Container(
                               width: 220,
-                              height: 12,
+                              height: 10,
                               padding: const EdgeInsets.all(2),
                               decoration: BoxDecoration(
-                                color: const Color(0xFF0A1330),
+                                color: HubPalette.surface,
                                 borderRadius: BorderRadius.circular(14),
-                                border: Border.all(
-                                  color: AppColors.crystalCyan
-                                      .withValues(alpha: 0.45),
-                                ),
+                                border: Border.all(color: HubPalette.border),
                               ),
                               child: ClipRRect(
                                 borderRadius: BorderRadius.circular(10),
                                 child: FractionallySizedBox(
                                   alignment: Alignment.centerLeft,
                                   widthFactor:
-                                      _progressCtrl.value.clamp(0.04, 1.0),
+                                      _progressCtrl.value.clamp(0.05, 1.0),
                                   child: Container(
                                     decoration: const BoxDecoration(
                                       gradient: LinearGradient(
                                         colors: [
-                                          AppColors.crystalCyan,
-                                          AppColors.royalGold,
+                                          HubPalette.indigo,
+                                          HubPalette.violet,
                                         ],
                                       ),
                                     ),
@@ -198,20 +178,19 @@ class _SplashScreenState extends State<SplashScreen>
                             ),
                             const SizedBox(height: 10),
                             Text(
-                              'Loading 8 Worlds • Offline Ready • $pct%',
+                              'Loading Games • $pct%',
                               style: const TextStyle(
-                                color: AppColors.mutedBlue,
+                                color: HubPalette.inkMuted,
                                 fontSize: 12.5,
                                 fontWeight: FontWeight.w700,
-                                letterSpacing: 0.3,
                               ),
                             ),
                           ],
-                        );
-                      },
-                    ),
-                  ],
-                ),
+                        ),
+                      ),
+                    ],
+                  );
+                },
               ),
             ),
           ),
@@ -221,140 +200,170 @@ class _SplashScreenState extends State<SplashScreen>
   }
 }
 
-class WorldPuzzleLogoBanner extends StatelessWidget {
-  final bool large;
+class _SplashLiquidLogoBadge extends StatelessWidget {
+  const _SplashLiquidLogoBadge({
+    required this.size,
+    required this.drawFraction,
+    required this.fillFraction,
+    required this.wavePhase,
+  });
 
-  const WorldPuzzleLogoBanner({super.key, this.large = false});
+  final double size;
+  final double drawFraction;
+  final double fillFraction;
+  final double wavePhase;
 
   @override
   Widget build(BuildContext context) {
-    final titleSize = large ? 44.0 : 30.0;
-    final subSize = large ? 36.0 : 24.0;
-
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        ShaderMask(
-          shaderCallback: (bounds) => const LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: [
-              Color(0xFFFFF59D),
-              Color(0xFFFFCA28),
-              Color(0xFFF59E0B),
-            ],
-          ).createShader(bounds),
-          child: Text(
-            'WORLD',
-            style: TextStyle(
-              fontSize: titleSize,
-              fontWeight: FontWeight.w900,
-              letterSpacing: 2.0,
-              height: 0.94,
-              color: Colors.white,
-              shadows: const [
-                Shadow(
-                  color: Color(0xFF78350F),
-                  offset: Offset(0, 4),
-                  blurRadius: 0,
+    final radius = size * 0.28;
+    return Transform.scale(
+      scale: 0.88 + 0.12 * Curves.easeOutBack.transform(drawFraction),
+      child: SizedBox(
+        width: size,
+        height: size,
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            // Soft outer halo once filled
+            if (fillFraction > 0.6)
+              Container(
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(radius),
+                  boxShadow: [
+                    BoxShadow(
+                      color: HubPalette.indigo
+                          .withAlpha(((fillFraction - 0.6) * 200).round()),
+                      blurRadius: size * 0.3,
+                      offset: Offset(0, size * 0.1),
+                    ),
+                  ],
                 ),
-                Shadow(
-                  color: Color(0x88F59E0B),
-                  blurRadius: 16,
-                ),
-              ],
-            ),
-          ),
-        ),
-        ShaderMask(
-          shaderCallback: (bounds) => const LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: [
-              Color(0xFFE0F7FA),
-              Color(0xFF38BDF8),
-              Color(0xFF1D4ED8),
-            ],
-          ).createShader(bounds),
-          child: Text(
-            'PUZZLE',
-            style: TextStyle(
-              fontSize: subSize,
-              fontWeight: FontWeight.w900,
-              letterSpacing: 2.2,
-              height: 0.98,
-              color: Colors.white,
-              shadows: const [
-                Shadow(
-                  color: Color(0xFF1E3A8A),
-                  offset: Offset(0, 4),
-                  blurRadius: 0,
-                ),
-                Shadow(
-                  color: Color(0x8838BDF8),
-                  blurRadius: 14,
-                ),
-              ],
-            ),
-          ),
-        ),
-        SizedBox(height: large ? 8 : 5),
-        Container(
-          padding: EdgeInsets.symmetric(
-            horizontal: large ? 16 : 12,
-            vertical: large ? 4 : 3,
-          ),
-          decoration: BoxDecoration(
-            gradient: const LinearGradient(
-              colors: [
-                Color(0xFF1E2B58),
-                Color(0xFF312E81),
-                Color(0xFF1E2B58),
-              ],
-            ),
-            borderRadius: BorderRadius.circular(20),
-            border: Border.all(
-              color: AppColors.royalGold.withValues(alpha: 0.85),
-              width: 1.4,
-            ),
-            boxShadow: [
-              BoxShadow(
-                color: AppColors.royalGold.withValues(alpha: 0.22),
-                blurRadius: 12,
               ),
-            ],
-          ),
-          child: FittedBox(
-            fit: BoxFit.scaleDown,
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const Icon(
-                  Icons.star_rounded,
-                  color: AppColors.royalGold,
-                  size: 13,
+
+            // Liquid fill clipped inside rounded square
+            ClipRRect(
+              borderRadius: BorderRadius.circular(radius),
+              child: CustomPaint(
+                painter: _LiquidBadgePainter(
+                  fillFraction: fillFraction,
+                  wavePhase: wavePhase,
                 ),
-                const SizedBox(width: 6),
-                Text(
-                  'Explore • Solve • Win',
-                  style: TextStyle(
-                    fontSize: large ? 12 : 11,
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: 0.5,
-                    color: Colors.white,
-                  ),
-                ),
-                const SizedBox(width: 6),
-                const Icon(
-                  Icons.star_rounded,
-                  color: AppColors.royalGold,
-                  size: 13,
-                ),
-              ],
+              ),
             ),
-          ),
+
+            // Interlocking puzzle emblem fades & pops in over liquid
+            Opacity(
+              opacity: ((fillFraction - 0.25) / 0.6).clamp(0.0, 1.0),
+              child: Transform.scale(
+                scale: 0.72 +
+                    0.28 *
+                        Curves.easeOutBack
+                            .transform(((fillFraction - 0.2) / 0.8).clamp(0.0, 1.0)),
+                child: CustomPaint(painter: PuzzleLogoMarkPainter()),
+              ),
+            ),
+
+            // Animated border stroke draw ("02 Logo draw")
+            CustomPaint(
+              painter: _LogoOutlineDrawPainter(
+                progress: drawFraction,
+                radius: radius,
+              ),
+            ),
+          ],
         ),
-      ],
+      ),
     );
   }
+}
+
+class _LogoOutlineDrawPainter extends CustomPainter {
+  const _LogoOutlineDrawPainter({
+    required this.progress,
+    required this.radius,
+  });
+
+  final double progress;
+  final double radius;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (progress <= 0) return;
+    final rect = Offset.zero & size;
+    final rrect = RRect.fromRectAndRadius(rect.deflate(2), Radius.circular(radius));
+    final fullPath = Path()..addRRect(rrect);
+
+    final metrics = fullPath.computeMetrics().toList();
+    final drawPath = Path();
+    for (final metric in metrics) {
+      drawPath.addPath(
+        metric.extractPath(0, metric.length * progress.clamp(0.0, 1.0)),
+        Offset.zero,
+      );
+    }
+
+    canvas.drawPath(
+      drawPath,
+      Paint()
+        ..color = HubPalette.indigo
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 3.5
+        ..strokeCap = StrokeCap.round,
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant _LogoOutlineDrawPainter oldDelegate) =>
+      oldDelegate.progress != progress;
+}
+
+class _LiquidBadgePainter extends CustomPainter {
+  const _LiquidBadgePainter({
+    required this.fillFraction,
+    required this.wavePhase,
+  });
+
+  final double fillFraction;
+  final double wavePhase;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    canvas.drawRect(
+      Offset.zero & size,
+      Paint()..color = Colors.white,
+    );
+    if (fillFraction <= 0) return;
+
+    final waterY = size.height * (1.0 - fillFraction);
+    final wavePath = Path();
+    if (fillFraction >= 0.995) {
+      wavePath.addRect(Offset.zero & size);
+    } else {
+      final amp = math.sin(fillFraction * math.pi) * (size.height * 0.08);
+      wavePath.moveTo(0, size.height);
+      wavePath.lineTo(0, waterY);
+      const steps = 24;
+      for (var i = 0; i <= steps; i++) {
+        final x = (size.width / steps) * i;
+        final y =
+            waterY + math.sin((x / size.width) * math.pi * 2 + wavePhase) * amp;
+        wavePath.lineTo(x, y);
+      }
+      wavePath.lineTo(size.width, size.height);
+      wavePath.close();
+    }
+
+    final gradient = const LinearGradient(
+      begin: Alignment.topLeft,
+      end: Alignment.bottomRight,
+      colors: [Color(0xFF5D50F7), Color(0xFF7D3BF2)],
+    ).createShader(Offset.zero & size);
+
+    canvas.drawPath(wavePath, Paint()..shader = gradient);
+  }
+
+  @override
+  bool shouldRepaint(covariant _LiquidBadgePainter oldDelegate) =>
+      oldDelegate.fillFraction != fillFraction ||
+      oldDelegate.wavePhase != wavePhase;
 }

@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 import 'game/themes.dart';
 import 'services/storage.dart';
@@ -81,8 +80,21 @@ class P {
 
 /// Chunky game font for numbers and titles.
 TextStyle lil(double size, {Color color = Colors.white, List<Shadow>? shadows, double height = 1.05}) =>
-    GoogleFonts.getFont('Lilita One', fontSize: size, color: color, shadows: shadows, height: height, letterSpacing: 0.5);
+    TextStyle(
+      fontFamily: 'LilitaOne',
+      fontSize: size,
+      color: color,
+      shadows: shadows,
+      height: height,
+      letterSpacing: 0.5,
+    );
 
 /// Rounded body font.
 TextStyle nun(double size, {Color color = Colors.white, FontWeight weight = FontWeight.w800, List<Shadow>? shadows}) =>
-    GoogleFonts.getFont('Nunito', fontSize: size, color: color, fontWeight: weight, shadows: shadows);
+    TextStyle(
+      fontFamily: 'NunitoSans',
+      fontSize: size,
+      color: color,
+      fontWeight: weight,
+      shadows: shadows,
+    );

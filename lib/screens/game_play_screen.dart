@@ -5,13 +5,11 @@ import 'package:flutter/material.dart';
 import 'package:world_puzzle/core/theme.dart';
 import 'package:world_puzzle/games/block_blast/block_blast_entry.dart';
 import 'package:world_puzzle/games/color_block_jam/color_block_jam_entry.dart';
+import 'package:world_puzzle/games/game_2048/game_2048_entry.dart';
 import 'package:world_puzzle/games/teatilt/teatilt_entry.dart';
+import 'package:world_puzzle/games/water_sort/water_sort_entry.dart';
+import 'package:world_puzzle/games/word_search/word_search_entry.dart';
 import 'package:world_puzzle/model/game_model.dart';
-import 'package:world_puzzle/puzzle/crystal_slide_widget.dart';
-import 'package:world_puzzle/puzzle/galaxy_number_widget.dart';
-import 'package:world_puzzle/puzzle/jungle_path_widget.dart';
-import 'package:world_puzzle/puzzle/magic_symbol_widget.dart';
-import 'package:world_puzzle/puzzle/math_puzzle_widget.dart';
 import 'package:world_puzzle/service/audio_manager.dart';
 import 'package:world_puzzle/service/feedback_service.dart';
 import 'package:world_puzzle/service/storage_service.dart';
@@ -38,15 +36,11 @@ class _GameplayScreenState extends State<GameplayScreen>
     with WidgetsBindingObserver {
   static const int _hintCoinPrice = kDefaultHintCoinCost;
 
-  int _resetSeed = 0;
-  int _hintTrigger = 0;
   bool _solved = false;
   bool _showCompletionOverlay = false;
   bool _completionProcessed = false;
   bool _hintRequestInFlight = false;
   bool _milestoneClaimInFlight = false;
-  bool _crystalHintPending = false;
-  bool _jungleEditing = false;
   bool _isNavigating = false;
   int _rewardCoins = 0;
   int _rewardGems = 0;
@@ -179,28 +173,13 @@ class _GameplayScreenState extends State<GameplayScreen>
     );
   }
 
-  void _handlePuzzleStateChanged(Map<String, dynamic> puzzleState) {
-    _puzzleState = puzzleState;
-    _saveProgress();
-  }
-
   bool get _savedPuzzleIsComplete {
-    if (widget.planet.mechanic == PuzzleMechanic.symbols &&
-        _puzzleState['spellActivated'] == true) {
-      return true;
-    }
-    if (widget.planet.mechanic != PuzzleMechanic.crystalSlide) {
-      return _puzzleState['completed'] == true;
-    }
-    if (widget.stage == 8) return _puzzleState['completed'] == true;
-    final stageState = _puzzleState['state'];
-    return stageState is Map && stageState['completed'] == true;
+    return _puzzleState['completed'] == true;
   }
 
   Future<void> _handleSolved() async {
     if (_completionProcessed || !mounted) return;
     _completionProcessed = true;
-    _jungleEditing = false;
     _saveProgress();
 
     final state = GameState.instance;
@@ -272,12 +251,6 @@ class _GameplayScreenState extends State<GameplayScreen>
     await FeedbackService.levelComplete();
   }
 
-  void _recordMistake() {
-    if (!mounted || _completionProcessed) return;
-    setState(() => _mistakes++);
-    _saveProgress();
-  }
-
   Future<void> _collectMilestoneReward() async {
     if (_milestoneClaimInFlight || _milestoneRewardGranted) return;
     setState(() => _milestoneClaimInFlight = true);
@@ -315,17 +288,7 @@ class _GameplayScreenState extends State<GameplayScreen>
   }
 
   bool _canRequestHint() {
-    if (_jungleEditing) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Disconnect a path before using a hint.')),
-      );
-      return false;
-    }
-    if (_solved ||
-        _completionProcessed ||
-        _hintRequestInFlight ||
-        (widget.planet.mechanic == PuzzleMechanic.crystalSlide &&
-            _crystalHintPending)) {
+    if (_solved || _completionProcessed || _hintRequestInFlight) {
       return false;
     }
     return true;
@@ -345,12 +308,7 @@ class _GameplayScreenState extends State<GameplayScreen>
     );
     await FeedbackService.hint();
     if (!mounted) return;
-    setState(() {
-      if (widget.planet.mechanic == PuzzleMechanic.crystalSlide) {
-        _crystalHintPending = true;
-      }
-      _hintTrigger++;
-    });
+    setState(() {});
     _saveProgress();
   }
 
@@ -489,11 +447,8 @@ class _GameplayScreenState extends State<GameplayScreen>
       _solved = false;
       _mistakes = 0;
       _starsEarned = 0;
-      _crystalHintPending = false;
-      _jungleEditing = false;
       _showCompletionOverlay = false;
       _completionProcessed = false;
-      _resetSeed++;
       _puzzleState = {};
     });
     _saveProgress();
@@ -537,7 +492,6 @@ class _GameplayScreenState extends State<GameplayScreen>
   }
 
   Widget _buildPuzzleBody() {
-    final key = ValueKey('${widget.planet.id}_${widget.stage}_$_resetSeed');
     switch (widget.planet.mechanic) {
       case PuzzleMechanic.blockBlast:
         return const BlockBlastEntryScreen();
@@ -545,80 +499,13 @@ class _GameplayScreenState extends State<GameplayScreen>
         return const TeaTiltEntryScreen();
       case PuzzleMechanic.colorBlockJam:
         return const ColorBlockJamEntryScreen();
-      case PuzzleMechanic.math:
-        return MathPuzzleWidget(
-          key: key,
-          stage: widget.stage,
-          hintTrigger: _hintTrigger,
-          onMistake: _recordMistake,
-          onSolved: _handleSolved,
-          initialState: _puzzleState,
-          onStateChanged: _handlePuzzleStateChanged,
-        );
-      case PuzzleMechanic.symbols:
-        return MagicSymbolsWidget(
-          key: key,
-          stage: widget.stage,
-          hintTrigger: _hintTrigger,
-          onMistake: _recordMistake,
-          onSolved: _handleSolved,
-          initialState: _puzzleState,
-          onStateChanged: _handlePuzzleStateChanged,
-        );
-      case PuzzleMechanic.junglePath:
-        return JunglePathWidget(
-          key: key,
-          stage: widget.stage,
-          hintTrigger: _hintTrigger,
-          onMistake: _recordMistake,
-          onSolved: _handleSolved,
-          onPathDisconnected: _handleJunglePathDisconnected,
-          initialState: _puzzleState,
-          onStateChanged: _handlePuzzleStateChanged,
-        );
-      case PuzzleMechanic.galaxyNumber:
-        return GalaxyNumberWidget(
-          key: key,
-          stage: widget.stage,
-          hintTrigger: _hintTrigger,
-          onMistake: _recordMistake,
-          onSolved: _handleSolved,
-          initialState: _puzzleState,
-          onStateChanged: _handlePuzzleStateChanged,
-        );
-      case PuzzleMechanic.crystalSlide:
-        return CrystalSlideWidget(
-          key: key,
-          stage: widget.stage,
-          hintTrigger: _hintTrigger,
-          onMistake: _recordMistake,
-          onSolved: _handleSolved,
-          initialState: _puzzleState,
-          onStateChanged: _handlePuzzleStateChanged,
-          onHintProgress: () {
-            if (_crystalHintPending && mounted) {
-              setState(() => _crystalHintPending = false);
-            }
-          },
-        );
+      case PuzzleMechanic.waterSort:
+        return const WaterSortEntryScreen();
+      case PuzzleMechanic.wordSearch:
+        return const WordSearchEntryScreen();
+      case PuzzleMechanic.game2048:
+        return const Game2048EntryScreen();
     }
-  }
-
-  void _editJungleConnections() {
-    if (!mounted || widget.planet.mechanic != PuzzleMechanic.junglePath) return;
-    setState(() {
-      _solved = false;
-      _completionProcessed = false;
-      _jungleEditing = true;
-      _showCompletionOverlay = false;
-      _rewardCoins = 0;
-      _rewardGems = 0;
-    });
-  }
-
-  void _handleJunglePathDisconnected() {
-    if (!mounted || !_jungleEditing) return;
-    setState(() => _jungleEditing = false);
   }
 
   Widget _marsWalletPill(
@@ -815,26 +702,6 @@ class _GameplayScreenState extends State<GameplayScreen>
                         ),
                       ),
                       SizedBox(height: compact ? 12 : 16),
-                      if (widget.planet.mechanic ==
-                          PuzzleMechanic.junglePath) ...[
-                        ArcadeButton(
-                          gradient: const [
-                            Color(0xFF658B46),
-                            Color(0xFF355C38),
-                          ],
-                          borderColor: const Color(0xFFB7EB62),
-                          onTap: _editJungleConnections,
-                          child: const Text(
-                            'EDIT CONNECTIONS',
-                            textAlign: TextAlign.center,
-                            style: TextStyle(
-                              fontWeight: FontWeight.w900,
-                              fontSize: 13,
-                            ),
-                          ),
-                        ),
-                        const SizedBox(height: 8),
-                      ],
                       if (unlockedPlanet != null && isMilestone) ...[
                         ArcadeButton(
                           gradient: const [
@@ -1160,6 +1027,15 @@ class _GameplayScreenState extends State<GameplayScreen>
     if (widget.planet.mechanic == PuzzleMechanic.colorBlockJam) {
       return const ColorBlockJamEntryScreen();
     }
+    if (widget.planet.mechanic == PuzzleMechanic.waterSort) {
+      return const WaterSortEntryScreen();
+    }
+    if (widget.planet.mechanic == PuzzleMechanic.wordSearch) {
+      return const WordSearchEntryScreen();
+    }
+    if (widget.planet.mechanic == PuzzleMechanic.game2048) {
+      return const Game2048EntryScreen();
+    }
 
     final state = GameState.instance;
     if (!state.isStageUnlocked(widget.planet.id, widget.stage)) {
@@ -1421,14 +1297,6 @@ class _GameplayScreenState extends State<GameplayScreen>
                                               ? puzzleConstraints.maxWidth
                                               : 480.0;
                                       return SingleChildScrollView(
-                                        physics: widget.planet.mechanic ==
-                                                    PuzzleMechanic.junglePath ||
-                                                (widget.planet.mechanic ==
-                                                        PuzzleMechanic
-                                                            .crystalSlide &&
-                                                    widget.stage == 6)
-                                            ? const NeverScrollableScrollPhysics()
-                                            : null,
                                         padding: const EdgeInsets.symmetric(
                                           vertical: 6,
                                         ),
