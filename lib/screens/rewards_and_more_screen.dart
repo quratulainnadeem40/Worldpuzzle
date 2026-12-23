@@ -100,27 +100,12 @@ class RewardsAndMoreScreen extends StatelessWidget {
                     child: Row(
                       children: [
                         if (canPop) ...[
-                          Material(
-                            color: HubPalette.surface,
-                            shape: const CircleBorder(
-                              side: BorderSide(color: HubPalette.border),
-                            ),
-                            child: InkWell(
-                              customBorder: const CircleBorder(),
-                              onTap: () {
-                                FeedbackService.navigation();
-                                Navigator.of(context).pop();
-                              },
-                              child: const SizedBox(
-                                width: 40,
-                                height: 40,
-                                child: Icon(
-                                  Icons.arrow_back_rounded,
-                                  size: 20,
-                                  color: HubPalette.ink,
-                                ),
-                              ),
-                            ),
+                          NeoCircleIconButton(
+                            icon: Icons.arrow_back_rounded,
+                            onTap: () {
+                              FeedbackService.navigation();
+                              Navigator.of(context).pop();
+                            },
                           ),
                           const SizedBox(width: 10),
                         ],
@@ -144,8 +129,17 @@ class RewardsAndMoreScreen extends StatelessWidget {
                           ),
                           decoration: BoxDecoration(
                             color: HubPalette.surface,
-                            borderRadius: BorderRadius.circular(20),
-                            border: Border.all(color: HubPalette.border),
+                            borderRadius: BorderRadius.circular(99),
+                            border: Border.all(
+                              color: HubPalette.ink,
+                              width: 1.7,
+                            ),
+                            boxShadow: const [
+                              BoxShadow(
+                                color: HubPalette.ink,
+                                offset: Offset(1.5, 2),
+                              ),
+                            ],
                           ),
                           child: Row(
                             mainAxisSize: MainAxisSize.min,
@@ -177,7 +171,7 @@ class RewardsAndMoreScreen extends StatelessWidget {
                       builder: (context, constraints) {
                         const horizontalPadding = 14.0;
                         const topPadding = 5.0;
-                        const bottomPadding = 10.0;
+                        final bottomPadding = embedded ? 92.0 : 12.0;
                         const spacing = 14.0;
 
                         final availableWidth = constraints.maxWidth -
@@ -197,7 +191,7 @@ class RewardsAndMoreScreen extends StatelessWidget {
                             .toDouble();
 
                         return GridView.builder(
-                          padding: const EdgeInsets.fromLTRB(
+                          padding: EdgeInsets.fromLTRB(
                             horizontalPadding,
                             topPadding,
                             horizontalPadding,
@@ -224,13 +218,13 @@ class RewardsAndMoreScreen extends StatelessWidget {
                                       color: HubPalette.surface,
                                       borderRadius: BorderRadius.circular(20),
                                       border: Border.all(
-                                        color: HubPalette.border,
+                                        color: HubPalette.ink,
+                                        width: 1.7,
                                       ),
                                       boxShadow: const [
                                         BoxShadow(
-                                          color: Color(0x101E2952),
-                                          blurRadius: 14,
-                                          offset: Offset(0, 5),
+                                          color: HubPalette.ink,
+                                          offset: Offset(2.5, 3.5),
                                         ),
                                       ],
                                     ),
@@ -257,23 +251,12 @@ class RewardsAndMoreScreen extends StatelessWidget {
                                                 mainAxisAlignment:
                                                     MainAxisAlignment.center,
                                                 children: [
-                                                  // COLORFUL ICON
-                                                  Container(
-                                                    width: iconSize,
-                                                    height: iconSize,
-                                                    decoration: BoxDecoration(
-                                                      color: item.color
-                                                          .withAlpha(32),
-                                                      borderRadius:
-                                                          BorderRadius.circular(
-                                                        16,
-                                                      ),
-                                                    ),
-                                                    child: Icon(
-                                                      item.icon,
-                                                      color: item.color,
-                                                      size: iconSize * 0.54,
-                                                    ),
+                                                  // COLORFUL NEO ICON BADGE
+                                                  NeoBadgeSquare(
+                                                    icon: item.icon,
+                                                    color: item.color,
+                                                    size: iconSize,
+                                                    radius: 13,
                                                   ),
 
                                                   const SizedBox(height: 6),
@@ -337,9 +320,15 @@ class RewardsAndMoreScreen extends StatelessWidget {
                                         color: HubPalette.amberDeep,
                                         shape: BoxShape.circle,
                                         border: Border.all(
-                                          color: Colors.white,
+                                          color: HubPalette.ink,
                                           width: 1.5,
                                         ),
+                                        boxShadow: const [
+                                          BoxShadow(
+                                            color: HubPalette.ink,
+                                            offset: Offset(1, 1.5),
+                                          ),
+                                        ],
                                       ),
                                       child: Text(
                                         '${item.badge}',

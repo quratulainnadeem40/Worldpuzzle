@@ -26,7 +26,7 @@ class WorldPuzzleApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'World Puzzle',
+      title: 'Game Box',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.darkArcadeTheme,
       navigatorObservers: [appRouteObserver],

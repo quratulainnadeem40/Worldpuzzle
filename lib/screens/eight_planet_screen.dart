@@ -31,7 +31,11 @@ class _EightPlanetsScreenState extends State<EightPlanetsScreen> {
     super.dispose();
   }
 
-  void _openPlanet(PlanetConfig planet, bool isUnlocked) {
+  void _openPlanet(
+    PlanetConfig planet,
+    bool isUnlocked, {
+    Offset? origin,
+  }) {
     if (!isUnlocked) {
       FeedbackService.error();
       ScaffoldMessenger.of(context).showSnackBar(
@@ -55,7 +59,7 @@ class _EightPlanetsScreenState extends State<EightPlanetsScreen> {
       PuzzleMechanic.game2048 => const Game2048EntryScreen(),
     };
     Navigator.of(context).push(
-      buildSmoothGameRoute(destination),
+      buildSmoothGameRoute(destination, origin: origin),
     );
   }
 
@@ -138,13 +142,15 @@ class _EightPlanetsScreenState extends State<EightPlanetsScreen> {
                           Container(
                             decoration: BoxDecoration(
                               color: HubPalette.surface,
-                              borderRadius: BorderRadius.circular(14),
-                              border: Border.all(color: HubPalette.border),
+                              borderRadius: BorderRadius.circular(16),
+                              border: Border.all(
+                                color: HubPalette.ink,
+                                width: 1.7,
+                              ),
                               boxShadow: const [
                                 BoxShadow(
-                                  color: Color(0x0A1E2952),
-                                  blurRadius: 10,
-                                  offset: Offset(0, 3),
+                                  color: HubPalette.ink,
+                                  offset: Offset(2, 3),
                                 ),
                               ],
                             ),
@@ -192,43 +198,28 @@ class _EightPlanetsScreenState extends State<EightPlanetsScreen> {
 
                           // Category Filter Pills
                           SizedBox(
-                            height: 36,
+                            height: 40,
                             child: ListView.separated(
                               scrollDirection: Axis.horizontal,
+                              padding: const EdgeInsets.only(bottom: 4),
                               itemCount: HubCategory.values.length,
                               separatorBuilder: (_, __) =>
                                   const SizedBox(width: 8),
                               itemBuilder: (_, idx) {
                                 final cat = HubCategory.values[idx];
                                 final selected = cat == _category;
-                                return ChoiceChip(
-                                  label: Text(cat.label),
+                                final count = kPlanets
+                                    .take(kLastProgressionPlanetId)
+                                    .where((p) => p.matchesCategory(cat))
+                                    .length;
+                                return NeoCategoryPill(
+                                  label: cat.label,
                                   selected: selected,
-                                  showCheckmark: false,
-                                  onSelected: (_) {
+                                  count: count,
+                                  onTap: () {
                                     FeedbackService.navigation();
                                     setState(() => _category = cat);
                                   },
-                                  labelStyle: TextStyle(
-                                    fontSize: 12,
-                                    fontWeight: FontWeight.w800,
-                                    color: selected
-                                        ? Colors.white
-                                        : HubPalette.inkMuted,
-                                  ),
-                                  backgroundColor: HubPalette.surface,
-                                  selectedColor: HubPalette.indigo,
-                                  side: BorderSide(
-                                    color: selected
-                                        ? HubPalette.indigo
-                                        : HubPalette.border,
-                                  ),
-                                  shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(12),
-                                  ),
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 10,
-                                  ),
                                 );
                               },
                             ),
@@ -255,7 +246,12 @@ class _EightPlanetsScreenState extends State<EightPlanetsScreen> {
                     )
                   else
                     SliverPadding(
-                      padding: const EdgeInsets.fromLTRB(16, 0, 16, 20),
+                      padding: EdgeInsets.fromLTRB(
+                        16,
+                        0,
+                        16,
+                        widget.embedded ? 94 : 24,
+                      ),
                       sliver: SliverLayoutBuilder(
                         builder: (context, constraints) {
                           final wide = constraints.crossAxisExtent >= 640;
@@ -292,6 +288,11 @@ class _EightPlanetsScreenState extends State<EightPlanetsScreen> {
                                   targetStages: target,
                                   showDetailedProgress: true,
                                   onTap: () => _openPlanet(planet, unlocked),
+                                  onTapWithOrigin: (origin) => _openPlanet(
+                                    planet,
+                                    unlocked,
+                                    origin: origin,
+                                  ),
                                 );
                               },
                               childCount: filtered.length,
@@ -332,26 +333,10 @@ class _RoundHeaderButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Material(
-      color: active ? HubPalette.indigo : HubPalette.surface,
-      shape: CircleBorder(
-        side: BorderSide(
-          color: active ? HubPalette.indigo : HubPalette.border,
-        ),
-      ),
-      child: InkWell(
-        customBorder: const CircleBorder(),
-        onTap: onTap,
-        child: SizedBox(
-          width: 40,
-          height: 40,
-          child: Icon(
-            icon,
-            size: 20,
-            color: active ? Colors.white : HubPalette.ink,
-          ),
-        ),
-      ),
+    return NeoCircleIconButton(
+      icon: icon,
+      onTap: onTap,
+      active: active,
     );
   }
 }

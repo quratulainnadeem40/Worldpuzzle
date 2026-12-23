@@ -1,11 +1,11 @@
 {
-    "name": "world_puzzle",
-    "short_name": "world_puzzle",
+    "name": "Game Box",
+    "short_name": "Game Box",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#0175C2",
-    "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
+    "background_color": "#5E35E8",
+    "theme_color": "#5E35E8",
+    "description": "Game Box - Multiple Puzzle Games Collection",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [

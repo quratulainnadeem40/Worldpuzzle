@@ -707,86 +707,130 @@ class _MiniBoardOptionCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scale = selected ? 1.03 : 0.96;
-    return GestureDetector(
-      onTap: onTap,
-      child: AnimatedScale(
-        scale: scale,
-        duration: const Duration(milliseconds: 220),
-        curve: Curves.easeOutBack,
-        child: AnimatedOpacity(
-          opacity: locked ? 0.32 : (selected ? 1.0 : 0.44),
+    final scale = selected ? 1.04 : 0.95;
+    return TweenAnimationBuilder<double>(
+      key: ValueKey('mini_enter_$label'),
+      tween: Tween(begin: 0.0, end: 1.0),
+      duration: Duration(milliseconds: 340 + (size * 45)),
+      curve: Curves.easeOutBack,
+      builder: (context, enter, child) {
+        final c = enter.clamp(0.0, 1.0);
+        return Opacity(
+          opacity: c,
+          child: Transform.translate(
+            offset: Offset(0, 18 * (1 - enter)),
+            child: Transform.scale(scale: 0.86 + 0.14 * enter, child: child),
+          ),
+        );
+      },
+      child: GestureDetector(
+        onTap: onTap,
+        child: AnimatedScale(
+          scale: scale,
           duration: const Duration(milliseconds: 220),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              AnimatedBuilder(
-                animation: pulse,
-                builder: (context, child) {
-                  return Container(
-                    width: cardSide,
-                    height: cardSide,
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFBBADA0),
-                      borderRadius: BorderRadius.circular(8),
-                      border: Border.all(
-                        color: selected
-                            ? const Color(0xFF9C8F82)
-                            : const Color(0xFFCDC1B4),
-                        width: selected ? 2.2 : 1.0,
-                      ),
-                      boxShadow: selected
-                          ? [
-                              BoxShadow(
-                                color: const Color(0xFF776E65).withAlpha(
-                                  (30 + pulse.value * 24).round(),
+          curve: Curves.easeOutBack,
+          child: AnimatedOpacity(
+            opacity: locked ? 0.32 : (selected ? 1.0 : 0.44),
+            duration: const Duration(milliseconds: 220),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                AnimatedBuilder(
+                  animation: pulse,
+                  builder: (context, child) {
+                    return Container(
+                      width: cardSide,
+                      height: cardSide,
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFBBADA0),
+                        borderRadius: BorderRadius.circular(8),
+                        border: Border.all(
+                          color: selected
+                              ? const Color(0xFF9C8F82)
+                              : const Color(0xFFCDC1B4),
+                          width: selected ? 2.2 : 1.0,
+                        ),
+                        boxShadow: selected
+                            ? [
+                                BoxShadow(
+                                  color: const Color(0xFF776E65).withAlpha(
+                                    (34 + pulse.value * 30).round(),
+                                  ),
+                                  blurRadius: 14,
+                                  offset: const Offset(0, 5),
                                 ),
-                                blurRadius: 12,
-                                offset: const Offset(0, 5),
-                              ),
-                            ]
-                          : null,
-                    ),
-                    child: child,
-                  );
-                },
-                child: ClipRRect(
-                  borderRadius: BorderRadius.circular(7),
-                  child: Stack(
-                    fit: StackFit.expand,
-                    children: [
-                      CustomPaint(
-                        painter: _Mini2048BoardPainter(gridSize: size),
+                              ]
+                            : null,
                       ),
-                      if (locked)
-                        Container(
-                          color: Colors.black.withAlpha(75),
-                          child: const Center(
-                            child: Icon(
-                              Icons.lock_rounded,
-                              color: Colors.white,
-                              size: 26,
+                      child: child,
+                    );
+                  },
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(7),
+                    child: Stack(
+                      fit: StackFit.expand,
+                      children: [
+                        CustomPaint(
+                          painter: _Mini2048BoardPainter(gridSize: size),
+                        ),
+                        if (selected && !locked)
+                          AnimatedBuilder(
+                            animation: pulse,
+                            builder: (context, _) {
+                              final sweep = pulse.value * 2.8 - 1.4;
+                              return IgnorePointer(
+                                child: Align(
+                                  alignment: Alignment(sweep, 0),
+                                  child: Transform.rotate(
+                                    angle: 0.35,
+                                    child: Container(
+                                      width: 26,
+                                      height: cardSide * 1.4,
+                                      decoration: BoxDecoration(
+                                        gradient: LinearGradient(
+                                          colors: [
+                                            Colors.white.withAlpha(0),
+                                            Colors.white.withAlpha(65),
+                                            Colors.white.withAlpha(0),
+                                          ],
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              );
+                            },
+                          ),
+                        if (locked)
+                          Container(
+                            color: Colors.black.withAlpha(75),
+                            child: const Center(
+                              child: Icon(
+                                Icons.lock_rounded,
+                                color: Colors.white,
+                                size: 26,
+                              ),
                             ),
                           ),
-                        ),
-                    ],
+                      ],
+                    ),
                   ),
                 ),
-              ),
-              const SizedBox(height: 8),
-              AnimatedDefaultTextStyle(
-                duration: const Duration(milliseconds: 200),
-                style: TextStyle(
-                  fontSize: 19,
-                  fontWeight: FontWeight.w900,
-                  color: selected
-                      ? const Color(0xFF2E2B27)
-                      : const Color(0xFF7D766E),
-                  letterSpacing: -0.3,
+                const SizedBox(height: 8),
+                AnimatedDefaultTextStyle(
+                  duration: const Duration(milliseconds: 200),
+                  style: TextStyle(
+                    fontSize: 19,
+                    fontWeight: FontWeight.w900,
+                    color: selected
+                        ? const Color(0xFF2E2B27)
+                        : const Color(0xFF7D766E),
+                    letterSpacing: -0.3,
+                  ),
+                  child: Text(label),
                 ),
-                child: Text(label),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),

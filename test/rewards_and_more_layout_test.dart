@@ -166,7 +166,7 @@ void main() {
       await tester.ensureVisible(find.text('Rate Us').first);
       await tester.tap(find.text('Rate Us').first);
       await tester.pumpAndSettle();
-      expect(find.text('Enjoying the 8 Planets Adventure?'), findsOneWidget);
+      expect(find.text('Enjoying Game Box?'), findsOneWidget);
       expect(find.text('Submit Rating (+100 Coins)'), findsOneWidget);
       await tester.tap(find.text('Submit Rating (+100 Coins)'));
       await tester.pumpAndSettle();

@@ -110,28 +110,26 @@ class CircularRevealClipper extends CustomClipper<Path> {
 Route<void> buildSmoothGameRoute(
   Widget page, {
   Offset? origin,
-  Duration duration = const Duration(milliseconds: 340),
+  Duration duration = const Duration(milliseconds: 460),
 }) {
   return PageRouteBuilder<void>(
     transitionDuration: duration,
-    reverseTransitionDuration: const Duration(milliseconds: 240),
+    reverseTransitionDuration: const Duration(milliseconds: 280),
     pageBuilder: (_, __, ___) => page,
     transitionsBuilder: (_, animation, __, child) {
       final curved = CurvedAnimation(
         parent: animation,
-        curve: Curves.easeOutCubic,
+        curve: Curves.easeInOutCubic,
       );
-      return FadeTransition(
-        opacity: Tween<double>(begin: 0.4, end: 1.0).animate(curved),
-        child: ClipPath(
-          clipper: CircularRevealClipper(
-            fraction: curved.value,
-            origin: origin,
-          ),
-          child: ScaleTransition(
-            scale: Tween<double>(begin: 0.96, end: 1.0).animate(curved),
-            child: child,
-          ),
+      final frac = (0.04 + curved.value * 0.96).clamp(0.0, 1.0);
+      return ClipPath(
+        clipper: CircularRevealClipper(
+          fraction: frac,
+          origin: origin,
+        ),
+        child: ScaleTransition(
+          scale: Tween<double>(begin: 0.93, end: 1.0).animate(curved),
+          child: child,
         ),
       );
     },
@@ -195,19 +193,52 @@ class PuzzleHubBackdrop extends StatelessWidget {
   }
 }
 
-/// Gradient rounded-square icon featuring four interlocking puzzle tiles.
-class PuzzleHubLogoBadge extends StatelessWidget {
-  const PuzzleHubLogoBadge({super.key, this.size = 44});
+/// Gradient rounded-square icon featuring four interlocking puzzle tiles,
+/// with optional ambient glossy sheen sweep.
+class PuzzleHubLogoBadge extends StatefulWidget {
+  const PuzzleHubLogoBadge({
+    super.key,
+    this.size = 44,
+    this.animateSheen = false,
+  });
 
   final double size;
+  final bool animateSheen;
+
+  @override
+  State<PuzzleHubLogoBadge> createState() => _PuzzleHubLogoBadgeState();
+}
+
+class _PuzzleHubLogoBadgeState extends State<PuzzleHubLogoBadge>
+    with SingleTickerProviderStateMixin {
+  AnimationController? _sheenCtrl;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.animateSheen) {
+      _sheenCtrl = AnimationController(
+        vsync: this,
+        duration: const Duration(milliseconds: 3200),
+      )..repeat();
+    }
+  }
+
+  @override
+  void dispose() {
+    _sheenCtrl?.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
-    return Container(
+    final size = widget.size;
+    final radius = size * 0.28;
+    final badge = Container(
       width: size,
       height: size,
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(size * 0.28),
+        borderRadius: BorderRadius.circular(radius),
         gradient: const LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
@@ -215,20 +246,62 @@ class PuzzleHubLogoBadge extends StatelessWidget {
         ),
         boxShadow: [
           BoxShadow(
-            color: HubPalette.indigo.withAlpha(70),
+            color: HubPalette.indigo.withAlpha(80),
             blurRadius: size * 0.28,
             offset: Offset(0, size * 0.1),
           ),
         ],
       ),
-      child: CustomPaint(
-        painter: PuzzleLogoMarkPainter(),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(radius),
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            CustomPaint(painter: PuzzleLogoMarkPainter()),
+            if (_sheenCtrl != null)
+              AnimatedBuilder(
+                animation: _sheenCtrl!,
+                builder: (context, _) {
+                  final v = _sheenCtrl!.value;
+                  if (v > 0.35) return const SizedBox.shrink();
+                  final sweep = (v / 0.35) * 2.4 - 1.2;
+                  return IgnorePointer(
+                    child: FractionallySizedBox(
+                      widthFactor: 0.45,
+                      heightFactor: 1.5,
+                      alignment: Alignment(sweep, 0),
+                      child: Transform.rotate(
+                        angle: 0.45,
+                        child: Container(
+                          decoration: BoxDecoration(
+                            gradient: LinearGradient(
+                              colors: [
+                                Colors.white.withAlpha(0),
+                                Colors.white.withAlpha(95),
+                                Colors.white.withAlpha(0),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  );
+                },
+              ),
+          ],
+        ),
       ),
     );
+    return badge;
   }
 }
 
 class PuzzleLogoMarkPainter extends CustomPainter {
+  PuzzleLogoMarkPainter({this.tileScales});
+
+  /// Optional per-tile reveal progress (4 entries in 0..1) for staggered pop-in.
+  final List<double>? tileScales;
+
   @override
   void paint(Canvas canvas, Size size) {
     final s = size.shortestSide;
@@ -249,43 +322,45 @@ class PuzzleLogoMarkPainter extends CustomPainter {
       Rect.fromLTWH(pad + half + 1, pad + half + 1, half - 1, half - 1),
     ];
 
+    final center = Offset(s / 2, s / 2);
+    final nubOffsets = [
+      center.translate(0, -half * 0.48),
+      center.translate(half * 0.48, 0),
+      center.translate(-half * 0.48, 0),
+      center.translate(0, half * 0.48),
+    ];
+
     for (var i = 0; i < 4; i++) {
+      final scale = tileScales != null ? tileScales![i].clamp(0.0, 1.25) : 1.0;
+      if (scale <= 0.01) continue;
+      canvas.save();
+      if (scale != 1.0) {
+        final pivot = rects[i].center;
+        canvas.translate(pivot.dx, pivot.dy);
+        canvas.scale(scale);
+        canvas.translate(-pivot.dx, -pivot.dy);
+      }
       canvas.drawRRect(
         RRect.fromRectAndRadius(rects[i], r),
         Paint()..color = colors[i],
       );
+      canvas.drawCircle(
+        nubOffsets[i],
+        half * 0.24,
+        Paint()..color = colors[i],
+      );
+      canvas.restore();
     }
-
-    // Center interlocking nubs
-    final center = Offset(s / 2, s / 2);
-    canvas.drawCircle(
-      center.translate(0, -half * 0.48),
-      half * 0.24,
-      Paint()..color = colors[0],
-    );
-    canvas.drawCircle(
-      center.translate(half * 0.48, 0),
-      half * 0.24,
-      Paint()..color = colors[1],
-    );
-    canvas.drawCircle(
-      center.translate(-half * 0.48, 0),
-      half * 0.24,
-      Paint()..color = colors[2],
-    );
-    canvas.drawCircle(
-      center.translate(0, half * 0.48),
-      half * 0.24,
-      Paint()..color = colors[3],
-    );
   }
 
   @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+  bool shouldRepaint(covariant PuzzleLogoMarkPainter oldDelegate) =>
+      oldDelegate.tileScales != tileScales;
 }
 
-/// Custom-illustrated pastel preview artwork for each game / planet card.
-class PuzzleGameArtwork extends StatelessWidget {
+/// Custom-illustrated pastel preview artwork for each game / planet card
+/// with smooth diagonal light-sheen motion so game cards feel alive.
+class PuzzleGameArtwork extends StatefulWidget {
   const PuzzleGameArtwork({
     super.key,
     required this.planet,
@@ -296,7 +371,32 @@ class PuzzleGameArtwork extends StatelessWidget {
   final bool locked;
 
   @override
+  State<PuzzleGameArtwork> createState() => _PuzzleGameArtworkState();
+}
+
+class _PuzzleGameArtworkState extends State<PuzzleGameArtwork>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _sheenCtrl;
+
+  @override
+  void initState() {
+    super.initState();
+    _sheenCtrl = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 3600),
+    )..repeat();
+  }
+
+  @override
+  void dispose() {
+    _sheenCtrl.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final planet = widget.planet;
+    final locked = widget.locked;
     final bgColors = switch (planet.mechanic) {
       PuzzleMechanic.blockBlast => const [Color(0xFFE0E7FF), Color(0xFFC7D2FE)],
       PuzzleMechanic.teaTilt => const [Color(0xFFFEF3C7), Color(0xFFFDE68A)],
@@ -320,9 +420,52 @@ class PuzzleGameArtwork extends StatelessWidget {
               ),
             ),
           ),
-          CustomPaint(
-            painter: _GameArtworkPainter(mechanic: planet.mechanic),
+          AnimatedBuilder(
+            animation: _sheenCtrl,
+            builder: (context, child) {
+              final bob = math.sin(
+                    _sheenCtrl.value * math.pi * 2 + planet.id * 0.9,
+                  ) *
+                  2.5;
+              return Transform.translate(
+                offset: Offset(0, bob),
+                child: child,
+              );
+            },
+            child: CustomPaint(
+              painter: _GameArtworkPainter(mechanic: planet.mechanic),
+            ),
           ),
+          if (!locked)
+            AnimatedBuilder(
+              animation: _sheenCtrl,
+              builder: (context, _) {
+                final phase = (_sheenCtrl.value + planet.id * 0.14) % 1.0;
+                if (phase > 0.28) return const SizedBox.shrink();
+                final alignX = (phase / 0.28) * 3.0 - 1.5;
+                return IgnorePointer(
+                  child: Align(
+                    alignment: Alignment(alignX, 0),
+                    child: Transform.rotate(
+                      angle: 0.35,
+                      child: Container(
+                        width: 34,
+                        height: 180,
+                        decoration: BoxDecoration(
+                          gradient: LinearGradient(
+                            colors: [
+                              Colors.white.withAlpha(0),
+                              Colors.white.withAlpha(90),
+                              Colors.white.withAlpha(0),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                );
+              },
+            ),
           if (locked)
             Container(
               color: const Color(0x991A1E3B),
@@ -610,8 +753,225 @@ class _GameArtworkPainter extends CustomPainter {
       oldDelegate.mechanic != mechanic;
 }
 
+/// Circular button with bold ink outline, hard offset shadow, and press-down feel.
+class NeoCircleIconButton extends StatefulWidget {
+  const NeoCircleIconButton({
+    super.key,
+    required this.icon,
+    required this.onTap,
+    this.active = false,
+    this.size = 40,
+    this.showDot = false,
+  });
+
+  final IconData icon;
+  final VoidCallback onTap;
+  final bool active;
+  final double size;
+  final bool showDot;
+
+  @override
+  State<NeoCircleIconButton> createState() => _NeoCircleIconButtonState();
+}
+
+class _NeoCircleIconButtonState extends State<NeoCircleIconButton> {
+  bool _pressed = false;
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTapDown: (_) => setState(() => _pressed = true),
+      onTapUp: (_) {
+        setState(() => _pressed = false);
+        widget.onTap();
+      },
+      onTapCancel: () => setState(() => _pressed = false),
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 90),
+        transform: Matrix4.translationValues(
+          _pressed ? 1.5 : 0.0,
+          _pressed ? 2.0 : 0.0,
+          0.0,
+        ),
+        width: widget.size,
+        height: widget.size,
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          color: widget.active ? HubPalette.indigo : HubPalette.surface,
+          border: Border.all(color: HubPalette.ink, width: 1.8),
+          boxShadow: [
+            if (!_pressed)
+              const BoxShadow(
+                color: HubPalette.ink,
+                offset: Offset(2, 2.5),
+              ),
+          ],
+        ),
+        child: Stack(
+          alignment: Alignment.center,
+          children: [
+            Icon(
+              widget.icon,
+              size: widget.size * 0.5,
+              color: widget.active ? Colors.white : HubPalette.ink,
+            ),
+            if (widget.showDot)
+              Positioned(
+                top: 7,
+                right: 7,
+                child: Container(
+                  width: 8,
+                  height: 8,
+                  decoration: BoxDecoration(
+                    color: HubPalette.amber,
+                    shape: BoxShape.circle,
+                    border: Border.all(color: HubPalette.ink, width: 1.2),
+                  ),
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Rounded-square pastel icon badge with crisp ink border and offset shadow.
+class NeoBadgeSquare extends StatelessWidget {
+  const NeoBadgeSquare({
+    super.key,
+    required this.icon,
+    required this.color,
+    this.size = 40,
+    this.radius = 11,
+  });
+
+  final IconData icon;
+  final Color color;
+  final double size;
+  final double radius;
+
+  @override
+  Widget build(BuildContext context) {
+    final tint = Color.lerp(color, Colors.white, 0.55) ?? color.withAlpha(90);
+    return Container(
+      width: size,
+      height: size,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        color: tint,
+        borderRadius: BorderRadius.circular(radius),
+        border: Border.all(color: HubPalette.ink, width: 1.6),
+        boxShadow: const [
+          BoxShadow(
+            color: HubPalette.ink,
+            offset: Offset(1.5, 2),
+          ),
+        ],
+      ),
+      child: Icon(icon, color: HubPalette.ink, size: size * 0.52),
+    );
+  }
+}
+
+/// Crisp neo-tactile filter pill with optional count badge.
+class NeoCategoryPill extends StatefulWidget {
+  const NeoCategoryPill({
+    super.key,
+    required this.label,
+    required this.selected,
+    required this.onTap,
+    this.count,
+  });
+
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+  final int? count;
+
+  @override
+  State<NeoCategoryPill> createState() => _NeoCategoryPillState();
+}
+
+class _NeoCategoryPillState extends State<NeoCategoryPill> {
+  bool _pressed = false;
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTapDown: (_) => setState(() => _pressed = true),
+      onTapUp: (_) {
+        setState(() => _pressed = false);
+        widget.onTap();
+      },
+      onTapCancel: () => setState(() => _pressed = false),
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 140),
+        transform: Matrix4.translationValues(
+          _pressed ? 1.2 : 0.0,
+          _pressed ? 1.8 : 0.0,
+          0.0,
+        ),
+        padding: EdgeInsets.symmetric(
+          horizontal: widget.count != null ? 12 : 14,
+          vertical: 6,
+        ),
+        decoration: BoxDecoration(
+          color: widget.selected ? HubPalette.ink : HubPalette.surface,
+          borderRadius: BorderRadius.circular(99),
+          border: Border.all(color: HubPalette.ink, width: 1.6),
+          boxShadow: [
+            if (!_pressed)
+              const BoxShadow(
+                color: HubPalette.ink,
+                offset: Offset(1.5, 2),
+              ),
+          ],
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              widget.label,
+              style: TextStyle(
+                fontSize: 12.5,
+                fontWeight: FontWeight.w800,
+                color: widget.selected ? Colors.white : HubPalette.ink,
+              ),
+            ),
+            if (widget.count != null) ...[
+              const SizedBox(width: 6),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
+                decoration: BoxDecoration(
+                  color: widget.selected
+                      ? HubPalette.emerald
+                      : HubPalette.surfaceSoft,
+                  borderRadius: BorderRadius.circular(99),
+                  border: Border.all(
+                    color: HubPalette.ink,
+                    width: 1.2,
+                  ),
+                ),
+                child: Text(
+                  '${widget.count}',
+                  style: const TextStyle(
+                    fontSize: 10.5,
+                    fontWeight: FontWeight.w900,
+                    color: HubPalette.ink,
+                  ),
+                ),
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 /// Clean white game card matching the Puzzle Hub reference grid cards
-/// with tactile press spring and subtle entrance motion.
+/// with neo-tactile border, hard offset shadow, and visible entrance cascade.
 class PuzzleGameCard extends StatefulWidget {
   const PuzzleGameCard({
     super.key,
@@ -621,6 +981,7 @@ class PuzzleGameCard extends StatefulWidget {
     required this.completedStages,
     required this.targetStages,
     required this.onTap,
+    this.onTapWithOrigin,
     this.showDetailedProgress = false,
   });
 
@@ -630,6 +991,7 @@ class PuzzleGameCard extends StatefulWidget {
   final int completedStages;
   final int targetStages;
   final VoidCallback onTap;
+  final ValueChanged<Offset>? onTapWithOrigin;
   final bool showDetailedProgress;
 
   @override
@@ -638,6 +1000,7 @@ class PuzzleGameCard extends StatefulWidget {
 
 class _PuzzleGameCardState extends State<PuzzleGameCard> {
   bool _pressed = false;
+  Offset? _lastTapGlobal;
 
   @override
   Widget build(BuildContext context) {
@@ -657,22 +1020,34 @@ class _PuzzleGameCardState extends State<PuzzleGameCard> {
     return TweenAnimationBuilder<double>(
       key: ValueKey('hub_card_${planet.id}'),
       tween: Tween(begin: 0.0, end: 1.0),
-      duration: Duration(milliseconds: 220 + (planet.id * 45)),
-      curve: Curves.easeOutCubic,
+      duration: Duration(milliseconds: 360 + (planet.id * 90)),
+      curve: Curves.easeOutBack,
       builder: (context, enter, child) {
+        final clamped = enter.clamp(0.0, 1.0);
         return Opacity(
-          opacity: enter,
+          opacity: clamped,
           child: Transform.translate(
-            offset: Offset(0, 14 * (1 - enter)),
-            child: child,
+            offset: Offset(0, 26 * (1 - enter)),
+            child: Transform.scale(
+              scale: 0.88 + 0.12 * enter,
+              child: child,
+            ),
           ),
         );
       },
       child: GestureDetector(
-        onTapDown: (_) => setState(() => _pressed = true),
-        onTapUp: (_) {
+        onTapDown: (d) {
+          _lastTapGlobal = d.globalPosition;
+          setState(() => _pressed = true);
+        },
+        onTapUp: (d) {
+          final origin = _lastTapGlobal ?? d.globalPosition;
           setState(() => _pressed = false);
-          widget.onTap();
+          if (widget.onTapWithOrigin != null) {
+            widget.onTapWithOrigin!(origin);
+          } else {
+            widget.onTap();
+          }
         },
         onTapCancel: () => setState(() => _pressed = false),
         child: AnimatedScale(
@@ -680,20 +1055,23 @@ class _PuzzleGameCardState extends State<PuzzleGameCard> {
           duration: const Duration(milliseconds: 110),
           curve: Curves.easeOutBack,
           child: AnimatedContainer(
-            duration: const Duration(milliseconds: 140),
+            duration: const Duration(milliseconds: 110),
+            transform: Matrix4.translationValues(
+              _pressed ? 2.0 : 0.0,
+              _pressed ? 2.5 : 0.0,
+              0.0,
+            ),
             padding: const EdgeInsets.all(9),
             decoration: BoxDecoration(
               color: HubPalette.surface,
-              borderRadius: BorderRadius.circular(18),
-              border: Border.all(
-                color: _pressed ? accent.withAlpha(130) : HubPalette.border,
-              ),
+              borderRadius: BorderRadius.circular(20),
+              border: Border.all(color: HubPalette.ink, width: 1.7),
               boxShadow: [
-                BoxShadow(
-                  color: const Color(0xFF1E2952).withAlpha(_pressed ? 8 : 18),
-                  blurRadius: _pressed ? 6 : 14,
-                  offset: Offset(0, _pressed ? 2 : 5),
-                ),
+                if (!_pressed)
+                  const BoxShadow(
+                    color: HubPalette.ink,
+                    offset: Offset(2.5, 3.5),
+                  ),
               ],
             ),
             child: Column(
@@ -788,20 +1166,18 @@ class _PuzzleGameCardState extends State<PuzzleGameCard> {
                     if (!showDetailedProgress) ...[
                       const SizedBox(width: 6),
                       Container(
-                        width: 28,
-                        height: 28,
+                        width: 30,
+                        height: 30,
                         decoration: BoxDecoration(
                           shape: BoxShape.circle,
                           color: unlocked ? accent : const Color(0xFFCBD5E1),
-                          boxShadow: unlocked
-                              ? [
-                                  BoxShadow(
-                                    color: accent.withAlpha(90),
-                                    blurRadius: 8,
-                                    offset: const Offset(0, 3),
-                                  ),
-                                ]
-                              : null,
+                          border: Border.all(color: HubPalette.ink, width: 1.5),
+                          boxShadow: const [
+                            BoxShadow(
+                              color: HubPalette.ink,
+                              offset: Offset(1.2, 1.8),
+                            ),
+                          ],
                         ),
                         child: Icon(
                           unlocked
@@ -823,7 +1199,7 @@ class _PuzzleGameCardState extends State<PuzzleGameCard> {
   }
 }
 
-/// 4-tab bottom bar matching the Puzzle Hub mockup.
+/// Floating pill 4-tab bottom navigation bar with active dark capsule pill.
 class PuzzleHubBottomNav extends StatelessWidget {
   const PuzzleHubBottomNav({
     super.key,
@@ -845,108 +1221,131 @@ class PuzzleHubBottomNav extends StatelessWidget {
       (Icons.person_outline_rounded, 'Profile', 0),
     ];
 
-    return Container(
-      decoration: const BoxDecoration(
-        color: HubPalette.surface,
-        border: Border(top: BorderSide(color: HubPalette.border)),
-        boxShadow: [
-          BoxShadow(
-            color: Color(0x0D1E2952),
-            blurRadius: 12,
-            offset: Offset(0, -3),
-          ),
-        ],
-      ),
-      child: SafeArea(
-        top: false,
-        child: SizedBox(
-          height: 58,
-          child: Row(
-            children: List.generate(items.length, (i) {
-              final (icon, label, badge) = items[i];
-              final selected = i == currentIndex;
-              return Expanded(
-                child: InkWell(
-                  onTap: () => onSelect(i),
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      AnimatedContainer(
-                        duration: const Duration(milliseconds: 180),
-                        width: selected ? 26 : 0,
-                        height: 3,
-                        margin: const EdgeInsets.only(bottom: 4),
-                        decoration: BoxDecoration(
-                          color: HubPalette.indigo,
-                          borderRadius: BorderRadius.circular(99),
-                        ),
-                      ),
-                      Stack(
-                        clipBehavior: Clip.none,
-                        children: [
-                          AnimatedScale(
-                            scale: selected ? 1.12 : 1.0,
-                            duration: const Duration(milliseconds: 180),
-                            curve: Curves.easeOutBack,
-                            child: Icon(
-                              icon,
-                              size: 22,
-                              color: selected
-                                  ? HubPalette.indigo
-                                  : HubPalette.inkMuted,
-                            ),
-                          ),
-                          if (i == 2 && badge > 0)
-                            Positioned(
-                              right: -9,
-                              top: -5,
-                              child: Container(
-                                key: const ValueKey(
-                                  'home-rewards-notification-badge',
-                                ),
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 5,
-                                  vertical: 1.5,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: HubPalette.amberDeep,
-                                  borderRadius: BorderRadius.circular(99),
-                                  border: Border.all(
-                                    color: Colors.white,
-                                    width: 1.2,
-                                  ),
-                                ),
-                                child: Text(
-                                  '$badge',
-                                  style: const TextStyle(
-                                    color: Colors.white,
-                                    fontSize: 9.5,
-                                    fontWeight: FontWeight.w900,
-                                  ),
-                                ),
-                              ),
-                            ),
-                        ],
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        label,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontSize: 10.5,
-                          fontWeight:
-                              selected ? FontWeight.w900 : FontWeight.w700,
-                          color: selected
-                              ? HubPalette.indigo
-                              : HubPalette.inkMuted,
-                        ),
-                      ),
-                    ],
+    return SafeArea(
+      top: false,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 4, 16, 10),
+        child: Center(
+          heightFactor: 1.0,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 460),
+            child: Container(
+              height: 58,
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+              decoration: BoxDecoration(
+                color: HubPalette.surface,
+                borderRadius: BorderRadius.circular(99),
+                border: Border.all(color: HubPalette.ink, width: 1.8),
+                boxShadow: const [
+                  BoxShadow(
+                    color: HubPalette.ink,
+                    offset: Offset(2, 3.5),
                   ),
-                ),
-              );
-            }),
+                ],
+              ),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: List.generate(items.length, (i) {
+                  final (icon, label, badge) = items[i];
+                  final selected = i == currentIndex;
+                  return Flexible(
+                    flex: selected ? 2 : 1,
+                    child: Semantics(
+                      label: label,
+                      button: true,
+                      selected: selected,
+                      child: GestureDetector(
+                        behavior: HitTestBehavior.opaque,
+                        onTap: () => onSelect(i),
+                        child: AnimatedContainer(
+                          duration: const Duration(milliseconds: 210),
+                          curve: Curves.easeOutCubic,
+                          height: 42,
+                          padding: EdgeInsets.symmetric(
+                            horizontal: selected ? 14 : 10,
+                          ),
+                          decoration: BoxDecoration(
+                            color: selected
+                                ? HubPalette.ink
+                                : Colors.transparent,
+                            borderRadius: BorderRadius.circular(99),
+                          ),
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Stack(
+                                clipBehavior: Clip.none,
+                                children: [
+                                  AnimatedScale(
+                                    scale: selected ? 1.08 : 1.0,
+                                    duration: const Duration(milliseconds: 180),
+                                    curve: Curves.easeOutBack,
+                                    child: Icon(
+                                      icon,
+                                      size: 21,
+                                      color: selected
+                                          ? Colors.white
+                                          : HubPalette.inkMuted,
+                                    ),
+                                  ),
+                                  if (i == 2 && badge > 0)
+                                    Positioned(
+                                      right: -8,
+                                      top: -5,
+                                      child: Container(
+                                        key: const ValueKey(
+                                          'home-rewards-notification-badge',
+                                        ),
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 5,
+                                          vertical: 1.2,
+                                        ),
+                                        decoration: BoxDecoration(
+                                          color: HubPalette.amberDeep,
+                                          borderRadius:
+                                              BorderRadius.circular(99),
+                                          border: Border.all(
+                                            color: HubPalette.ink,
+                                            width: 1.2,
+                                          ),
+                                        ),
+                                        child: Text(
+                                          '$badge',
+                                          style: const TextStyle(
+                                            color: Colors.white,
+                                            fontSize: 9.5,
+                                            fontWeight: FontWeight.w900,
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                ],
+                              ),
+                              if (selected) ...[
+                                const SizedBox(width: 6),
+                                Flexible(
+                                  child: Text(
+                                    label,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(
+                                      fontSize: 12.5,
+                                      fontWeight: FontWeight.w900,
+                                      color: Colors.white,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  );
+                }),
+              ),
+            ),
           ),
         ),
       ),

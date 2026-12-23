@@ -909,14 +909,14 @@ class _RateUsModalState extends State<RateUsModal> {
   Widget build(BuildContext context) {
     final state = GameState.instance;
     return _ArcadeModalFrame(
-      title: 'Rate World Puzzle',
+      title: 'Rate Game Box',
       icon: Icons.star_rounded,
       widthFactor: 0.86,
       heightFactor: 0.72,
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          const Text('Enjoying the 8 Planets Adventure?'),
+          const Text('Enjoying Game Box?'),
           const SizedBox(height: 12),
           Wrap(
             alignment: WrapAlignment.center,
@@ -1119,6 +1119,8 @@ class SettingsModal extends StatelessWidget {
                     children: [
                       _SettingsToggle(
                         title: 'Background Music',
+                        icon: Icons.music_note_rounded,
+                        badgeColor: const Color(0xFF9FA8FA),
                         value: audio.musicEnabled,
                         onChanged: (enabled) {
                           unawaited(
@@ -1142,6 +1144,8 @@ class SettingsModal extends StatelessWidget {
                       const SizedBox(height: 5),
                       _SettingsToggle(
                         title: 'Sound Effects',
+                        icon: Icons.volume_up_rounded,
+                        badgeColor: const Color(0xFFF2AEFC),
                         value: FeedbackService.soundEnabled,
                         onChanged: (enabled) async {
                           await state.toggleSound(enabled);
@@ -1162,6 +1166,8 @@ class SettingsModal extends StatelessWidget {
                       const SizedBox(height: 5),
                       _SettingsToggle(
                         title: 'Haptic Vibration',
+                        icon: Icons.auto_awesome_rounded,
+                        badgeColor: const Color(0xFFF6BD4B),
                         value: FeedbackService.vibrationEnabled,
                         onChanged: (enabled) async {
                           await state.toggleVibration(enabled);
@@ -1319,11 +1325,15 @@ class ResumeGameModal extends StatelessWidget {
 
 class _SettingsToggle extends StatelessWidget {
   final String title;
+  final IconData icon;
+  final Color badgeColor;
   final bool value;
   final ValueChanged<bool> onChanged;
 
   const _SettingsToggle({
     required this.title,
+    required this.icon,
+    required this.badgeColor,
     required this.value,
     required this.onChanged,
   });
@@ -1331,15 +1341,27 @@ class _SettingsToggle extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
       child: Row(
         children: [
+          Container(
+            width: 34,
+            height: 34,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: badgeColor,
+              borderRadius: BorderRadius.circular(10),
+              border: Border.all(color: Colors.black, width: 1.5),
+            ),
+            child: Icon(icon, color: Colors.black87, size: 18),
+          ),
+          const SizedBox(width: 10),
           Expanded(
             child: Text(
               title,
               style: const TextStyle(
                 color: Colors.white,
-                fontSize: 16,
+                fontSize: 15,
                 fontWeight: FontWeight.w800,
               ),
             ),
@@ -1348,7 +1370,7 @@ class _SettingsToggle extends StatelessWidget {
             value: value,
             onChanged: onChanged,
             activeTrackColor: const Color(0xFF7655E8),
-            activeThumbColor: Colors.black,
+            activeThumbColor: Colors.white,
             inactiveTrackColor: Colors.white24,
             inactiveThumbColor: Colors.white70,
           ),
@@ -1365,7 +1387,7 @@ class ExitConfirmModal extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return _ArcadeModalFrame(
-      title: 'Exit World Puzzle?',
+      title: 'Exit Game Box?',
       icon: Icons.exit_to_app_rounded,
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,

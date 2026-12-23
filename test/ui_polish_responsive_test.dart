@@ -18,10 +18,12 @@ void main() {
   testWidgets(
       'MainHubScreen and EightPlanetsScreen fit representative viewports',
       (tester) async {
-    SharedPreferences.setMockInitialValues({});
+    SharedPreferences.setMockInitialValues({'playerName': 'Player_Abdullah'});
     final state = GameState.instance;
     await state.init();
+    expect(state.playerName, 'Player');
     await state.resetAllProgress();
+    expect(state.playerName, 'Player');
 
     const sizes = [
       Size(320, 568),
@@ -45,8 +47,10 @@ void main() {
       await tester.pump(const Duration(milliseconds: 250));
       expect(tester.takeException(), isNull, reason: 'MainHub at $size');
       expect(find.text('Daily Challenge'), findsOneWidget);
+      expect(find.textContaining('Hi Player'), findsOneWidget);
+      expect(find.textContaining('Abdullah'), findsNothing);
       expect(find.text('Play Now'), findsOneWidget);
-      await tester.tap(find.text('Profile'));
+      await tester.tap(find.byIcon(Icons.person_outline_rounded));
       await tester.pump(const Duration(milliseconds: 150));
       expect(find.byType(AstronautAndRobotMascot), findsOneWidget);
 

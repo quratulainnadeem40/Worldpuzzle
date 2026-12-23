@@ -24,19 +24,25 @@ class _SplashScreenState extends State<SplashScreen>
     super.initState();
     _introCtrl = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 1350),
-    )..forward();
+      duration: const Duration(milliseconds: 2100),
+    );
     _progressCtrl = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 1200),
+      duration: const Duration(milliseconds: 1850),
     );
-    _boot();
+
+    // Wait for first painted frame so cold-start jitter never skips opening draw.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      _introCtrl.forward();
+      _boot();
+    });
   }
 
   Future<void> _boot() async {
     final progressAnimation = _progressCtrl.animateTo(
-      0.85,
-      duration: const Duration(milliseconds: 1200),
+      0.88,
+      duration: const Duration(milliseconds: 1850),
       curve: Curves.easeInOut,
     );
 
@@ -45,12 +51,15 @@ class _SplashScreenState extends State<SplashScreen>
     unawaited(AudioManager.instance.playSplashMusic());
     unawaited(AudioManager.instance.playSplashVoice());
 
-    await progressAnimation;
+    await Future.wait([
+      progressAnimation,
+      _waitIntroComplete(),
+    ]);
     if (!mounted) return;
 
     await _progressCtrl.animateTo(
       1.0,
-      duration: const Duration(milliseconds: 300),
+      duration: const Duration(milliseconds: 260),
       curve: Curves.easeOut,
     );
     if (!mounted) return;
@@ -61,9 +70,24 @@ class _SplashScreenState extends State<SplashScreen>
     Navigator.of(context).pushReplacement(
       buildSmoothGameRoute(
         const MainHubScreen(),
-        duration: const Duration(milliseconds: 520),
+        duration: const Duration(milliseconds: 680),
       ),
     );
+  }
+
+  Future<void> _waitIntroComplete() async {
+    if (_introCtrl.isCompleted) return;
+    final c = Completer<void>();
+    void listener(AnimationStatus status) {
+      if (status == AnimationStatus.completed ||
+          status == AnimationStatus.dismissed) {
+        _introCtrl.removeStatusListener(listener);
+        if (!c.isCompleted) c.complete();
+      }
+    }
+
+    _introCtrl.addStatusListener(listener);
+    await c.future;
   }
 
   @override
@@ -75,7 +99,7 @@ class _SplashScreenState extends State<SplashScreen>
 
   @override
   Widget build(BuildContext context) {
-    const titleText = 'Puzzle Hub';
+    const titleText = 'Game Box';
 
     return Scaffold(
       backgroundColor: HubPalette.bgTop,
@@ -88,15 +112,26 @@ class _SplashScreenState extends State<SplashScreen>
                 animation: Listenable.merge([_introCtrl, _progressCtrl]),
                 builder: (context, _) {
                   final t = _introCtrl.value;
-                  // Stage 1 (0.00 -> 0.44): Stroke draws rounded logo outline
-                  final drawFrac = (t / 0.44).clamp(0.0, 1.0);
-                  // Stage 2 (0.24 -> 0.78): Liquid wave fills badge cleanly
-                  final fillFrac = ((t - 0.24) / 0.54).clamp(0.0, 1.0);
-                  // Stage 3 (0.34 -> 0.88): Title types in + subtitle/curtain rises
-                  final typeFrac = ((t - 0.34) / 0.46).clamp(0.0, 1.0);
-                  final charCount =
-                      (titleText.length * typeFrac).ceil().clamp(0, titleText.length);
-                  final subReveal = ((t - 0.55) / 0.35).clamp(0.0, 1.0);
+                  // Stage 1 (0.00 -> 0.36): Glowing border stroke draws itself
+                  final drawFrac = (t / 0.36).clamp(0.0, 1.0);
+                  // Stage 2 (0.20 -> 0.64): Dramatic liquid wave fills badge
+                  final fillFrac = ((t - 0.20) / 0.44).clamp(0.0, 1.0);
+                  // Stage 3 (0.42 -> 0.88): Staggered 4-tile pop inside badge
+                  final tiles = [
+                    for (var i = 0; i < 4; i++)
+                      Curves.easeOutBack.transform(
+                        ((t - (0.42 + i * 0.08)) / 0.20).clamp(0.0, 1.0),
+                      ),
+                  ];
+                  // Stage 4 (0.45 -> 0.88): Typewriter title + curtain reveal
+                  final typeFrac = ((t - 0.45) / 0.40).clamp(0.0, 1.0);
+                  final charCount = (titleText.length * typeFrac)
+                      .ceil()
+                      .clamp(0, titleText.length);
+                  final showCursor = t >= 0.45 && t < 0.92;
+                  final subReveal = Curves.easeOutCubic.transform(
+                    ((t - 0.56) / 0.32).clamp(0.0, 1.0),
+                  );
                   final pct = (_progressCtrl.value * 100).round();
 
                   return Column(
@@ -105,20 +140,37 @@ class _SplashScreenState extends State<SplashScreen>
                       // Shared-element Hero carries badge straight to Home header
                       Hero(
                         tag: 'puzzle-hub-logo',
+                        flightShuttleBuilder: (
+                          _,
+                          animation,
+                          __,
+                          ___,
+                          toHeroContext,
+                        ) {
+                          return ScaleTransition(
+                            scale: Tween<double>(begin: 1.08, end: 1.0).animate(
+                              CurvedAnimation(
+                                parent: animation,
+                                curve: Curves.easeOutBack,
+                              ),
+                            ),
+                            child: toHeroContext.widget,
+                          );
+                        },
                         child: Material(
                           type: MaterialType.transparency,
                           child: _SplashLiquidLogoBadge(
-                            size: 112,
+                            size: 116,
                             drawFraction: drawFrac,
                             fillFraction: fillFrac,
-                            wavePhase: t * math.pi * 4,
+                            wavePhase: t * math.pi * 6,
+                            tileScales: tiles,
                           ),
                         ),
                       ),
                       const SizedBox(height: 22),
-                      // Typewriter title reveal
                       Text(
-                        titleText.substring(0, charCount),
+                        '${titleText.substring(0, charCount)}${showCursor ? '|' : ''}',
                         style: const TextStyle(
                           fontSize: 32,
                           fontWeight: FontWeight.w900,
@@ -130,7 +182,7 @@ class _SplashScreenState extends State<SplashScreen>
                       Opacity(
                         opacity: subReveal,
                         child: Transform.translate(
-                          offset: Offset(0, 12 * (1 - subReveal)),
+                          offset: Offset(0, 16 * (1 - subReveal)),
                           child: const Text(
                             'Multiple Puzzle Games Collection',
                             textAlign: TextAlign.center,
@@ -144,48 +196,51 @@ class _SplashScreenState extends State<SplashScreen>
                       ),
                       const SizedBox(height: 36),
                       Opacity(
-                        opacity: 0.4 + 0.6 * subReveal,
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Container(
-                              width: 220,
-                              height: 10,
-                              padding: const EdgeInsets.all(2),
-                              decoration: BoxDecoration(
-                                color: HubPalette.surface,
-                                borderRadius: BorderRadius.circular(14),
-                                border: Border.all(color: HubPalette.border),
-                              ),
-                              child: ClipRRect(
-                                borderRadius: BorderRadius.circular(10),
-                                child: FractionallySizedBox(
-                                  alignment: Alignment.centerLeft,
-                                  widthFactor:
-                                      _progressCtrl.value.clamp(0.05, 1.0),
-                                  child: Container(
-                                    decoration: const BoxDecoration(
-                                      gradient: LinearGradient(
-                                        colors: [
-                                          HubPalette.indigo,
-                                          HubPalette.violet,
-                                        ],
+                        opacity: 0.35 + 0.65 * subReveal,
+                        child: Transform.translate(
+                          offset: Offset(0, 12 * (1 - subReveal)),
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Container(
+                                width: 220,
+                                height: 10,
+                                padding: const EdgeInsets.all(2),
+                                decoration: BoxDecoration(
+                                  color: HubPalette.surface,
+                                  borderRadius: BorderRadius.circular(14),
+                                  border: Border.all(color: HubPalette.border),
+                                ),
+                                child: ClipRRect(
+                                  borderRadius: BorderRadius.circular(10),
+                                  child: FractionallySizedBox(
+                                    alignment: Alignment.centerLeft,
+                                    widthFactor:
+                                        _progressCtrl.value.clamp(0.05, 1.0),
+                                    child: Container(
+                                      decoration: const BoxDecoration(
+                                        gradient: LinearGradient(
+                                          colors: [
+                                            HubPalette.indigo,
+                                            HubPalette.violet,
+                                          ],
+                                        ),
                                       ),
                                     ),
                                   ),
                                 ),
                               ),
-                            ),
-                            const SizedBox(height: 10),
-                            Text(
-                              'Loading Games • $pct%',
-                              style: const TextStyle(
-                                color: HubPalette.inkMuted,
-                                fontSize: 12.5,
-                                fontWeight: FontWeight.w700,
+                              const SizedBox(height: 10),
+                              Text(
+                                'Loading Games • $pct%',
+                                style: const TextStyle(
+                                  color: HubPalette.inkMuted,
+                                  fontSize: 12.5,
+                                  fontWeight: FontWeight.w700,
+                                ),
                               ),
-                            ),
-                          ],
+                            ],
+                          ),
                         ),
                       ),
                     ],
@@ -206,41 +261,40 @@ class _SplashLiquidLogoBadge extends StatelessWidget {
     required this.drawFraction,
     required this.fillFraction,
     required this.wavePhase,
+    required this.tileScales,
   });
 
   final double size;
   final double drawFraction;
   final double fillFraction;
   final double wavePhase;
+  final List<double> tileScales;
 
   @override
   Widget build(BuildContext context) {
     final radius = size * 0.28;
     return Transform.scale(
-      scale: 0.88 + 0.12 * Curves.easeOutBack.transform(drawFraction),
+      scale: 0.84 + 0.16 * Curves.easeOutBack.transform(drawFraction),
       child: SizedBox(
         width: size,
         height: size,
         child: Stack(
           fit: StackFit.expand,
           children: [
-            // Soft outer halo once filled
-            if (fillFraction > 0.6)
+            if (fillFraction > 0.45)
               Container(
                 decoration: BoxDecoration(
                   borderRadius: BorderRadius.circular(radius),
                   boxShadow: [
                     BoxShadow(
                       color: HubPalette.indigo
-                          .withAlpha(((fillFraction - 0.6) * 200).round()),
-                      blurRadius: size * 0.3,
+                          .withAlpha(((fillFraction - 0.45) * 210).round()),
+                      blurRadius: size * 0.34,
                       offset: Offset(0, size * 0.1),
                     ),
                   ],
                 ),
               ),
-
-            // Liquid fill clipped inside rounded square
             ClipRRect(
               borderRadius: BorderRadius.circular(radius),
               child: CustomPaint(
@@ -250,20 +304,9 @@ class _SplashLiquidLogoBadge extends StatelessWidget {
                 ),
               ),
             ),
-
-            // Interlocking puzzle emblem fades & pops in over liquid
-            Opacity(
-              opacity: ((fillFraction - 0.25) / 0.6).clamp(0.0, 1.0),
-              child: Transform.scale(
-                scale: 0.72 +
-                    0.28 *
-                        Curves.easeOutBack
-                            .transform(((fillFraction - 0.2) / 0.8).clamp(0.0, 1.0)),
-                child: CustomPaint(painter: PuzzleLogoMarkPainter()),
-              ),
+            CustomPaint(
+              painter: PuzzleLogoMarkPainter(tileScales: tileScales),
             ),
-
-            // Animated border stroke draw ("02 Logo draw")
             CustomPaint(
               painter: _LogoOutlineDrawPainter(
                 progress: drawFraction,
@@ -290,16 +333,17 @@ class _LogoOutlineDrawPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     if (progress <= 0) return;
     final rect = Offset.zero & size;
-    final rrect = RRect.fromRectAndRadius(rect.deflate(2), Radius.circular(radius));
+    final rrect =
+        RRect.fromRectAndRadius(rect.deflate(2.5), Radius.circular(radius));
     final fullPath = Path()..addRRect(rrect);
 
     final metrics = fullPath.computeMetrics().toList();
     final drawPath = Path();
+    Offset? tip;
     for (final metric in metrics) {
-      drawPath.addPath(
-        metric.extractPath(0, metric.length * progress.clamp(0.0, 1.0)),
-        Offset.zero,
-      );
+      final len = metric.length * progress.clamp(0.0, 1.0);
+      drawPath.addPath(metric.extractPath(0, len), Offset.zero);
+      tip = metric.getTangentForOffset(len)?.position;
     }
 
     canvas.drawPath(
@@ -307,9 +351,22 @@ class _LogoOutlineDrawPainter extends CustomPainter {
       Paint()
         ..color = HubPalette.indigo
         ..style = PaintingStyle.stroke
-        ..strokeWidth = 3.5
+        ..strokeWidth = 4.5
         ..strokeCap = StrokeCap.round,
     );
+
+    if (tip != null && progress < 0.99) {
+      canvas.drawCircle(
+        tip,
+        7.5,
+        Paint()..color = HubPalette.violet.withAlpha(90),
+      );
+      canvas.drawCircle(
+        tip,
+        3.8,
+        Paint()..color = Colors.white,
+      );
+    }
   }
 
   @override
@@ -339,14 +396,14 @@ class _LiquidBadgePainter extends CustomPainter {
     if (fillFraction >= 0.995) {
       wavePath.addRect(Offset.zero & size);
     } else {
-      final amp = math.sin(fillFraction * math.pi) * (size.height * 0.08);
+      final amp = math.sin(fillFraction * math.pi) * (size.height * 0.12);
       wavePath.moveTo(0, size.height);
       wavePath.lineTo(0, waterY);
-      const steps = 24;
+      const steps = 28;
       for (var i = 0; i <= steps; i++) {
         final x = (size.width / steps) * i;
         final y =
-            waterY + math.sin((x / size.width) * math.pi * 2 + wavePhase) * amp;
+            waterY + math.sin((x / size.width) * math.pi * 2.2 + wavePhase) * amp;
         wavePath.lineTo(x, y);
       }
       wavePath.lineTo(size.width, size.height);

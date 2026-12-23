@@ -299,7 +299,7 @@ class _WorldsAndExtrasScreenState extends State<WorldsAndExtrasScreen> {
       ),
       _HubFeatureTile(
         title: 'Exit',
-        subtitle: 'Save & close World Puzzle',
+        subtitle: 'Save & close Game Box',
         icon: Icons.exit_to_app_rounded,
         color: const Color(0xFF4ADE80),
         onTap: () => showHubModal(context, const ExitConfirmModal()),

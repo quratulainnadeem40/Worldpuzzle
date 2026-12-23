@@ -1,5 +1,5 @@
 name: world_puzzle
-description: WORLD PUZZLE - Explore • Solve • Win (3D Arcade UI/UX, Offline-First)
+description: Game Box - Multiple Trending Puzzle Games Collection
 publish_to: 'none'
 version: 1.0.0+1
 
@@ -29,7 +29,8 @@ flutter:
   uses-material-design: true
 
   assets:
-    - mockup/Glossy_Cosmic_World_Puzzle_Icons.png
+    - assets/icons/game_box_icon.png
+    - assets/icons/puzzle_hub_icon.png
     - assets/images/planet1/
     - assets/audio/
     - assets/audio/bgm/
@@ -56,7 +57,12 @@ flutter:
 flutter_launcher_icons:
   android: true
   ios: false
-  image_path: "mockup/Glossy_Cosmic_World_Puzzle_Icons.png"
+  image_path: "assets/icons/game_box_icon.png"
   min_sdk_android: 21
-  adaptive_icon_background: "#02072C"
-  adaptive_icon_foreground: "mockup/Glossy_Cosmic_World_Puzzle_Icons.png"
+  adaptive_icon_background: "#5E35E8"
+  adaptive_icon_foreground: "assets/icons/game_box_icon.png"
+  web:
+    generate: true
+    image_path: "assets/icons/game_box_icon.png"
+    background_color: "#5E35E8"
+    theme_color: "#5E35E8"

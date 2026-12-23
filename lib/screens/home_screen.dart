@@ -111,7 +111,11 @@ class _MainHubScreenState extends State<MainHubScreen> with RouteAware {
     }
   }
 
-  void _openPlanetDestination(BuildContext context, PlanetConfig planet) {
+  void _openPlanetDestination(
+    BuildContext context,
+    PlanetConfig planet, {
+    Offset? origin,
+  }) {
     final state = GameState.instance;
     if (!state.isPlanetUnlocked(planet.id)) {
       FeedbackService.error();
@@ -136,7 +140,7 @@ class _MainHubScreenState extends State<MainHubScreen> with RouteAware {
       PuzzleMechanic.game2048 => const Game2048EntryScreen(),
     };
     Navigator.of(context).push(
-      buildSmoothGameRoute(destination),
+      buildSmoothGameRoute(destination, origin: origin),
     );
   }
 
@@ -163,6 +167,7 @@ class _MainHubScreenState extends State<MainHubScreen> with RouteAware {
 
         return Scaffold(
           backgroundColor: HubPalette.bgTop,
+          extendBody: true,
           body: PuzzleHubBackdrop(
             child: IndexedStack(
               index: _tabIndex,
@@ -229,7 +234,10 @@ class _MainHubScreenState extends State<MainHubScreen> with RouteAware {
                             tag: 'puzzle-hub-logo',
                             child: Material(
                               type: MaterialType.transparency,
-                              child: PuzzleHubLogoBadge(size: 40),
+                              child: PuzzleHubLogoBadge(
+                                size: 40,
+                                animateSheen: true,
+                              ),
                             ),
                           ),
                           const SizedBox(width: 10),
@@ -238,7 +246,7 @@ class _MainHubScreenState extends State<MainHubScreen> with RouteAware {
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Text(
-                                  'Hi, ${state.playerName}! 👋',
+                                  'Hi ${state.playerName}! 👋',
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
                                   style: const TextStyle(
@@ -262,98 +270,86 @@ class _MainHubScreenState extends State<MainHubScreen> with RouteAware {
                           ),
                           const SizedBox(width: 8),
                           // Coin Pill -> opens Cosmic Shop
-                          Material(
-                            color: HubPalette.surface,
-                            borderRadius: BorderRadius.circular(20),
-                            child: InkWell(
-                              borderRadius: BorderRadius.circular(20),
-                              onTap: () {
-                                FeedbackService.navigation();
-                                showHubModal(context, const ShopModal());
-                              },
-                              child: Container(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 10,
-                                  vertical: 7,
+                          GestureDetector(
+                            onTap: () {
+                              FeedbackService.navigation();
+                              showHubModal(context, const ShopModal());
+                            },
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 10,
+                                vertical: 7,
+                              ),
+                              decoration: BoxDecoration(
+                                color: HubPalette.surface,
+                                borderRadius: BorderRadius.circular(99),
+                                border: Border.all(
+                                  color: HubPalette.ink,
+                                  width: 1.7,
                                 ),
-                                decoration: BoxDecoration(
-                                  borderRadius: BorderRadius.circular(20),
-                                  border: Border.all(color: HubPalette.border),
-                                  boxShadow: const [
-                                    BoxShadow(
-                                      color: Color(0x0B1E2952),
-                                      blurRadius: 8,
-                                      offset: Offset(0, 3),
+                                boxShadow: const [
+                                  BoxShadow(
+                                    color: HubPalette.ink,
+                                    offset: Offset(1.5, 2),
+                                  ),
+                                ],
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  const Icon(
+                                    Icons.monetization_on_rounded,
+                                    size: 17,
+                                    color: HubPalette.gold,
+                                  ),
+                                  const SizedBox(width: 5),
+                                  TweenAnimationBuilder<int>(
+                                    tween: IntTween(
+                                      begin: state.coins,
+                                      end: state.coins,
                                     ),
-                                  ],
-                                ),
-                                child: Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    const Icon(
-                                      Icons.monetization_on_rounded,
-                                      size: 17,
-                                      color: HubPalette.gold,
+                                    duration: const Duration(
+                                      milliseconds: 260,
                                     ),
-                                    const SizedBox(width: 5),
-                                    TweenAnimationBuilder<int>(
-                                      tween: IntTween(
-                                        begin: state.coins,
-                                        end: state.coins,
-                                      ),
-                                      duration: const Duration(
-                                        milliseconds: 260,
-                                      ),
-                                      builder: (_, val, __) => Text(
-                                        '$val',
-                                        style: const TextStyle(
-                                          fontSize: 13,
-                                          fontWeight: FontWeight.w900,
-                                          color: HubPalette.ink,
-                                        ),
+                                    builder: (_, val, __) => Text(
+                                      '$val',
+                                      style: const TextStyle(
+                                        fontSize: 13,
+                                        fontWeight: FontWeight.w900,
+                                        color: HubPalette.ink,
                                       ),
                                     ),
-                                    const SizedBox(width: 6),
-                                    Container(
-                                      width: 18,
-                                      height: 18,
-                                      decoration: const BoxDecoration(
-                                        shape: BoxShape.circle,
-                                        color: HubPalette.indigo,
-                                      ),
-                                      child: const Icon(
-                                        Icons.add_rounded,
-                                        size: 13,
-                                        color: Colors.white,
+                                  ),
+                                  const SizedBox(width: 6),
+                                  Container(
+                                    width: 18,
+                                    height: 18,
+                                    decoration: BoxDecoration(
+                                      shape: BoxShape.circle,
+                                      color: HubPalette.indigo,
+                                      border: Border.all(
+                                        color: HubPalette.ink,
+                                        width: 1.1,
                                       ),
                                     ),
-                                  ],
-                                ),
+                                    child: const Icon(
+                                      Icons.add_rounded,
+                                      size: 12,
+                                      color: Colors.white,
+                                    ),
+                                  ),
+                                ],
                               ),
                             ),
                           ),
-                          const SizedBox(width: 6),
-                          Material(
-                            color: HubPalette.surface,
-                            shape: const CircleBorder(
-                              side: BorderSide(color: HubPalette.border),
-                            ),
-                            child: InkWell(
-                              customBorder: const CircleBorder(),
-                              onTap: () {
-                                FeedbackService.navigation();
-                                showHubModal(context, const SettingsModal());
-                              },
-                              child: const SizedBox(
-                                width: 38,
-                                height: 38,
-                                child: Icon(
-                                  Icons.settings_outlined,
-                                  size: 20,
-                                  color: HubPalette.ink,
-                                ),
-                              ),
-                            ),
+                          const SizedBox(width: 8),
+                          NeoCircleIconButton(
+                            icon: Icons.settings_outlined,
+                            size: 40,
+                            onTap: () {
+                              FeedbackService.navigation();
+                              showHubModal(context, const SettingsModal());
+                            },
                           ),
                         ],
                       ),
@@ -384,43 +380,28 @@ class _MainHubScreenState extends State<MainHubScreen> with RouteAware {
 
                       // Category Filter Chips
                       SizedBox(
-                        height: 36,
+                        height: 40,
                         child: ListView.separated(
                           scrollDirection: Axis.horizontal,
+                          padding: const EdgeInsets.only(bottom: 4),
                           itemCount: HubCategory.values.length,
                           separatorBuilder: (_, __) =>
                               const SizedBox(width: 8),
                           itemBuilder: (_, idx) {
                             final cat = HubCategory.values[idx];
                             final selected = cat == _homeCategory;
-                            return ChoiceChip(
-                              label: Text(cat.label),
+                            final count = kPlanets
+                                .take(kLastProgressionPlanetId)
+                                .where((p) => p.matchesCategory(cat))
+                                .length;
+                            return NeoCategoryPill(
+                              label: cat.label,
                               selected: selected,
-                              showCheckmark: false,
-                              onSelected: (_) {
+                              count: count,
+                              onTap: () {
                                 FeedbackService.navigation();
                                 setState(() => _homeCategory = cat);
                               },
-                              labelStyle: TextStyle(
-                                fontSize: 12,
-                                fontWeight: FontWeight.w800,
-                                color: selected
-                                    ? Colors.white
-                                    : HubPalette.inkMuted,
-                              ),
-                              backgroundColor: HubPalette.surface,
-                              selectedColor: HubPalette.indigo,
-                              side: BorderSide(
-                                color: selected
-                                    ? HubPalette.indigo
-                                    : HubPalette.border,
-                              ),
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(12),
-                              ),
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 10,
-                              ),
                             );
                           },
                         ),
@@ -476,7 +457,7 @@ class _MainHubScreenState extends State<MainHubScreen> with RouteAware {
 
               // Popular Games 2-column grid
               SliverPadding(
-                padding: const EdgeInsets.fromLTRB(16, 0, 16, 18),
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 94),
                 sliver: SliverLayoutBuilder(
                   builder: (context, constraints) {
                     final wide = constraints.crossAxisExtent >= 640;
@@ -509,6 +490,11 @@ class _MainHubScreenState extends State<MainHubScreen> with RouteAware {
                             targetStages: target,
                             onTap: () =>
                                 _openPlanetDestination(context, planet),
+                            onTapWithOrigin: (origin) => _openPlanetDestination(
+                              context,
+                              planet,
+                              origin: origin,
+                            ),
                           );
                         },
                         childCount: games.length,
@@ -542,8 +528,9 @@ class _DailyChallengeHeroBanner extends StatefulWidget {
 }
 
 class _DailyChallengeHeroBannerState extends State<_DailyChallengeHeroBanner>
-    with SingleTickerProviderStateMixin {
+    with TickerProviderStateMixin {
   late final AnimationController _floatCtrl;
+  late final AnimationController _sheenCtrl;
 
   @override
   void initState() {
@@ -552,11 +539,16 @@ class _DailyChallengeHeroBannerState extends State<_DailyChallengeHeroBanner>
       vsync: this,
       duration: const Duration(milliseconds: 1900),
     )..repeat(reverse: true);
+    _sheenCtrl = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 3400),
+    )..repeat();
   }
 
   @override
   void dispose() {
     _floatCtrl.dispose();
+    _sheenCtrl.dispose();
     super.dispose();
   }
 
@@ -566,37 +558,72 @@ class _DailyChallengeHeroBannerState extends State<_DailyChallengeHeroBanner>
     final featuredName = widget.featuredName;
     final onPlayNow = widget.onPlayNow;
     return Container(
-      padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(22),
-        gradient: const LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [
-            Color(0xFF5A4DF5),
-            Color(0xFF7B3AED),
-            Color(0xFF4338CA),
-          ],
-        ),
-        boxShadow: [
+        border: Border.all(color: HubPalette.ink, width: 1.8),
+        boxShadow: const [
           BoxShadow(
-            color: HubPalette.indigo.withAlpha(75),
-            blurRadius: 18,
-            offset: const Offset(0, 8),
+            color: HubPalette.ink,
+            offset: Offset(2.5, 4),
           ),
         ],
       ),
-      child: Stack(
-        children: [
-          Positioned(
-            right: -6,
-            top: -4,
-            child: Icon(
-              Icons.extension_rounded,
-              size: 74,
-              color: Colors.white.withAlpha(24),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(20),
+        child: Container(
+          padding: const EdgeInsets.all(16),
+          decoration: const BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [
+                Color(0xFF5A4DF5),
+                Color(0xFF7B3AED),
+                Color(0xFF4338CA),
+              ],
             ),
           ),
+        child: Stack(
+          children: [
+            Positioned.fill(
+              child: AnimatedBuilder(
+                animation: _sheenCtrl,
+                builder: (context, _) {
+                  if (_sheenCtrl.value > 0.34) return const SizedBox.shrink();
+                  final sweep = (_sheenCtrl.value / 0.34) * 3.0 - 1.5;
+                  return IgnorePointer(
+                    child: Align(
+                      alignment: Alignment(sweep, 0),
+                      child: Transform.rotate(
+                        angle: 0.35,
+                        child: Container(
+                          width: 48,
+                          height: 180,
+                          decoration: BoxDecoration(
+                            gradient: LinearGradient(
+                              colors: [
+                                Colors.white.withAlpha(0),
+                                Colors.white.withAlpha(42),
+                                Colors.white.withAlpha(0),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  );
+                },
+              ),
+            ),
+            Positioned(
+              right: -6,
+              top: -4,
+              child: Icon(
+                Icons.extension_rounded,
+                size: 74,
+                color: Colors.white.withAlpha(24),
+              ),
+            ),
           Row(
             children: [
               Expanded(
@@ -687,56 +714,54 @@ class _DailyChallengeHeroBannerState extends State<_DailyChallengeHeroBanner>
                             ],
                           ),
                         ),
-                        Material(
-                          color: Colors.transparent,
-                          child: InkWell(
-                            borderRadius: BorderRadius.circular(99),
-                            onTap: onPlayNow,
-                            child: Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 14,
-                                vertical: 8,
-                              ),
-                              decoration: BoxDecoration(
-                                gradient: const LinearGradient(
-                                  colors: [
-                                    HubPalette.amber,
-                                    HubPalette.amberDeep,
-                                  ],
-                                ),
-                                borderRadius: BorderRadius.circular(99),
-                                boxShadow: [
-                                  BoxShadow(
-                                    color:
-                                        HubPalette.amberDeep.withAlpha(110),
-                                    blurRadius: 10,
-                                    offset: const Offset(0, 4),
-                                  ),
+                        GestureDetector(
+                          onTap: onPlayNow,
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 14,
+                              vertical: 8,
+                            ),
+                            decoration: BoxDecoration(
+                              gradient: const LinearGradient(
+                                colors: [
+                                  HubPalette.amber,
+                                  HubPalette.amberDeep,
                                 ],
                               ),
-                              child: const Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Flexible(
-                                    child: Text(
-                                      'Play Now',
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: TextStyle(
-                                        fontSize: 13,
-                                        fontWeight: FontWeight.w900,
-                                        color: Colors.white,
-                                      ),
+                              borderRadius: BorderRadius.circular(99),
+                              border: Border.all(
+                                color: HubPalette.ink,
+                                width: 1.6,
+                              ),
+                              boxShadow: const [
+                                BoxShadow(
+                                  color: HubPalette.ink,
+                                  offset: Offset(1.5, 2),
+                                ),
+                              ],
+                            ),
+                            child: const Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Flexible(
+                                  child: Text(
+                                    'Play Now',
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(
+                                      fontSize: 13,
+                                      fontWeight: FontWeight.w900,
+                                      color: Colors.white,
                                     ),
                                   ),
-                                  SizedBox(width: 3),
-                                  Icon(
-                                    Icons.chevron_right_rounded,
-                                    size: 17,
-                                    color: Colors.white,
-                                  ),
-                                ],
-                              ),
+                                ),
+                                SizedBox(width: 3),
+                                Icon(
+                                  Icons.chevron_right_rounded,
+                                  size: 17,
+                                  color: Colors.white,
+                                ),
+                              ],
                             ),
                           ),
                         ),
@@ -787,6 +812,8 @@ class _DailyChallengeHeroBannerState extends State<_DailyChallengeHeroBanner>
           ),
         ],
       ),
+    ),
+    ),
     );
   }
 }
@@ -819,7 +846,7 @@ class _ProfileTab extends StatelessWidget {
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 720),
           child: ListView(
-            padding: const EdgeInsets.fromLTRB(16, 14, 16, 20),
+            padding: const EdgeInsets.fromLTRB(16, 14, 16, 94),
             children: [
               const Text(
                 'Player Profile',
@@ -835,12 +862,11 @@ class _ProfileTab extends StatelessWidget {
                 decoration: BoxDecoration(
                   color: HubPalette.surface,
                   borderRadius: BorderRadius.circular(20),
-                  border: Border.all(color: HubPalette.border),
+                  border: Border.all(color: HubPalette.ink, width: 1.7),
                   boxShadow: const [
                     BoxShadow(
-                      color: Color(0x101E2952),
-                      blurRadius: 14,
-                      offset: Offset(0, 5),
+                      color: HubPalette.ink,
+                      offset: Offset(2.5, 3.5),
                     ),
                   ],
                 ),
@@ -924,7 +950,7 @@ class _ProfileTab extends StatelessWidget {
                 icon: Icons.auto_awesome_rounded,
                 color: HubPalette.violet,
                 title: 'Explorer Suits',
-                subtitle: 'Customize your puzzle hub companion',
+                subtitle: 'Customize your Game Box companion',
                 onTap: onSuits,
               ),
               const SizedBox(height: 10),
@@ -970,13 +996,19 @@ class _ProfileStatCard extends StatelessWidget {
       padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 10),
       decoration: BoxDecoration(
         color: HubPalette.surface,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: HubPalette.border),
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: HubPalette.ink, width: 1.6),
+        boxShadow: const [
+          BoxShadow(
+            color: HubPalette.ink,
+            offset: Offset(2, 3),
+          ),
+        ],
       ),
       child: Column(
         children: [
-          Icon(icon, color: color, size: 22),
-          const SizedBox(height: 4),
+          NeoBadgeSquare(icon: icon, color: color, size: 36, radius: 10),
+          const SizedBox(height: 6),
           Text(
             value,
             style: const TextStyle(
@@ -1016,30 +1048,25 @@ class _ProfileMenuTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Material(
-      color: HubPalette.surface,
-      borderRadius: BorderRadius.circular(16),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(16),
-        onTap: onTap,
-        child: Container(
-          padding: const EdgeInsets.all(14),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: HubPalette.border),
-          ),
-          child: Row(
-            children: [
-              Container(
-                width: 40,
-                height: 40,
-                decoration: BoxDecoration(
-                  color: color.withAlpha(32),
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Icon(icon, color: color, size: 22),
-              ),
-              const SizedBox(width: 12),
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          color: HubPalette.surface,
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(color: HubPalette.ink, width: 1.6),
+          boxShadow: const [
+            BoxShadow(
+              color: HubPalette.ink,
+              offset: Offset(2, 3),
+            ),
+          ],
+        ),
+        child: Row(
+          children: [
+            NeoBadgeSquare(icon: icon, color: color, size: 42, radius: 12),
+            const SizedBox(width: 12),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -1069,7 +1096,6 @@ class _ProfileMenuTile extends StatelessWidget {
               ),
             ],
           ),
-        ),
       ),
     );
   }
