@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:world_puzzle/core/theme.dart';
 import 'package:world_puzzle/games/block_blast/block_blast_entry.dart';
+import 'package:world_puzzle/games/color_block_jam/color_block_jam_entry.dart';
 import 'package:world_puzzle/games/teatilt/teatilt_entry.dart';
 import 'package:world_puzzle/model/game_model.dart';
 import 'package:world_puzzle/puzzle/crystal_slide_widget.dart';
@@ -11,7 +12,6 @@ import 'package:world_puzzle/puzzle/galaxy_number_widget.dart';
 import 'package:world_puzzle/puzzle/jungle_path_widget.dart';
 import 'package:world_puzzle/puzzle/magic_symbol_widget.dart';
 import 'package:world_puzzle/puzzle/math_puzzle_widget.dart';
-import 'package:world_puzzle/puzzle/maze_puzzle_widget.dart';
 import 'package:world_puzzle/service/audio_manager.dart';
 import 'package:world_puzzle/service/feedback_service.dart';
 import 'package:world_puzzle/service/storage_service.dart';
@@ -543,16 +543,8 @@ class _GameplayScreenState extends State<GameplayScreen>
         return const BlockBlastEntryScreen();
       case PuzzleMechanic.teaTilt:
         return const TeaTiltEntryScreen();
-      case PuzzleMechanic.maze:
-        return MazePuzzleWidget(
-          key: key,
-          stage: widget.stage,
-          hintTrigger: _hintTrigger,
-          onMistake: _recordMistake,
-          onSolved: _handleSolved,
-          initialState: _puzzleState,
-          onStateChanged: _handlePuzzleStateChanged,
-        );
+      case PuzzleMechanic.colorBlockJam:
+        return const ColorBlockJamEntryScreen();
       case PuzzleMechanic.math:
         return MathPuzzleWidget(
           key: key,
@@ -1164,6 +1156,9 @@ class _GameplayScreenState extends State<GameplayScreen>
     }
     if (widget.planet.mechanic == PuzzleMechanic.teaTilt) {
       return const TeaTiltEntryScreen();
+    }
+    if (widget.planet.mechanic == PuzzleMechanic.colorBlockJam) {
+      return const ColorBlockJamEntryScreen();
     }
 
     final state = GameState.instance;

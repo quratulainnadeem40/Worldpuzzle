@@ -162,18 +162,13 @@ void main() {
     FeedbackService.soundEnabled = false;
     FeedbackService.vibrationEnabled = false;
     await state.saveGameplayProgress({
-      'planetId': 3,
+      'planetId': 4,
       'stage': 1,
       'mistakes': 2,
       'attempts': 3,
       'hintUses': 1,
       'elapsedMilliseconds': 12000,
       'completionProcessed': false,
-      'puzzleState': {
-        'playerRow': 1,
-        'playerColumn': 1,
-        'completed': false,
-      },
     });
     await tester.pumpWidget(const MaterialApp(home: MainHubScreen()));
     await tester.pump();
@@ -206,8 +201,8 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 500));
 
-    expect(find.text('Ice Planet Planet'), findsOneWidget);
-    expect(state.activeGameplay?['planetId'], 3);
+    expect(find.text('Desert Planet'), findsOneWidget);
+    expect(state.activeGameplay?['planetId'], 4);
     expect(state.activeGameplay?['stage'], 1);
     expect(state.activeGameplay?['mistakes'], 2);
     expect(state.activeGameplay?['attempts'], 3);

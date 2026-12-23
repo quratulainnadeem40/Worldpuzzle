@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:world_puzzle/games/block_blast/block_blast_entry.dart';
+import 'package:world_puzzle/games/color_block_jam/color_block_jam_entry.dart';
 import 'package:world_puzzle/games/teatilt/core/storage/save_store.dart';
 import 'package:world_puzzle/games/teatilt/state/profile.dart';
 import 'package:world_puzzle/games/teatilt/teatilt_entry.dart';
@@ -65,7 +66,8 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('Games & Worlds launches Block Blast and TeaTilt cleanly',
+  testWidgets(
+      'Games & Worlds launches Block Blast, TeaTilt and Color Block Jam cleanly',
       (tester) async {
     tester.view.physicalSize = const Size(430, 932);
     tester.view.devicePixelRatio = 1;
@@ -81,6 +83,7 @@ void main() {
 
     expect(find.text('1. Block Blast'), findsOneWidget);
     expect(find.text('2. TeaTilt'), findsOneWidget);
+    expect(find.text('3. Color Block Jam'), findsOneWidget);
 
     await tester.tap(find.text('1. Block Blast'));
     await tester.pump();
@@ -98,6 +101,18 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 700));
     expect(find.byType(TeaTiltEntryScreen), findsOneWidget);
+    expect(tester.takeException(), isNull);
+
+    Navigator.of(tester.element(find.byType(TeaTiltEntryScreen))).pop();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 700));
+    expect(find.text('3. Color Block Jam'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+
+    await tester.tap(find.text('3. Color Block Jam'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 700));
+    expect(find.byType(ColorBlockJamEntryScreen), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 

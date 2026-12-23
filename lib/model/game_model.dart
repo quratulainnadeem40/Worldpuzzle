@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 enum PuzzleMechanic {
   blockBlast, // 1. Block Blast (Trending Game)
   teaTilt, // 2. TeaTilt (Trending Game)
-  maze, // 3. Ice Planet
+  colorBlockJam, // 3. Color Block Jam (Trending Game)
   math, // 4. Desert Planet
   symbols, // 5. Magic Planet
   junglePath, // 6. Jungle Planet
@@ -13,7 +13,8 @@ enum PuzzleMechanic {
 
 const int kBlockBlastGameId = 1;
 const int kTeaTiltGameId = 2;
-const int kFirstPuzzlePlanetId = 3;
+const int kColorBlockJamGameId = 3;
+const int kFirstPuzzlePlanetId = 4;
 const int kLastProgressionPlanetId = 8;
 const int kPlanetUnlockStageRequirement = 15;
 const int kDefaultPlanetLevelCount = 8;
@@ -95,12 +96,13 @@ const List<PlanetConfig> kPlanets = [
   ),
   PlanetConfig(
     id: 3,
-    name: 'Ice Planet',
-    subtitle: 'Complete the Maze',
-    mechanic: PuzzleMechanic.maze,
-    gradientColors: [Color(0xFFBAE6FD), Color(0xFF0284C7), Color(0xFF1E3A8A)],
-    glowColor: Color(0xFF38BDF8),
-    emblem: Icons.ac_unit,
+    name: 'Color Block Jam',
+    subtitle: 'Slide Blocks • Clear Every Gate',
+    mechanic: PuzzleMechanic.colorBlockJam,
+    gradientColors: [Color(0xFFF43F5E), Color(0xFF7C3AED), Color(0xFF1E1B4B)],
+    glowColor: Color(0xFFFB7185),
+    emblem: Icons.extension_rounded,
+    isStandaloneGame: true,
   ),
   PlanetConfig(
     id: 4,
@@ -206,11 +208,11 @@ const List<AchievementItem> kAchievements = [
   ),
   AchievementItem(
     id: 'earth_master',
-    title: 'Ice Guardian',
-    description: 'Complete 8 stages on Ice Planet',
+    title: 'Desert Guardian',
+    description: 'Complete 8 stages on Desert Planet',
     target: 8,
     rewardCoins: 500,
-    icon: Icons.ac_unit,
+    icon: Icons.wb_sunny,
   ),
   AchievementItem(
     id: 'rich_astronaut',

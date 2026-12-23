@@ -12,7 +12,7 @@ import 'package:world_puzzle/widgets/arcade_button.dart';
 
 void main() {
   test(
-      'Block Blast & TeaTilt are unlocked Day 1; planets 3..8 unlock after 15 clears',
+      'Block Blast, TeaTilt & Color Block Jam are unlocked Day 1; planets 4..8 unlock after 15 clears',
       () async {
     SharedPreferences.setMockInitialValues({});
     final state = GameState.instance;
@@ -20,42 +20,43 @@ void main() {
 
     expect(state.isPlanetUnlocked(kBlockBlastGameId), isTrue);
     expect(state.isPlanetUnlocked(kTeaTiltGameId), isTrue);
+    expect(state.isPlanetUnlocked(kColorBlockJamGameId), isTrue);
     expect(state.isPlanetUnlocked(kFirstPuzzlePlanetId), isTrue);
     for (final planet in kPlanets.where((p) => p.id > kFirstPuzzlePlanetId)) {
       expect(state.isPlanetUnlocked(planet.id), isFalse);
     }
 
-    expect(state.getPlanetLevelCount(3), 15);
-    expect(state.isStageUnlocked(3, 9), isFalse);
+    expect(state.getPlanetLevelCount(4), 15);
+    expect(state.isStageUnlocked(4, 9), isFalse);
     for (var stage = 1; stage < 15; stage++) {
-      await state.recordStageWin(3, stage, 3);
-      expect(state.isPlanetUnlocked(4), isFalse);
+      await state.recordStageWin(4, stage, 3);
+      expect(state.isPlanetUnlocked(5), isFalse);
     }
-    expect(state.getPlanetCompletedStages(3), 14);
-    expect(state.isStageUnlocked(3, 15), isTrue);
-    expect(state.isStageUnlocked(3, 16), isFalse);
-    await state.recordStageWin(3, 15, 3);
-    expect(state.isPlanetUnlocked(4), isTrue);
-    expect(state.isPlanetUnlocked(5), isFalse);
-    expect(state.nextPlanetAfter(3)?.id, 4);
-    expect(state.isStageUnlocked(3, 16), isTrue);
-    expect(state.getPlanetLevelCount(3), 16);
+    expect(state.getPlanetCompletedStages(4), 14);
+    expect(state.isStageUnlocked(4, 15), isTrue);
+    expect(state.isStageUnlocked(4, 16), isFalse);
+    await state.recordStageWin(4, 15, 3);
+    expect(state.isPlanetUnlocked(5), isTrue);
+    expect(state.isPlanetUnlocked(6), isFalse);
+    expect(state.nextPlanetAfter(4)?.id, 5);
+    expect(state.isStageUnlocked(4, 16), isTrue);
+    expect(state.getPlanetLevelCount(4), 16);
 
     final coinsAfterFirstClear = state.coins;
     final gemsAfterFirstClear = state.gems;
     final progressAfterFirstClear = state.levelProgress;
-    await state.recordStageWin(3, 1, 3);
+    await state.recordStageWin(4, 1, 3);
     expect(state.coins, coinsAfterFirstClear);
     expect(state.gems, gemsAfterFirstClear);
     expect(state.levelProgress, progressAfterFirstClear);
 
     await state.init();
-    expect(state.isPlanetUnlocked(4), isTrue);
-    expect(state.isPlanetUnlocked(5), isFalse);
-    expect(state.getPlanetCompletedStages(3), 15);
-    expect(state.getPlanetLevelCount(3), 16);
+    expect(state.isPlanetUnlocked(5), isTrue);
+    expect(state.isPlanetUnlocked(6), isFalse);
+    expect(state.getPlanetCompletedStages(4), 15);
+    expect(state.getPlanetLevelCount(4), 16);
 
-    for (var planetId = 4; planetId <= 7; planetId++) {
+    for (var planetId = 5; planetId <= 7; planetId++) {
       final requiredClears = planetUnlockRequirement(planetId);
       for (var stage = 1; stage < requiredClears; stage++) {
         await state.recordStageWin(planetId, stage, 3);
@@ -76,26 +77,26 @@ void main() {
     expect(state.nextPlanetAfter(8), isNull);
   });
 
-  test('Ice Planet remains playable and saves independent clears beyond Level 15',
+  test('Desert Planet remains playable and saves independent clears beyond Level 15',
       () async {
     SharedPreferences.setMockInitialValues({});
     final state = GameState.instance;
     await state.init();
 
     for (var stage = 1; stage <= 15; stage++) {
-      await state.recordStageWin(3, stage, 3);
+      await state.recordStageWin(4, stage, 3);
     }
-    expect(state.isPlanetUnlocked(4), isTrue);
-    expect(state.isStageUnlocked(3, 16), isTrue);
+    expect(state.isPlanetUnlocked(5), isTrue);
+    expect(state.isStageUnlocked(4, 16), isTrue);
 
     for (var stage = 16; stage <= 100; stage++) {
-      await state.recordStageWin(3, stage, 3);
+      await state.recordStageWin(4, stage, 3);
     }
     await state.init();
 
-    expect(state.getPlanetCompletedStages(3), 100);
-    expect(state.stageStars['3_100'], 3);
-    expect(state.isStageUnlocked(3, 101), true);
+    expect(state.getPlanetCompletedStages(4), 100);
+    expect(state.stageStars['4_100'], 3);
+    expect(state.isStageUnlocked(4, 101), true);
   });
 
   test('level configurations and local analytics survive app restarts',
@@ -159,10 +160,10 @@ void main() {
 
     SharedPreferences.setMockInitialValues({});
     await GameState.instance.init();
-    final desert = kPlanets[3];
+    final magic = kPlanets[4];
 
     await tester.pumpWidget(
-      MaterialApp(home: LevelMapScreen(planet: desert)),
+      MaterialApp(home: LevelMapScreen(planet: magic)),
     );
     await tester.pumpAndSettle();
     await tester.tap(
@@ -179,10 +180,10 @@ void main() {
     );
 
     await tester.pumpWidget(
-      MaterialApp(home: GameplayScreen(planet: desert, stage: 1)),
+      MaterialApp(home: GameplayScreen(planet: magic, stage: 1)),
     );
     await tester.pump();
-    expect(find.text('Desert is locked'), findsOneWidget);
+    expect(find.text('Magic is locked'), findsOneWidget);
     expect(find.byType(LevelMapScreen), findsNothing);
   });
 
@@ -199,7 +200,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 300));
 
     expect(find.text('LOCKED'), findsWidgets);
-    await tester.tap(find.text('4. Desert'));
+    await tester.tap(find.text('5. Magic'));
     await tester.pump();
     expect(find.byType(LevelMapScreen), findsNothing);
     expect(
@@ -208,7 +209,7 @@ void main() {
     );
   });
 
-  testWidgets('Ice Planet map lazily reaches playable Level 100 and beyond',
+  testWidgets('Desert Planet map lazily reaches playable Level 100 and beyond',
       (tester) async {
     tester.view.physicalSize = const Size(900, 1200);
     tester.view.devicePixelRatio = 1;
@@ -217,14 +218,14 @@ void main() {
 
     SharedPreferences.setMockInitialValues({
       'stageStars': jsonEncode({
-        for (var stage = 1; stage <= 99; stage++) '3_$stage': 3,
+        for (var stage = 1; stage <= 99; stage++) '4_$stage': 3,
       }),
     });
     await GameState.instance.init();
-    expect(GameState.instance.isPlanetUnlocked(3), isTrue);
-    expect(GameState.instance.isStageUnlocked(3, 100), isTrue);
+    expect(GameState.instance.isPlanetUnlocked(4), isTrue);
+    expect(GameState.instance.isStageUnlocked(4, 100), isTrue);
     await tester.pumpWidget(
-      MaterialApp(home: LevelMapScreen(planet: kPlanets[2])),
+      MaterialApp(home: LevelMapScreen(planet: kPlanets[3])),
     );
     await tester.pumpAndSettle();
     final mapScroll = find.byType(Scrollable).first;
@@ -257,8 +258,8 @@ void main() {
     expect(find.text('LEVEL 101'), findsOneWidget);
     expect(find.text('LOCKED'), findsWidgets);
 
-    await GameState.instance.recordStageWin(3, 100, 3);
-    expect(GameState.instance.isStageUnlocked(3, 101), isTrue);
+    await GameState.instance.recordStageWin(4, 100, 3);
+    expect(GameState.instance.isStageUnlocked(4, 101), isTrue);
     await tester.pumpAndSettle();
     final level101 = find.ancestor(
       of: find.text('LEVEL 101'),

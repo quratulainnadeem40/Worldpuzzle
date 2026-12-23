@@ -4,6 +4,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:world_puzzle/core/theme.dart';
 import 'package:world_puzzle/games/block_blast/block_blast_entry.dart';
+import 'package:world_puzzle/games/color_block_jam/color_block_jam_entry.dart';
 import 'package:world_puzzle/games/teatilt/teatilt_entry.dart';
 import 'package:world_puzzle/model/game_model.dart';
 import 'package:world_puzzle/screens/level_map_screen.dart';
@@ -70,7 +71,7 @@ class _EightPlanetsScreenState extends State<EightPlanetsScreen>
     return switch (mechanic) {
       PuzzleMechanic.blockBlast => 'TRENDING',
       PuzzleMechanic.teaTilt => 'TRENDING',
-      PuzzleMechanic.maze => 'MAZE',
+      PuzzleMechanic.colorBlockJam => 'TRENDING',
       PuzzleMechanic.math => 'MATH',
       PuzzleMechanic.symbols => 'RUNES',
       PuzzleMechanic.junglePath => 'PATH',
@@ -97,6 +98,7 @@ class _EightPlanetsScreenState extends State<EightPlanetsScreen>
     final Widget destination = switch (planet.mechanic) {
       PuzzleMechanic.blockBlast => const BlockBlastEntryScreen(),
       PuzzleMechanic.teaTilt => const TeaTiltEntryScreen(),
+      PuzzleMechanic.colorBlockJam => const ColorBlockJamEntryScreen(),
       _ => LevelMapScreen(planet: planet),
     };
     Navigator.of(context).push(

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:world_puzzle/core/theme.dart';
 import 'package:world_puzzle/games/block_blast/block_blast_entry.dart';
+import 'package:world_puzzle/games/color_block_jam/color_block_jam_entry.dart';
 import 'package:world_puzzle/games/teatilt/teatilt_entry.dart';
 import 'package:world_puzzle/model/game_model.dart';
 import 'package:world_puzzle/model/hub_modal.dart';
@@ -229,6 +230,8 @@ class _WorldsAndExtrasScreenState extends State<WorldsAndExtrasScreen> {
                   final Widget destination = switch (planet.mechanic) {
                     PuzzleMechanic.blockBlast => const BlockBlastEntryScreen(),
                     PuzzleMechanic.teaTilt => const TeaTiltEntryScreen(),
+                    PuzzleMechanic.colorBlockJam =>
+                      const ColorBlockJamEntryScreen(),
                     _ => LevelMapScreen(planet: planet),
                   };
                   Navigator.of(context).push(
