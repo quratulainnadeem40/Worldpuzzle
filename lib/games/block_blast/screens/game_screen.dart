@@ -7,6 +7,7 @@ import 'package:flutter/scheduler.dart';
 
 import '../game/game_state.dart';
 import '../game/modes.dart';
+import '../game/progress.dart';
 import '../services/ads.dart';
 import '../game/shapes.dart';
 import '../services/feedback.dart';
@@ -60,7 +61,7 @@ class _Word {
 
 /// Everything the canvas needs: layout, animations and drag state.
 class _Scene {
-  double w = 360, bw = 340, bh = 396, pad = 10, gap = 2, cw = 40, ch = 47, tcW = 28, tcH = 33, trayY = 408, trayH = 140, boardX = 0;
+  double w = 360, bs = 340, pad = 10, gap = 2, cs = 32, tc = 22, trayY = 354, trayH = 130, boardX = 0;
   List<_Slot> slots = [];
 
   final List<_Pop> pops = [];
@@ -82,28 +83,20 @@ class _Scene {
   int? sel;
 
   double get height => trayY + trayH;
-  double get stepX => cw + gap;
-  double get stepY => ch + gap;
+  double get step => cs + gap;
 
-  Offset cellXY(int i) => Offset(boardX + pad + (i % kGridSize) * stepX, pad + (i ~/ kGridSize) * stepY);
+  Offset cellXY(int i) => Offset(boardX + pad + (i % kGridSize) * step, pad + (i ~/ kGridSize) * step);
 
   void layout(double width, double freeHeight) {
-    const targetAspect = 1.15;
-    final desiredTrayH = min(195.0, max(124.0, (freeHeight - 12) * 0.27)).roundToDouble();
-    final availBoardH = max(220.0, freeHeight - 12 - desiredTrayH);
-    bw = max(220.0, min(width, availBoardH)).floorToDouble();
-    w = max(width, bw);
-    pad = (bw * 0.032).roundToDouble();
-    gap = max(5.0, (bw * 0.015).roundToDouble());
-    cw = (bw - pad * 2 - gap * (kGridSize - 1)) / kGridSize;
-    final maxCellH = (availBoardH - pad * 2 - gap * (kGridSize - 1)) / kGridSize;
-    ch = max(cw * 0.96, min(cw * targetAspect, maxCellH));
-    bh = (pad * 2 + ch * kGridSize + gap * (kGridSize - 1)).floorToDouble();
-    tcW = (cw * 0.72).floorToDouble();
-    tcH = (ch * 0.72).floorToDouble();
-    trayY = bh + 12;
-    trayH = min(195.0, max(120.0, freeHeight - trayY)).roundToDouble();
-    boardX = (w - bw) / 2;
+    bs = max(220.0, min(width, (freeHeight - 12) / 1.34)).floorToDouble();
+    w = max(width, bs);
+    pad = (bs * 0.028).roundToDouble();
+    gap = max(2.0, (bs * 0.006).roundToDouble());
+    cs = (bs - pad * 2 - gap * (kGridSize - 1)) / kGridSize;
+    tc = (cs * 0.66).floorToDouble();
+    trayY = bs + 12;
+    trayH = min(170.0, max(100.0, bs * 0.34)).roundToDouble();
+    boardX = (w - bs) / 2;
     // Three pieces, all the same size.
     const g = 8.0;
     final sw = (w - g * 2) / 3;
@@ -115,11 +108,11 @@ class _Scene {
   void burst(int i, int k, {int n = 6}) {
     final rng = Random();
     final p = cellXY(i);
-    final cx = p.dx + cw / 2, cy = p.dy + ch / 2;
+    final cx = p.dx + cs / 2, cy = p.dy + cs / 2;
     for (var j = 0; j < n; j++) {
       final a = rng.nextDouble() * pi * 2;
       final sp = 120 + rng.nextDouble() * 260;
-      parts.add(_Part(cx, cy, cos(a) * sp, sin(a) * sp - 180, 0.7 + rng.nextDouble() * 0.4, min(cw, ch) * (0.16 + rng.nextDouble() * 0.18),
+      parts.add(_Part(cx, cy, cos(a) * sp, sin(a) * sp - 180, 0.7 + rng.nextDouble() * 0.4, cs * (0.16 + rng.nextDouble() * 0.18),
           j % 4 == 0 ? 0 : k, rng.nextDouble() * 6, (rng.nextDouble() - 0.5) * 12));
     }
     if (parts.length > 700) parts.removeRange(0, parts.length - 700);
@@ -162,8 +155,8 @@ class _GamePainter extends CustomPainter {
   }
 
   void _board(Canvas c, double t) {
-    final x = s.boardX, bw = s.bw, bh = s.bh, pad = s.pad, cw = s.cw, ch = s.ch;
-    final outer = _rr(x, 0, bw, bh, pad * 1.6);
+    final x = s.boardX, bs = s.bs, pad = s.pad, cs = s.cs;
+    final outer = _rr(x, 0, bs, bs, pad * 1.6);
     // drop shadow
     c.drawRRect(outer.shift(const Offset(0, 10)), Paint()
       ..color = const Color(0x99000000)
@@ -175,7 +168,7 @@ class _GamePainter extends CustomPainter {
           ..shader = LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [P.frameTop, P.frameBottom])
               .createShader(outer.outerRect));
     // sunken well
-    final inner = _rr(x + pad * 0.55, pad * 0.55, bw - pad * 1.1, bh - pad * 1.1, pad * 1.1);
+    final inner = _rr(x + pad * 0.55, pad * 0.55, bs - pad * 1.1, bs - pad * 1.1, pad * 1.1);
     c.drawRRect(
         inner,
         Paint()
@@ -185,7 +178,7 @@ class _GamePainter extends CustomPainter {
     if (s.danger) {
       final a = 0.45 + 0.35 * sin(t / 180);
       c.drawRRect(
-          _rr(x + 2, 2, bw - 4, bh - 4, pad * 1.5),
+          _rr(x + 2, 2, bs - 4, bs - 4, pad * 1.5),
           Paint()
             ..style = PaintingStyle.stroke
             ..strokeWidth = 4
@@ -193,31 +186,19 @@ class _GamePainter extends CustomPainter {
             ..maskFilter = const MaskFilter.blur(BlurStyle.solid, 6));
     }
 
-    // thick crisp grid divider lines inside the sunken well
-    final gridLinePaint = Paint()
-      ..color = const Color(0x28FFFFFF)
-      ..strokeWidth = max(1.5, s.gap * 0.34);
-    for (var k = 1; k < kGridSize; k++) {
-      final lx = x + pad + k * s.stepX - s.gap / 2;
-      c.drawLine(Offset(lx, pad * 0.8), Offset(lx, bh - pad * 0.8), gridLinePaint);
-      final ly = pad + k * s.stepY - s.gap / 2;
-      c.drawLine(Offset(x + pad * 0.8, ly), Offset(x + bw - pad * 0.8, ly), gridLinePaint);
-    }
-
     // sockets
     final sockPaint = Paint();
-    final sockR = min(cw, ch) * 0.14;
     for (var i = 0; i < kGridCells; i++) {
       final p = s.cellXY(i);
       final gold = st.goldR != null && i ~/ kGridSize == st.goldR;
       sockPaint.color = gold ? const Color(0x38FFD43B) : const Color(0x0BFFFFFF);
-      c.drawRRect(_rr(p.dx, p.dy, cw, ch, sockR), sockPaint);
+      c.drawRRect(_rr(p.dx, p.dy, cs, cs, cs * 0.14), sockPaint);
       sockPaint.color = const Color(0x40000000);
-      c.drawRRect(_rr(p.dx, p.dy + ch * 0.82, cw, ch * 0.18, sockR * 0.6), sockPaint);
+      c.drawRRect(_rr(p.dx, p.dy + cs * 0.82, cs, cs * 0.18, cs * 0.08), sockPaint);
       if (gold) {
         final a = 0.6 + 0.4 * sin(t / 200 + i);
         c.drawRRect(
-            _rr(p.dx + 1, p.dy + 1, cw - 2, ch - 2, sockR),
+            _rr(p.dx + 1, p.dy + 1, cs - 2, cs - 2, cs * 0.14),
             Paint()
               ..style = PaintingStyle.stroke
               ..strokeWidth = 2
@@ -232,29 +213,28 @@ class _GamePainter extends CustomPainter {
       final v = st.g[i];
       if (v == 0) continue;
       final p = s.cellXY(i);
-      var sizeW = cw, sizeH = ch, ox = 0.0, oy = 0.0;
+      var size = cs, ox = 0.0, oy = 0.0;
       final d = s.drops[i];
       if (d != null) {
         final e = min(1.0, (t - d) / 320);
         final sc = 1 - 0.28 * exp(-6 * e) * cos(e * 14);
-        sizeW = cw * sc;
-        sizeH = ch * sc;
-        ox = (cw - sizeW) / 2;
-        oy = (ch - sizeH) / 2;
+        size = cs * sc;
+        ox = (cs - size) / 2;
+        oy = (cs - size) / 2;
         if (e >= 1) s.drops.remove(i);
       }
       final lit = glow != null && glow.contains(i);
       final k = lit ? pv!.k : v;
       if (v == 9) {
-        paintSpecial(c, p.dx + ox, p.dy + oy, sizeW, 9, height: sizeH, label: '${st.bombN}');
+        paintSpecial(c, p.dx + ox, p.dy + oy, size, 9, label: '${st.bombN}');
       } else if (v == 10) {
-        paintSpecial(c, p.dx + ox, p.dy + oy, sizeW, 10, height: sizeH);
+        paintSpecial(c, p.dx + ox, p.dy + oy, size, 10);
       } else {
-        paintBlock(c, p.dx + ox, p.dy + oy, sizeW, k, height: sizeH);
+        paintBlock(c, p.dx + ox, p.dy + oy, size, k);
       }
       if (lit) {
         final a = 0.25 + 0.2 * sin(t / 90);
-        c.drawRRect(_rr(p.dx, p.dy, cw, ch, sockR), Paint()..color = Colors.white.withAlpha((a * 255).round()));
+        c.drawRRect(_rr(p.dx, p.dy, cs, cs, cs * 0.14), Paint()..color = Colors.white.withAlpha((a * 255).round()));
       }
     }
 
@@ -264,10 +244,10 @@ class _GamePainter extends CustomPainter {
         if (st.g[i] != 0) continue;
         final p = s.cellXY(i);
         if (pv.ok) {
-          paintBlock(c, p.dx, p.dy, cw, pv.k, height: ch, alpha: 0.42);
-          if (glow != null && glow.contains(i)) c.drawRRect(_rr(p.dx, p.dy, cw, ch, sockR), Paint()..color = const Color(0x59FFFFFF));
+          paintBlock(c, p.dx, p.dy, cs, pv.k, alpha: 0.42);
+          if (glow != null && glow.contains(i)) c.drawRRect(_rr(p.dx, p.dy, cs, cs, cs * 0.14), Paint()..color = const Color(0x59FFFFFF));
         } else {
-          c.drawRRect(_rr(p.dx, p.dy, cw, ch, sockR), Paint()..color = const Color(0x4DFF4D6D));
+          c.drawRRect(_rr(p.dx, p.dy, cs, cs, cs * 0.14), Paint()..color = const Color(0x4DFF4D6D));
         }
       }
     }
@@ -279,9 +259,9 @@ class _GamePainter extends CustomPainter {
       for (final i in h.cells) {
         if (st.g[i] != 0) continue;
         final p = s.cellXY(i);
-        paintBlock(c, p.dx, p.dy, cw, h.k, height: ch, alpha: a);
+        paintBlock(c, p.dx, p.dy, cs, h.k, alpha: a);
         c.drawRRect(
-            _rr(p.dx + 1, p.dy + 1, cw - 2, ch - 2, sockR),
+            _rr(p.dx + 1, p.dy + 1, cs - 2, cs - 2, cs * 0.14),
             Paint()
               ..style = PaintingStyle.stroke
               ..strokeWidth = 2.5
@@ -300,11 +280,10 @@ class _GamePainter extends CustomPainter {
       final e = (t - pp.t) / 380;
       final p = s.cellXY(pp.i);
       final sc = e < 0.25 ? 1 + e * 0.6 : 1.15 * (1 - (e - 0.25) / 0.75);
-      final sizeW = cw * max(0.0, sc);
-      final sizeH = ch * max(0.0, sc);
-      paintBlock(c, p.dx + (cw - sizeW) / 2, p.dy + (ch - sizeH) / 2, sizeW, pp.k, height: sizeH, alpha: 1 - e * 0.3);
+      final size = cs * max(0.0, sc);
+      paintBlock(c, p.dx + (cs - size) / 2, p.dy + (cs - size) / 2, size, pp.k, alpha: 1 - e * 0.3);
       if (e < 0.3) {
-        c.drawRRect(_rr(p.dx, p.dy, cw, ch, sockR), Paint()..color = Colors.white.withAlpha(((0.3 - e) / 0.3 * 0.8 * 255).round()));
+        c.drawRRect(_rr(p.dx, p.dy, cs, cs, cs * 0.14), Paint()..color = Colors.white.withAlpha(((0.3 - e) / 0.3 * 0.8 * 255).round()));
       }
     }
   }
@@ -335,24 +314,20 @@ class _GamePainter extends CustomPainter {
       if (p == null || s.dragKey == sl.key) continue;
       final sh = p.shape;
       final fit = st.fitsAny(p);
-      final aspect = s.ch / s.cw;
-      final fitW = (sl.w - 12) / sh.w - 2;
-      final fitH = ((sl.h - 14) / sh.h - 2) / aspect;
-      final tcW = min(s.tcW, min(fitW, fitH));
-      final tcH = tcW * aspect;
-      final g = max(1.5, tcW * 0.06);
+      final tc = min(s.tc, min((sl.w - 12) / sh.w - 2, (sl.h - 14) / sh.h - 2));
+      final g = max(1.5, tc * 0.06);
       final sc = 1 - pow(1 - age, 3).toDouble();
-      final pw = sh.w * tcW + (sh.w - 1) * g, ph = sh.h * tcH + (sh.h - 1) * g;
+      final pw = sh.w * tc + (sh.w - 1) * g, ph = sh.h * tc + (sh.h - 1) * g;
       final bx = sl.x + (sl.w - pw * sc) / 2, by = sl.y + (sl.h - ph * sc) / 2;
       c.save();
       c.translate(bx, by);
       c.scale(max(0.001, sc));
       for (final cell in sh.cells) {
-        final px = cell[1] * (tcW + g), py = cell[0] * (tcH + g);
+        final px = cell[1] * (tc + g), py = cell[0] * (tc + g);
         if (p.k == 10) {
-          paintSpecial(c, px, py, tcW, 10, height: tcH, alpha: fit ? 1 : 0.35);
+          paintSpecial(c, px, py, tc, 10, alpha: fit ? 1 : 0.35);
         } else {
-          paintBlock(c, px, py, tcW, p.k, height: tcH, alpha: fit ? 1 : 0.35);
+          paintBlock(c, px, py, tc, p.k, alpha: fit ? 1 : 0.35);
         }
       }
       c.restore();
@@ -362,20 +337,19 @@ class _GamePainter extends CustomPainter {
   void _drag(Canvas c) {
     final p = s.dragPiece;
     if (p == null) return;
-    final sockR = min(s.cw, s.ch) * 0.14;
     final shadow = Paint()
       ..color = const Color(0x73000000)
       ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 8);
     for (final cell in p.shape.cells) {
-      final x = s.dragPos.dx + cell[1] * s.stepX, y = s.dragPos.dy + cell[0] * s.stepY;
-      c.drawRRect(_rr(x, y + 10, s.cw, s.ch, sockR), shadow);
+      final x = s.dragPos.dx + cell[1] * s.step, y = s.dragPos.dy + cell[0] * s.step;
+      c.drawRRect(_rr(x, y + 10, s.cs, s.cs, s.cs * 0.14), shadow);
     }
     for (final cell in p.shape.cells) {
-      final x = s.dragPos.dx + cell[1] * s.stepX, y = s.dragPos.dy + cell[0] * s.stepY;
+      final x = s.dragPos.dx + cell[1] * s.step, y = s.dragPos.dy + cell[0] * s.step;
       if (p.k == 10) {
-        paintSpecial(c, x, y, s.cw, 10, height: s.ch);
+        paintSpecial(c, x, y, s.cs, 10);
       } else {
-        paintBlock(c, x, y, s.cw, p.k, height: s.ch);
+        paintBlock(c, x, y, s.cs, p.k);
       }
     }
   }
@@ -653,9 +627,9 @@ class _GameScreenState extends State<GameScreen> with SingleTickerProviderStateM
     _wake();
     if (st.ended) return;
     final p = e.localPosition;
-    if (p.dy < sc.bh) {
-      final c = ((p.dx - sc.boardX - sc.pad) / sc.stepX).floor();
-      final r = ((p.dy - sc.pad) / sc.stepY).floor();
+    if (p.dy < sc.bs) {
+      final c = ((p.dx - sc.boardX - sc.pad) / sc.step).floor();
+      final r = ((p.dy - sc.pad) / sc.step).floor();
       if (r < 0 || r >= kGridSize || c < 0 || c >= kGridSize) return;
       final i = r * kGridSize + c;
       if (st.bombMode) {
@@ -705,12 +679,12 @@ class _GameScreenState extends State<GameScreen> with SingleTickerProviderStateM
     }
     if (!d.moved) return;
     final shp = d.piece.shape;
-    final pw = shp.w * sc.stepX - sc.gap, ph = shp.h * sc.stepY - sc.gap;
+    final pw = shp.w * sc.step - sc.gap, ph = shp.h * sc.step - sc.gap;
     final x = p.dx - pw / 2;
-    final y = d.touch ? p.dy - ph - sc.ch * 1.45 : p.dy - ph / 2;
+    final y = d.touch ? p.dy - ph - sc.cs * 1.5 : p.dy - ph / 2;
     sc.dragPos = Offset(x, y);
     final prev = sc.preview;
-    final next = _snap(d.piece, (x - sc.boardX - sc.pad) / sc.stepX, (y - sc.pad) / sc.stepY);
+    final next = _snap(d.piece, (x - sc.boardX - sc.pad) / sc.step, (y - sc.pad) / sc.step);
     if (next != null && next.ok && (prev == null || prev.r != next.r || prev.c != next.c)) Fb.light();
     sc.preview = next;
   }
@@ -844,11 +818,11 @@ class _GameScreenState extends State<GameScreen> with SingleTickerProviderStateM
         child: SafeArea(
           child: LayoutBuilder(builder: (context, cons) {
             final width = min(cons.maxWidth - 16, 464.0);
-            final free = cons.maxHeight - 14 - 46 - 64 - 16 - 78;
+            final free = cons.maxHeight - 14 - 48 - 80 - 16 - 86;
             sc.layout(width, free);
             // If the screen is too short, the whole game shrinks to fit instead of overflowing.
             final avail = cons.maxHeight - 14;
-            final needed = 46 + 64 + 16 + sc.height + 78 + 8;
+            final needed = 48 + 80 + 16 + sc.height + 86 + 8;
             final colW = min(cons.maxWidth, 480.0) - 16;
             return Stack(children: [
               Padding(
@@ -910,7 +884,7 @@ class _GameScreenState extends State<GameScreen> with SingleTickerProviderStateM
         Positioned(
           left: -20,
           right: -20,
-          top: 16 + sc.bh * 0.3,
+          top: 16 + sc.bs * 0.3,
           child: IgnorePointer(
             child: Column(mainAxisSize: MainAxisSize.min, children: words.map(_wordView).toList()),
           ),
@@ -928,7 +902,7 @@ class _GameScreenState extends State<GameScreen> with SingleTickerProviderStateM
         final sl = sc.slots.first;
         final from = Offset(sl.x + sl.w / 2, sl.y + sl.h / 2 + 16);
         final cell = sc.cellXY(kGridCells - 2);
-        final to = Offset(cell.dx + sc.cw / 2, cell.dy + sc.ch / 2 + 16);
+        final to = Offset(cell.dx + sc.cs / 2, cell.dy + sc.cs / 2 + 16);
         final t = (now() % 2200) / 2200;
         double e, op;
         if (t < 0.15) {
@@ -1103,55 +1077,47 @@ class _GameScreenState extends State<GameScreen> with SingleTickerProviderStateM
 
   Widget _hud() {
     final best = max(bestFor(st.mode), st.score);
-    final label = st.mode == GameMode.classic ? 'Best ' : '${kModes[st.mode]!.title} ';
+    final label = st.mode == GameMode.classic ? 'Best ' : '${kModes[st.mode]!.title} best ';
     return SizedBox(
-      height: 46,
+      height: 48,
       child: Row(children: [
-        RoundIconButton(icon: Icons.arrow_back_rounded, size: 40, tooltip: 'Back to Hub', onTap: _home),
-        const SizedBox(width: 6),
-        RoundIconButton(icon: Icons.pause_rounded, size: 40, tooltip: 'Pause', onTap: () => setState(() => showPause = true)),
-        const SizedBox(width: 6),
-        GestureDetector(
-          onTap: _openModesSheet,
-          child: Container(
-            height: 36,
-            padding: const EdgeInsets.symmetric(horizontal: 10),
-            decoration: BoxDecoration(color: P.dim, borderRadius: BorderRadius.circular(18)),
-            child: Row(mainAxisSize: MainAxisSize.min, children: [
-              const GameIcon('crown', size: 18),
-              const SizedBox(width: 4),
-              Text(label.trim(), style: nun(12, color: P.soft)),
-              const Icon(Icons.expand_more_rounded, size: 16, color: P.soft),
+        RoundIconButton(icon: Icons.pause_rounded, size: 42, tooltip: 'Pause', onTap: () => setState(() => showPause = true)),
+        Expanded(
+          child: GestureDetector(
+            onTap: _openModesSheet,
+            behavior: HitTestBehavior.opaque,
+            child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+              const GameIcon('crown', size: 22),
+              const SizedBox(width: 5),
+              Flexible(child: Text(label, overflow: TextOverflow.ellipsis, style: nun(14, color: P.soft))),
+              Text(fmt(best), style: nun(14)),
             ]),
           ),
         ),
-        Expanded(
-          child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-            Flexible(child: Text(fmt(best), overflow: TextOverflow.ellipsis, style: nun(14))),
-          ]),
-        ),
         StatPill(icon: 'coin', text: fmt(st.coins)),
+        const SizedBox(width: 6),
+        StatPill(icon: 'flame', text: '${Streak.count}'),
       ]),
     );
   }
 
   Widget _scoreBox() {
     return SizedBox(
-      height: 64,
+      height: 80,
       child: Column(children: [
         SizedBox(
-          height: 42,
+          height: 56,
           child: Center(
             child: TweenAnimationBuilder<double>(
               tween: Tween(end: st.score.toDouble()),
               duration: const Duration(milliseconds: 450),
               curve: Curves.easeOutCubic,
-              builder: (_, v, __) => FittedBox(fit: BoxFit.scaleDown, child: Text3D(fmt(v.round()), size: 40)),
+              builder: (_, v, __) => FittedBox(fit: BoxFit.scaleDown, child: Text3D(fmt(v.round()), size: 50)),
             ),
           ),
         ),
         SizedBox(
-          height: 22,
+          height: 24,
           child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
             if (st.mode == GameMode.rush) ...[_timerPill(), const SizedBox(width: 8)],
             AnimatedSwitcher(
@@ -1289,7 +1255,7 @@ class _GameScreenState extends State<GameScreen> with SingleTickerProviderStateM
       PowerOrb(icon: 'shuffle', label: 'Shuffle', count: st.countOf('shuf'), onTap: () => st.shuffle()),
       PowerOrb(icon: 'bulb', label: 'Hint', count: st.countOf('hint'), onTap: _hint),
     ]);
-    return SizedBox(height: 78, child: FittedBox(fit: BoxFit.scaleDown, child: row));
+    return SizedBox(height: 86, child: FittedBox(fit: BoxFit.scaleDown, child: row));
   }
 
   // ---------------- popups ----------------

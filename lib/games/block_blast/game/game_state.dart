@@ -11,8 +11,8 @@ import 'progress.dart';
 import 'seeded_random.dart';
 import 'shapes.dart';
 
-/// Grid side length (6x6 keeps blocks large and gameplay low-complexity).
-const int kGridSize = 6;
+/// Grid side length (10x10 gives extra room so pieces fit easily with low complexity).
+const int kGridSize = 10;
 const int kGridCells = kGridSize * kGridSize;
 
 int basePoints(int lines) {
