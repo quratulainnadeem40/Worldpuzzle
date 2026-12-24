@@ -1,9 +1,7 @@
-import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:world_puzzle/service/audio_manager.dart';
 import 'package:world_puzzle/widgets/puzzle_hub_ui.dart';
 
 import 'game_2048_screen.dart';
@@ -25,7 +23,6 @@ class _Game2048HomeScreenState extends State<Game2048HomeScreen>
   int _selectedSizeIndex = 0; // 0: 4x4, 1: 5x5, 2: 6x6, 3: 8x8
   bool _targetModeTab = false; // false = Classic 2x2 grid, true = 3x3 & Levels
   int _selectedLevel = 1;
-  bool _soundOn = true;
   late final AnimationController _pulseCtrl;
 
   static const _classicPresets = [
@@ -38,7 +35,6 @@ class _Game2048HomeScreenState extends State<Game2048HomeScreen>
   @override
   void initState() {
     super.initState();
-    _soundOn = Game2048Store.soundEnabled;
     final unlocked = Game2048Store.unlockedLevel;
     final savedCur = Game2048Store.currentLevel;
     // Sync initial selection to last played classic size or level.
@@ -62,7 +58,7 @@ class _Game2048HomeScreenState extends State<Game2048HomeScreen>
   }
 
   void _haptic() {
-    if (_soundOn) HapticFeedback.selectionClick();
+    HapticFeedback.selectionClick();
   }
 
   void _launchSelectedGame([int? overrideLevel]) {
@@ -74,21 +70,13 @@ class _Game2048HomeScreenState extends State<Game2048HomeScreen>
     final screenSize = MediaQuery.sizeOf(context);
     final playOrigin = Offset(screenSize.width / 2, screenSize.height - 64);
 
-    Navigator.of(context)
-        .push<void>(
-          buildSmoothGameRoute(
-            Game2048Screen(initialLevelNumber: levelToOpen),
-            origin: playOrigin,
-            duration: const Duration(milliseconds: 360),
-          ),
-        )
-        .then((_) {
-          if (mounted) {
-            setState(() {
-              _soundOn = Game2048Store.soundEnabled;
-            });
-          }
-        });
+    Navigator.of(context).push<void>(
+      buildSmoothGameRoute(
+        Game2048Screen(initialLevelNumber: levelToOpen),
+        origin: playOrigin,
+        duration: const Duration(milliseconds: 360),
+      ),
+    );
   }
 
   void _openBestScoresSheet() {
@@ -424,44 +412,6 @@ class _Game2048HomeScreenState extends State<Game2048HomeScreen>
                             icon: Icons.arrow_back_rounded,
                             label: 'Hub',
                             onTap: () => Navigator.of(context).pop(),
-                          ),
-                          const Spacer(),
-                          _HomeCirclePill(
-                            icon: _soundOn
-                                ? Icons.vibration_rounded
-                                : Icons.mobile_off_rounded,
-                            label: _soundOn ? '' : 'Off',
-                            muted: !_soundOn,
-                            onTap: () async {
-                              final next = !_soundOn;
-                              final messenger = ScaffoldMessenger.of(context);
-                              await Game2048Store.setSoundEnabled(next);
-                              if (next) {
-                                unawaited(HapticFeedback.heavyImpact());
-                                unawaited(
-                                  AudioManager.instance.playEvent(
-                                    AudioEvent.tap,
-                                    cooldown: Duration.zero,
-                                  ),
-                                );
-                              }
-                              if (mounted) {
-                                setState(() => _soundOn = next);
-                                messenger
-                                  ..hideCurrentSnackBar()
-                                  ..showSnackBar(
-                                    SnackBar(
-                                      content: Text(
-                                        next
-                                            ? 'Vibration & Sound ON'
-                                            : 'Vibration & Sound OFF',
-                                      ),
-                                      duration:
-                                          const Duration(milliseconds: 1100),
-                                    ),
-                                  );
-                              }
-                            },
                           ),
                         ],
                       ),
@@ -1156,19 +1106,17 @@ class _HomeCirclePill extends StatelessWidget {
     required this.icon,
     required this.label,
     required this.onTap,
-    this.muted = false,
   });
 
   final IconData icon;
   final String label;
   final VoidCallback onTap;
-  final bool muted;
 
   @override
   Widget build(BuildContext context) {
-    final fgColor = muted ? const Color(0xFF9E9489) : const Color(0xFF776E65);
+    const fgColor = Color(0xFF776E65);
     return Material(
-      color: muted ? const Color(0xFFEBE5DA) : Colors.white,
+      color: Colors.white,
       borderRadius: BorderRadius.circular(14),
       child: InkWell(
         borderRadius: BorderRadius.circular(14),
@@ -1180,9 +1128,7 @@ class _HomeCirclePill extends StatelessWidget {
           ),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(14),
-            border: Border.all(
-              color: muted ? const Color(0xFFD5CCC0) : const Color(0xFFE5DFD3),
-            ),
+            border: Border.all(color: const Color(0xFFE5DFD3)),
           ),
           child: Row(
             mainAxisSize: MainAxisSize.min,
@@ -1192,7 +1138,7 @@ class _HomeCirclePill extends StatelessWidget {
                 const SizedBox(width: 4),
                 Text(
                   label,
-                  style: TextStyle(
+                  style: const TextStyle(
                     fontSize: 12.5,
                     fontWeight: FontWeight.w800,
                     color: fgColor,
