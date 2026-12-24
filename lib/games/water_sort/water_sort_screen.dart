@@ -39,6 +39,7 @@ class _WaterSortScreenState extends State<WaterSortScreen>
   bool _soundOn = true;
   bool _won = false;
   bool _completing = false;
+  bool _stuckNoMoves = false;
 
   // Active pour animation state
   int? _pouringFrom;
@@ -95,6 +96,7 @@ class _WaterSortScreenState extends State<WaterSortScreen>
       _extraTubesAdded = 0;
       _won = false;
       _completing = false;
+      _stuckNoMoves = false;
       _pouringFrom = null;
       _pouringTo = null;
       _pouringColor = null;
@@ -223,6 +225,7 @@ class _WaterSortScreenState extends State<WaterSortScreen>
           },
         );
       } else if (!nextBoard.hasAnyLegalMove) {
+        setState(() => _stuckNoMoves = true);
         _showStatus('No more pours left! Undo, add a tube, or Restart.');
       }
     } else {
@@ -256,6 +259,7 @@ class _WaterSortScreenState extends State<WaterSortScreen>
       _board = _undoStack.removeLast();
       _selectedIndex = null;
       _activeHint = null;
+      _stuckNoMoves = false;
     });
   }
 
@@ -298,6 +302,7 @@ class _WaterSortScreenState extends State<WaterSortScreen>
       _extraTubesAdded++;
       _board = _board.withExtraTube();
       _activeHint = null;
+      _stuckNoMoves = false;
     });
     _showStatus('Added an empty bottle!');
   }
@@ -453,8 +458,7 @@ class _WaterSortScreenState extends State<WaterSortScreen>
                             ),
                             SizedBox(width: gap),
                             Expanded(
-                              child: InkWell(
-                                borderRadius: BorderRadius.circular(18),
+                              child: GestureDetector(
                                 onTap: _openLevelPicker,
                                 child: Container(
                                   padding: EdgeInsets.symmetric(
@@ -464,11 +468,21 @@ class _WaterSortScreenState extends State<WaterSortScreen>
                                   decoration: BoxDecoration(
                                     gradient: const LinearGradient(
                                       colors: [
-                                        Color(0xFF0EA5E9),
+                                        Color(0xFF38BDF8),
                                         Color(0xFF2563EB),
                                       ],
                                     ),
                                     borderRadius: BorderRadius.circular(18),
+                                    border: Border.all(
+                                      color: const Color(0xFF1A1E3B),
+                                      width: 1.7,
+                                    ),
+                                    boxShadow: const [
+                                      BoxShadow(
+                                        color: Color(0xFF1A1E3B),
+                                        offset: Offset(1.5, 2.2),
+                                      ),
+                                    ],
                                   ),
                                   child: Row(
                                     mainAxisAlignment: MainAxisAlignment.center,
@@ -506,15 +520,22 @@ class _WaterSortScreenState extends State<WaterSortScreen>
                                 color: Colors.white,
                                 borderRadius: BorderRadius.circular(18),
                                 border: Border.all(
-                                  color: const Color(0xFFE2E8F0),
+                                  color: const Color(0xFF1A1E3B),
+                                  width: 1.6,
                                 ),
+                                boxShadow: const [
+                                  BoxShadow(
+                                    color: Color(0xFF1A1E3B),
+                                    offset: Offset(1.5, 2),
+                                  ),
+                                ],
                               ),
                               child: Text(
                                 'Moves $_moves',
                                 style: const TextStyle(
                                   fontSize: 12.5,
                                   fontWeight: FontWeight.w900,
-                                  color: Color(0xFF1E293B),
+                                  color: Color(0xFF1A1E3B),
                                 ),
                               ),
                             ),
@@ -528,8 +549,15 @@ class _WaterSortScreenState extends State<WaterSortScreen>
                                 color: Colors.white,
                                 borderRadius: BorderRadius.circular(18),
                                 border: Border.all(
-                                  color: const Color(0xFFE2E8F0),
+                                  color: const Color(0xFF1A1E3B),
+                                  width: 1.6,
                                 ),
+                                boxShadow: const [
+                                  BoxShadow(
+                                    color: Color(0xFF1A1E3B),
+                                    offset: Offset(1.5, 2),
+                                  ),
+                                ],
                               ),
                               child: Row(
                                 mainAxisSize: MainAxisSize.min,
@@ -771,6 +799,19 @@ class _WaterSortScreenState extends State<WaterSortScreen>
                   rewardCoins: 35,
                   onNext: () => _loadLevel(_level.number + 1),
                   onReplay: () => _loadLevel(_level.number),
+                  onLevels: _openLevelPicker,
+                  onHome: () => Navigator.of(context).pop(),
+                ),
+
+              if (_stuckNoMoves && !_won)
+                _StuckNoMovesOverlay(
+                  canUndo: _undoStack.isNotEmpty,
+                  canAddTube: _extraTubesAdded < _maxExtraTubes,
+                  extraTubeCost: _extraTubeCost,
+                  onUndo: _undo,
+                  onAddTube: _addExtraTube,
+                  onReplay: () => _loadLevel(_level.number),
+                  onLevels: _openLevelPicker,
                 ),
             ],
           ),
@@ -1077,38 +1118,40 @@ class _TopPillButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Material(
-      color: Colors.white,
-      borderRadius: BorderRadius.circular(18),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(18),
-        onTap: onTap,
-        child: Container(
-          padding: EdgeInsets.symmetric(
-            horizontal: label.isEmpty ? 9 : 11,
-            vertical: 8,
-          ),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(18),
-            border: Border.all(color: const Color(0xFFE2E8F0)),
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(icon, size: 17, color: const Color(0xFF1E293B)),
-              if (label.isNotEmpty) ...[
-                const SizedBox(width: 4),
-                Text(
-                  label,
-                  style: const TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w800,
-                    color: Color(0xFF1E293B),
-                  ),
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        padding: EdgeInsets.symmetric(
+          horizontal: label.isEmpty ? 9 : 11,
+          vertical: 8,
+        ),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(color: const Color(0xFF1A1E3B), width: 1.6),
+          boxShadow: const [
+            BoxShadow(
+              color: Color(0xFF1A1E3B),
+              offset: Offset(1.5, 2),
+            ),
+          ],
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(icon, size: 17, color: const Color(0xFF1A1E3B)),
+            if (label.isNotEmpty) ...[
+              const SizedBox(width: 4),
+              Text(
+                label,
+                style: const TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w800,
+                  color: Color(0xFF1A1E3B),
                 ),
-              ],
+              ),
             ],
-          ),
+          ],
         ),
       ),
     );
@@ -1154,17 +1197,23 @@ class _BoosterButtonState extends State<_BoosterButton> {
           scale: _pressed ? 0.93 : 1.0,
           duration: const Duration(milliseconds: 110),
           curve: Curves.easeOutBack,
-          child: Container(
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 90),
+            transform: Matrix4.translationValues(
+              _pressed ? 1.5 : 0.0,
+              _pressed ? 2.0 : 0.0,
+              0.0,
+            ),
             padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 6),
             decoration: BoxDecoration(
               color: widget.color,
               borderRadius: BorderRadius.circular(16),
-              boxShadow: widget.enabled
-                  ? [
+              border: Border.all(color: const Color(0xFF1A1E3B), width: 1.7),
+              boxShadow: widget.enabled && !_pressed
+                  ? const [
                       BoxShadow(
-                        color: widget.color.withAlpha(_pressed ? 40 : 80),
-                        blurRadius: _pressed ? 4 : 10,
-                        offset: Offset(0, _pressed ? 2 : 4),
+                        color: Color(0xFF1A1E3B),
+                        offset: Offset(2, 3),
                       ),
                     ]
                   : null,
@@ -1199,6 +1248,8 @@ class _WinOverlay extends StatelessWidget {
   final int rewardCoins;
   final VoidCallback onNext;
   final VoidCallback onReplay;
+  final VoidCallback onLevels;
+  final VoidCallback onHome;
 
   const _WinOverlay({
     required this.levelNumber,
@@ -1206,12 +1257,14 @@ class _WinOverlay extends StatelessWidget {
     required this.rewardCoins,
     required this.onNext,
     required this.onReplay,
+    required this.onLevels,
+    required this.onHome,
   });
 
   @override
   Widget build(BuildContext context) {
     return ColoredBox(
-      color: Colors.black.withAlpha(140),
+      color: Colors.black.withAlpha(145),
       child: Center(
         child: TweenAnimationBuilder<double>(
           tween: Tween(begin: 0.85, end: 1.0),
@@ -1222,16 +1275,16 @@ class _WinOverlay extends StatelessWidget {
             child: child,
           ),
           child: Container(
-            width: math.min(340, MediaQuery.sizeOf(context).width - 40),
-            padding: const EdgeInsets.fromLTRB(22, 24, 22, 20),
+            width: math.min(350, MediaQuery.sizeOf(context).width - 36),
+            padding: const EdgeInsets.fromLTRB(20, 22, 20, 18),
             decoration: BoxDecoration(
               color: Colors.white,
               borderRadius: BorderRadius.circular(24),
+              border: Border.all(color: const Color(0xFF1A1E3B), width: 2),
               boxShadow: const [
                 BoxShadow(
-                  color: Color(0x331E2952),
-                  blurRadius: 24,
-                  offset: Offset(0, 10),
+                  color: Color(0xFF1A1E3B),
+                  offset: Offset(3.5, 5),
                 ),
               ],
             ),
@@ -1243,68 +1296,320 @@ class _WinOverlay extends StatelessWidget {
                   height: 64,
                   decoration: BoxDecoration(
                     color: const Color(0xFFDCFCE7),
-                    borderRadius: BorderRadius.circular(20),
+                    borderRadius: BorderRadius.circular(18),
+                    border: Border.all(
+                      color: const Color(0xFF1A1E3B),
+                      width: 1.8,
+                    ),
+                    boxShadow: const [
+                      BoxShadow(
+                        color: Color(0xFF1A1E3B),
+                        offset: Offset(2, 2.5),
+                      ),
+                    ],
                   ),
                   child: const Icon(
                     Icons.science_rounded,
-                    size: 36,
+                    size: 34,
                     color: Color(0xFF16A34A),
                   ),
                 ),
                 const SizedBox(height: 12),
+                const Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Icon(Icons.star_rounded, color: Color(0xFFFBBF24), size: 28),
+                    SizedBox(width: 4),
+                    Icon(Icons.star_rounded, color: Color(0xFFFBBF24), size: 34),
+                    SizedBox(width: 4),
+                    Icon(Icons.star_rounded, color: Color(0xFFFBBF24), size: 28),
+                  ],
+                ),
+                const SizedBox(height: 8),
                 Text(
                   'Level $levelNumber Sorted!',
+                  textAlign: TextAlign.center,
                   style: const TextStyle(
                     fontSize: 22,
                     fontWeight: FontWeight.w900,
                     color: Color(0xFF1A1E3B),
                   ),
                 ),
-                const SizedBox(height: 6),
-                Text(
-                  'Completed in $moves moves • +$rewardCoins Coins',
-                  style: const TextStyle(
-                    fontSize: 13.5,
-                    fontWeight: FontWeight.w700,
-                    color: Color(0xFF10B981),
-                  ),
-                ),
-                const SizedBox(height: 20),
-                SizedBox(
-                  width: double.infinity,
-                  child: ElevatedButton(
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xFF2563EB),
-                      foregroundColor: Colors.white,
-                      padding: const EdgeInsets.symmetric(vertical: 14),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(14),
-                      ),
-                    ),
-                    onPressed: onNext,
-                    child: const Text(
-                      'Next Level',
-                      style: TextStyle(
-                        fontSize: 15,
-                        fontWeight: FontWeight.w900,
-                      ),
-                    ),
-                  ),
-                ),
                 const SizedBox(height: 8),
-                TextButton(
-                  onPressed: onReplay,
-                  child: const Text(
-                    'Replay Level',
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 6,
+                  ),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFF0FDF4),
+                    borderRadius: BorderRadius.circular(99),
+                    border: Border.all(
+                      color: const Color(0xFF1A1E3B),
+                      width: 1.4,
+                    ),
+                  ),
+                  child: Text(
+                    '$moves Moves • +$rewardCoins Coins',
+                    style: const TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w800,
+                      color: Color(0xFF15803D),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 18),
+                _NeoModalButton(
+                  icon: Icons.arrow_forward_rounded,
+                  label: 'Next Level',
+                  bg: const Color(0xFF2563EB),
+                  fg: Colors.white,
+                  onTap: onNext,
+                ),
+                const SizedBox(height: 10),
+                Row(
+                  children: [
+                    Expanded(
+                      child: _NeoModalButton(
+                        icon: Icons.refresh_rounded,
+                        label: 'Replay',
+                        bg: Colors.white,
+                        fg: const Color(0xFF1A1E3B),
+                        onTap: onReplay,
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: _NeoModalButton(
+                        icon: Icons.grid_view_rounded,
+                        label: 'Levels',
+                        bg: const Color(0xFFE0E7FF),
+                        fg: const Color(0xFF1A1E3B),
+                        onTap: onLevels,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 10),
+                TextButton.icon(
+                  onPressed: onHome,
+                  icon: const Icon(
+                    Icons.home_rounded,
+                    size: 17,
+                    color: Color(0xFF64748B),
+                  ),
+                  label: const Text(
+                    'Back to Hub',
                     style: TextStyle(
                       color: Color(0xFF64748B),
-                      fontWeight: FontWeight.w700,
+                      fontWeight: FontWeight.w800,
                     ),
                   ),
                 ),
               ],
             ),
           ),
+        ),
+      ),
+    );
+  }
+}
+
+class _StuckNoMovesOverlay extends StatelessWidget {
+  final bool canUndo;
+  final bool canAddTube;
+  final int extraTubeCost;
+  final VoidCallback onUndo;
+  final VoidCallback onAddTube;
+  final VoidCallback onReplay;
+  final VoidCallback onLevels;
+
+  const _StuckNoMovesOverlay({
+    required this.canUndo,
+    required this.canAddTube,
+    required this.extraTubeCost,
+    required this.onUndo,
+    required this.onAddTube,
+    required this.onReplay,
+    required this.onLevels,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return ColoredBox(
+      color: Colors.black.withAlpha(140),
+      child: Center(
+        child: TweenAnimationBuilder<double>(
+          tween: Tween(begin: 0.85, end: 1.0),
+          duration: const Duration(milliseconds: 220),
+          curve: Curves.easeOutBack,
+          builder: (context, scale, child) => Transform.scale(
+            scale: scale,
+            child: child,
+          ),
+          child: Container(
+            width: math.min(340, MediaQuery.sizeOf(context).width - 36),
+            padding: const EdgeInsets.fromLTRB(20, 22, 20, 18),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(24),
+              border: Border.all(color: const Color(0xFF1A1E3B), width: 2),
+              boxShadow: const [
+                BoxShadow(
+                  color: Color(0xFF1A1E3B),
+                  offset: Offset(3.5, 5),
+                ),
+              ],
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  width: 60,
+                  height: 60,
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFFEF3C7),
+                    borderRadius: BorderRadius.circular(18),
+                    border: Border.all(
+                      color: const Color(0xFF1A1E3B),
+                      width: 1.8,
+                    ),
+                    boxShadow: const [
+                      BoxShadow(
+                        color: Color(0xFF1A1E3B),
+                        offset: Offset(2, 2.5),
+                      ),
+                    ],
+                  ),
+                  child: const Icon(
+                    Icons.warning_amber_rounded,
+                    size: 32,
+                    color: Color(0xFFD97706),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                const Text(
+                  'No Pours Left!',
+                  style: TextStyle(
+                    fontSize: 21,
+                    fontWeight: FontWeight.w900,
+                    color: Color(0xFF1A1E3B),
+                  ),
+                ),
+                const SizedBox(height: 6),
+                const Text(
+                  'Undo your last move, add an extra bottle, or replay the level.',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                    color: Color(0xFF64748B),
+                  ),
+                ),
+                const SizedBox(height: 18),
+                if (canAddTube) ...[
+                  _NeoModalButton(
+                    icon: Icons.add_box_rounded,
+                    label: '+1 Extra Bottle ($extraTubeCost)',
+                    bg: const Color(0xFF059669),
+                    fg: Colors.white,
+                    onTap: onAddTube,
+                  ),
+                  const SizedBox(height: 10),
+                ],
+                Row(
+                  children: [
+                    if (canUndo) ...[
+                      Expanded(
+                        child: _NeoModalButton(
+                          icon: Icons.undo_rounded,
+                          label: 'Undo',
+                          bg: const Color(0xFF2563EB),
+                          fg: Colors.white,
+                          onTap: onUndo,
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                    ],
+                    Expanded(
+                      child: _NeoModalButton(
+                        icon: Icons.refresh_rounded,
+                        label: 'Replay',
+                        bg: Colors.white,
+                        fg: const Color(0xFF1A1E3B),
+                        onTap: onReplay,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 10),
+                _NeoModalButton(
+                  icon: Icons.grid_view_rounded,
+                  label: 'Levels',
+                  bg: const Color(0xFFE0E7FF),
+                  fg: const Color(0xFF1A1E3B),
+                  onTap: onLevels,
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _NeoModalButton extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final Color bg;
+  final Color fg;
+  final VoidCallback onTap;
+
+  const _NeoModalButton({
+    required this.icon,
+    required this.label,
+    required this.bg,
+    required this.fg,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        width: double.infinity,
+        padding: const EdgeInsets.symmetric(vertical: 13, horizontal: 10),
+        decoration: BoxDecoration(
+          color: bg,
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: const Color(0xFF1A1E3B), width: 1.7),
+          boxShadow: const [
+            BoxShadow(
+              color: Color(0xFF1A1E3B),
+              offset: Offset(2, 3),
+            ),
+          ],
+        ),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(icon, size: 18, color: fg),
+            const SizedBox(width: 6),
+            Flexible(
+              child: Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w900,
+                  color: fg,
+                ),
+              ),
+            ),
+          ],
         ),
       ),
     );

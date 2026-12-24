@@ -271,9 +271,7 @@ class AchievementsModal extends StatelessWidget {
                               AppColors.playGreenBot,
                             ],
                             onTap: () async {
-                              final claimed =
-                                  await state.claimAchievement(item.id);
-                              if (claimed) await FeedbackService.rewardClaim();
+                              await state.claimAchievement(item.id);
                             },
                             child: const Text(
                               'Claim',
@@ -357,11 +355,7 @@ class RewardsModal extends StatelessWidget {
                                     AppColors.playGreenBot,
                                   ],
                                   onTap: () async {
-                                    final claimed =
-                                        await state.claimReward(item.id);
-                                    if (claimed) {
-                                      await FeedbackService.rewardClaim();
-                                    }
+                                    await state.claimReward(item.id);
                                   },
                                   child: const Text(
                                     'Claim',
@@ -803,9 +797,7 @@ class DailyBonusModal extends StatelessWidget {
                   child: InkWell(
                     borderRadius: BorderRadius.circular(18),
                     onTap: () async {
-                      if (await state.claimDailyBonus()) {
-                        await FeedbackService.dailyBonus();
-                      }
+                      await state.claimDailyBonus();
                     },
                     child: Ink(
                       decoration: BoxDecoration(
@@ -923,7 +915,6 @@ class _RateUsModalState extends State<RateUsModal> {
             children: List.generate(5, (i) {
               return IconButton(
                 onPressed: () {
-                  FeedbackService.tap();
                   setState(() => _stars = i + 1);
                 },
                 icon: Icon(

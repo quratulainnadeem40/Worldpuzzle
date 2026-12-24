@@ -86,6 +86,9 @@ void main() {
     }
 
     expect(find.text('Morning Cafe Complete'), findsOneWidget);
+    expect(find.text('Next Puzzle'), findsOneWidget);
+    expect(find.text('Replay'), findsOneWidget);
+    expect(find.text('Levels'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 }

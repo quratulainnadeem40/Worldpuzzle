@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:world_puzzle/service/feedback_service.dart';
 
 class ArcadeButton extends StatefulWidget {
   final Widget child;
@@ -41,9 +40,7 @@ class _ArcadeButtonState extends State<ArcadeButton> {
       onTapUp: (_) {
         setState(() => _pressed = false);
         final playFeedback = widget.onFeedback;
-        if (playFeedback == null) {
-          unawaited(FeedbackService.tap());
-        } else {
+        if (playFeedback != null) {
           unawaited(playFeedback());
         }
         widget.onTap();

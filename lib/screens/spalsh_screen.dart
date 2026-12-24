@@ -3,7 +3,6 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:world_puzzle/screens/home_screen.dart';
-import 'package:world_puzzle/service/audio_manager.dart';
 import 'package:world_puzzle/service/storage_service.dart';
 import 'package:world_puzzle/widgets/puzzle_hub_ui.dart';
 
@@ -47,9 +46,6 @@ class _SplashScreenState extends State<SplashScreen>
     );
 
     await GameState.instance.init();
-    await AudioManager.instance.initialize();
-    unawaited(AudioManager.instance.playSplashMusic());
-    unawaited(AudioManager.instance.playSplashVoice());
 
     await Future.wait([
       progressAnimation,

@@ -528,8 +528,7 @@ class _Game2048ScreenState extends State<Game2048Screen> {
                             ),
                             const SizedBox(width: 8),
                             Expanded(
-                              child: InkWell(
-                                borderRadius: BorderRadius.circular(14),
+                              child: GestureDetector(
                                 onTap: _openLevelsAndModesSheet,
                                 child: Container(
                                   padding: const EdgeInsets.symmetric(
@@ -540,8 +539,15 @@ class _Game2048ScreenState extends State<Game2048Screen> {
                                     color: Colors.white,
                                     borderRadius: BorderRadius.circular(14),
                                     border: Border.all(
-                                      color: const Color(0xFFE5DFD3),
+                                      color: const Color(0xFF5D534A),
+                                      width: 1.6,
                                     ),
+                                    boxShadow: const [
+                                      BoxShadow(
+                                        color: Color(0xFF5D534A),
+                                        offset: Offset(1.5, 2),
+                                      ),
+                                    ],
                                   ),
                                   child: Row(
                                     mainAxisAlignment: MainAxisAlignment.center,
@@ -600,6 +606,16 @@ class _Game2048ScreenState extends State<Game2048Screen> {
                               decoration: BoxDecoration(
                                 color: const Color(0xFFEDC22E),
                                 borderRadius: BorderRadius.circular(14),
+                                border: Border.all(
+                                  color: const Color(0xFF5D534A),
+                                  width: 1.6,
+                                ),
+                                boxShadow: const [
+                                  BoxShadow(
+                                    color: Color(0xFF5D534A),
+                                    offset: Offset(1.5, 2),
+                                  ),
+                                ],
                               ),
                               child: const Text(
                                 '2048',
@@ -882,14 +898,24 @@ class _Game2048ScreenState extends State<Game2048Screen> {
               if (_targetBannerVisible)
                 _Overlay2048Card(
                   icon: Icons.emoji_events_rounded,
-                  iconColor: const Color(0xFFEDC22E),
+                  iconColor: const Color(0xFFD97706),
+                  badgeBg: const Color(0xFFFEF3C7),
                   title: _config.isFreePlay
                       ? 'Goal ${_config.targetTile} Reached!'
                       : 'Level ${_config.number} Cleared!',
                   subtitle:
-                      'Score ${_board.score} in ${_board.moves} moves. Keep going for an even bigger tile or advance!',
-                  primaryLabel: _config.isFreePlay ? 'Keep Playing' : 'Next Level',
-                  secondaryLabel: _config.isFreePlay ? 'New Game' : 'Keep Playing',
+                      'Score ${_board.score} in ${_board.moves} moves • Best $_bestScore',
+                  primaryLabel:
+                      _config.isFreePlay ? 'Keep Playing' : 'Next Level',
+                  primaryIcon: _config.isFreePlay
+                      ? Icons.play_arrow_rounded
+                      : Icons.arrow_forward_rounded,
+                  secondaryLabel: 'Replay',
+                  secondaryIcon: Icons.refresh_rounded,
+                  tertiaryLabel: 'Levels',
+                  tertiaryIcon: Icons.grid_view_rounded,
+                  extraLabel:
+                      _config.isFreePlay ? 'Menu' : 'Keep Playing',
                   onPrimary: () {
                     if (_config.isFreePlay) {
                       setState(() {
@@ -901,9 +927,11 @@ class _Game2048ScreenState extends State<Game2048Screen> {
                       _loadLevel(_config.number + 1, restoreSaved: false);
                     }
                   },
-                  onSecondary: () {
+                  onSecondary: _restart,
+                  onTertiary: _openLevelsAndModesSheet,
+                  onExtra: () {
                     if (_config.isFreePlay) {
-                      _restart();
+                      Navigator.of(context).pop();
                     } else {
                       setState(() {
                         _continuedPastTarget = true;
@@ -917,14 +945,30 @@ class _Game2048ScreenState extends State<Game2048Screen> {
               if (_gameOver && !_targetBannerVisible)
                 _Overlay2048Card(
                   icon: Icons.grid_off_rounded,
-                  iconColor: const Color(0xFFF65E3B),
+                  iconColor: const Color(0xFFF25C3B),
+                  badgeBg: const Color(0xFFFEE2E2),
                   title: 'No Moves Left!',
                   subtitle:
                       'Final Score: ${_board.score} • Best: $_bestScore',
-                  primaryLabel: 'Try Again',
-                  secondaryLabel: _undoStack.isNotEmpty ? 'Undo Last Move' : null,
+                  primaryLabel: 'Replay',
+                  primaryIcon: Icons.refresh_rounded,
+                  secondaryLabel:
+                      _undoStack.isNotEmpty ? 'Undo' : 'Menu',
+                  secondaryIcon: _undoStack.isNotEmpty
+                      ? Icons.undo_rounded
+                      : Icons.home_rounded,
+                  tertiaryLabel: 'Levels',
+                  tertiaryIcon: Icons.grid_view_rounded,
+                  extraLabel:
+                      _undoStack.isNotEmpty ? 'Back to Menu' : null,
                   onPrimary: _restart,
-                  onSecondary: _undoStack.isNotEmpty ? _undo : null,
+                  onSecondary: _undoStack.isNotEmpty
+                      ? _undo
+                      : () => Navigator.of(context).pop(),
+                  onTertiary: _openLevelsAndModesSheet,
+                  onExtra: _undoStack.isNotEmpty
+                      ? () => Navigator.of(context).pop()
+                      : null,
                 ),
             ],
           ),
@@ -1022,6 +1066,13 @@ class _ScoreBox extends StatelessWidget {
       decoration: BoxDecoration(
         color: highlight ? const Color(0xFF10B981) : const Color(0xFFBBADA0),
         borderRadius: BorderRadius.circular(11),
+        border: Border.all(color: const Color(0xFF5D534A), width: 1.5),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0xFF5D534A),
+            offset: Offset(1.2, 1.8),
+          ),
+        ],
       ),
       child: Column(
         children: [
@@ -1070,45 +1121,47 @@ class _WarmPillButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Material(
-      color: Colors.white,
-      borderRadius: BorderRadius.circular(14),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(14),
-        onTap: onTap,
-        child: Container(
-          padding: EdgeInsets.symmetric(
-            horizontal: label.isEmpty ? 9 : 11,
-            vertical: 8,
-          ),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(14),
-            border: Border.all(color: const Color(0xFFE5DFD3)),
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(icon, size: 17, color: const Color(0xFF776E65)),
-              if (label.isNotEmpty) ...[
-                const SizedBox(width: 4),
-                Text(
-                  label,
-                  style: const TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w800,
-                    color: Color(0xFF776E65),
-                  ),
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        padding: EdgeInsets.symmetric(
+          horizontal: label.isEmpty ? 9 : 11,
+          vertical: 8,
+        ),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: const Color(0xFF5D534A), width: 1.6),
+          boxShadow: const [
+            BoxShadow(
+              color: Color(0xFF5D534A),
+              offset: Offset(1.5, 2),
+            ),
+          ],
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(icon, size: 17, color: const Color(0xFF5D534A)),
+            if (label.isNotEmpty) ...[
+              const SizedBox(width: 4),
+              Text(
+                label,
+                style: const TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w800,
+                  color: Color(0xFF5D534A),
                 ),
-              ],
+              ),
             ],
-          ),
+          ],
         ),
       ),
     );
   }
 }
 
-class _WarmActionButton extends StatelessWidget {
+class _WarmActionButton extends StatefulWidget {
   final IconData icon;
   final String label;
   final Color? accent;
@@ -1124,47 +1177,69 @@ class _WarmActionButton extends StatelessWidget {
   });
 
   @override
+  State<_WarmActionButton> createState() => _WarmActionButtonState();
+}
+
+class _WarmActionButtonState extends State<_WarmActionButton> {
+  bool _pressed = false;
+
+  @override
   Widget build(BuildContext context) {
-    final filled = accent != null;
+    final filled = widget.accent != null;
     return Opacity(
-      opacity: enabled ? 1.0 : 0.45,
-      child: Material(
-        color: filled ? accent : Colors.white,
-        borderRadius: BorderRadius.circular(14),
-        child: InkWell(
-          borderRadius: BorderRadius.circular(14),
-          onTap: enabled ? onTap : null,
-          child: Container(
-            padding: const EdgeInsets.symmetric(vertical: 11, horizontal: 6),
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(14),
-              border: Border.all(
-                color: filled ? accent! : const Color(0xFFE5DFD3),
-              ),
-            ),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Icon(
-                  icon,
-                  size: 17,
-                  color: filled ? Colors.white : const Color(0xFF776E65),
+      opacity: widget.enabled ? 1.0 : 0.45,
+      child: GestureDetector(
+        onTapDown:
+            widget.enabled ? (_) => setState(() => _pressed = true) : null,
+        onTapUp: widget.enabled
+            ? (_) {
+                setState(() => _pressed = false);
+                widget.onTap();
+              }
+            : null,
+        onTapCancel: () => setState(() => _pressed = false),
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 90),
+          transform: Matrix4.translationValues(
+            _pressed ? 1.5 : 0.0,
+            _pressed ? 2.0 : 0.0,
+            0.0,
+          ),
+          padding: const EdgeInsets.symmetric(vertical: 11, horizontal: 6),
+          decoration: BoxDecoration(
+            color: filled ? widget.accent : Colors.white,
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(color: const Color(0xFF5D534A), width: 1.6),
+            boxShadow: [
+              if (widget.enabled && !_pressed)
+                const BoxShadow(
+                  color: Color(0xFF5D534A),
+                  offset: Offset(1.8, 2.5),
                 ),
-                const SizedBox(width: 5),
-                Flexible(
-                  child: Text(
-                    label,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontSize: 12.5,
-                      fontWeight: FontWeight.w800,
-                      color: filled ? Colors.white : const Color(0xFF776E65),
-                    ),
+            ],
+          ),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(
+                widget.icon,
+                size: 17,
+                color: filled ? Colors.white : const Color(0xFF5D534A),
+              ),
+              const SizedBox(width: 5),
+              Flexible(
+                child: Text(
+                  widget.label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w800,
+                    color: filled ? Colors.white : const Color(0xFF5D534A),
                   ),
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
         ),
       ),
@@ -1175,28 +1250,44 @@ class _WarmActionButton extends StatelessWidget {
 class _Overlay2048Card extends StatelessWidget {
   final IconData icon;
   final Color iconColor;
+  final Color badgeBg;
   final String title;
   final String subtitle;
   final String primaryLabel;
-  final String? secondaryLabel;
+  final IconData primaryIcon;
+  final String secondaryLabel;
+  final IconData secondaryIcon;
+  final String tertiaryLabel;
+  final IconData tertiaryIcon;
+  final String? extraLabel;
   final VoidCallback onPrimary;
-  final VoidCallback? onSecondary;
+  final VoidCallback onSecondary;
+  final VoidCallback onTertiary;
+  final VoidCallback? onExtra;
 
   const _Overlay2048Card({
     required this.icon,
     required this.iconColor,
+    required this.badgeBg,
     required this.title,
     required this.subtitle,
     required this.primaryLabel,
+    required this.primaryIcon,
     required this.secondaryLabel,
+    required this.secondaryIcon,
+    required this.tertiaryLabel,
+    required this.tertiaryIcon,
+    this.extraLabel,
     required this.onPrimary,
     required this.onSecondary,
+    required this.onTertiary,
+    this.onExtra,
   });
 
   @override
   Widget build(BuildContext context) {
     return ColoredBox(
-      color: Colors.black.withAlpha(135),
+      color: Colors.black.withAlpha(140),
       child: Center(
         child: TweenAnimationBuilder<double>(
           tween: Tween(begin: 0.86, end: 1.0),
@@ -1207,32 +1298,49 @@ class _Overlay2048Card extends StatelessWidget {
             child: child,
           ),
           child: Container(
-            width: math.min(340, MediaQuery.sizeOf(context).width - 40),
-            padding: const EdgeInsets.fromLTRB(22, 24, 22, 18),
+            width: math.min(350, MediaQuery.sizeOf(context).width - 36),
+            padding: const EdgeInsets.fromLTRB(20, 22, 20, 18),
             decoration: BoxDecoration(
               color: const Color(0xFFFAF8EF),
               borderRadius: BorderRadius.circular(24),
-              border: Border.all(color: const Color(0xFFE5DFD3)),
+              border: Border.all(color: const Color(0xFF5D534A), width: 2),
               boxShadow: const [
                 BoxShadow(
-                  color: Color(0x33776E65),
-                  blurRadius: 24,
-                  offset: Offset(0, 10),
+                  color: Color(0xFF5D534A),
+                  offset: Offset(3.5, 5),
                 ),
               ],
             ),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(icon, size: 48, color: iconColor),
-                const SizedBox(height: 10),
+                Container(
+                  width: 64,
+                  height: 64,
+                  decoration: BoxDecoration(
+                    color: badgeBg,
+                    borderRadius: BorderRadius.circular(18),
+                    border: Border.all(
+                      color: const Color(0xFF5D534A),
+                      width: 1.8,
+                    ),
+                    boxShadow: const [
+                      BoxShadow(
+                        color: Color(0xFF5D534A),
+                        offset: Offset(2, 2.5),
+                      ),
+                    ],
+                  ),
+                  child: Icon(icon, size: 34, color: iconColor),
+                ),
+                const SizedBox(height: 12),
                 Text(
                   title,
                   textAlign: TextAlign.center,
                   style: const TextStyle(
                     fontSize: 21,
                     fontWeight: FontWeight.w900,
-                    color: Color(0xFF776E65),
+                    color: Color(0xFF5D534A),
                   ),
                 ),
                 const SizedBox(height: 6),
@@ -1241,41 +1349,51 @@ class _Overlay2048Card extends StatelessWidget {
                   textAlign: TextAlign.center,
                   style: const TextStyle(
                     fontSize: 13,
-                    fontWeight: FontWeight.w600,
-                    color: Color(0xFF9C8F82),
+                    fontWeight: FontWeight.w700,
+                    color: Color(0xFF8F7A66),
                   ),
                 ),
-                const SizedBox(height: 20),
-                SizedBox(
-                  width: double.infinity,
-                  child: ElevatedButton(
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xFF8F7A66),
-                      foregroundColor: Colors.white,
-                      padding: const EdgeInsets.symmetric(vertical: 14),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(14),
-                      ),
-                    ),
-                    onPressed: onPrimary,
-                    child: Text(
-                      primaryLabel,
-                      style: const TextStyle(
-                        fontSize: 15,
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-                  ),
+                const SizedBox(height: 18),
+                _Neo2048ModalButton(
+                  icon: primaryIcon,
+                  label: primaryLabel,
+                  bg: const Color(0xFFF25C3B),
+                  fg: Colors.white,
+                  onTap: onPrimary,
                 ),
-                if (secondaryLabel != null && onSecondary != null) ...[
-                  const SizedBox(height: 8),
+                const SizedBox(height: 10),
+                Row(
+                  children: [
+                    Expanded(
+                      child: _Neo2048ModalButton(
+                        icon: secondaryIcon,
+                        label: secondaryLabel,
+                        bg: Colors.white,
+                        fg: const Color(0xFF5D534A),
+                        onTap: onSecondary,
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: _Neo2048ModalButton(
+                        icon: tertiaryIcon,
+                        label: tertiaryLabel,
+                        bg: const Color(0xFFF5EFE3),
+                        fg: const Color(0xFF5D534A),
+                        onTap: onTertiary,
+                      ),
+                    ),
+                  ],
+                ),
+                if (extraLabel != null && onExtra != null) ...[
+                  const SizedBox(height: 10),
                   TextButton(
-                    onPressed: onSecondary,
+                    onPressed: onExtra,
                     child: Text(
-                      secondaryLabel!,
+                      extraLabel!,
                       style: const TextStyle(
                         color: Color(0xFF8F7A66),
-                        fontWeight: FontWeight.w800,
+                        fontWeight: FontWeight.w900,
                       ),
                     ),
                   ),
@@ -1283,6 +1401,63 @@ class _Overlay2048Card extends StatelessWidget {
               ],
             ),
           ),
+        ),
+      ),
+    );
+  }
+}
+
+class _Neo2048ModalButton extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final Color bg;
+  final Color fg;
+  final VoidCallback onTap;
+
+  const _Neo2048ModalButton({
+    required this.icon,
+    required this.label,
+    required this.bg,
+    required this.fg,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        width: double.infinity,
+        padding: const EdgeInsets.symmetric(vertical: 13, horizontal: 10),
+        decoration: BoxDecoration(
+          color: bg,
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: const Color(0xFF5D534A), width: 1.7),
+          boxShadow: const [
+            BoxShadow(
+              color: Color(0xFF5D534A),
+              offset: Offset(2, 3),
+            ),
+          ],
+        ),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(icon, size: 18, color: fg),
+            const SizedBox(width: 6),
+            Flexible(
+              child: Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w900,
+                  color: fg,
+                ),
+              ),
+            ),
+          ],
         ),
       ),
     );

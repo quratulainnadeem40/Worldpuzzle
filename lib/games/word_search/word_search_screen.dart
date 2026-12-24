@@ -475,8 +475,7 @@ class _WordSearchScreenState extends State<WordSearchScreen>
                                 ),
                                 const SizedBox(width: 8),
                                 Expanded(
-                                  child: InkWell(
-                                    borderRadius: BorderRadius.circular(18),
+                                  child: GestureDetector(
                                     onTap: _openLevelPicker,
                                     child: Container(
                                       padding: const EdgeInsets.symmetric(
@@ -487,8 +486,15 @@ class _WordSearchScreenState extends State<WordSearchScreen>
                                         color: Colors.white,
                                         borderRadius: BorderRadius.circular(18),
                                         border: Border.all(
-                                          color: const Color(0xFFE5E0D5),
+                                          color: const Color(0xFF1E242B),
+                                          width: 1.6,
                                         ),
+                                        boxShadow: const [
+                                          BoxShadow(
+                                            color: Color(0xFF1E242B),
+                                            offset: Offset(1.5, 2),
+                                          ),
+                                        ],
                                       ),
                                       child: Row(
                                         mainAxisAlignment:
@@ -535,8 +541,15 @@ class _WordSearchScreenState extends State<WordSearchScreen>
                                     color: Colors.white,
                                     borderRadius: BorderRadius.circular(18),
                                     border: Border.all(
-                                      color: const Color(0xFFE5E0D5),
+                                      color: const Color(0xFF1E242B),
+                                      width: 1.6,
                                     ),
+                                    boxShadow: const [
+                                      BoxShadow(
+                                        color: Color(0xFF1E242B),
+                                        offset: Offset(1.5, 2),
+                                      ),
+                                    ],
                                   ),
                                   child: Row(
                                     mainAxisSize: MainAxisSize.min,
@@ -810,6 +823,8 @@ class _WordSearchScreenState extends State<WordSearchScreen>
                   rewardCoins: 30,
                   onNext: () => _loadLevel(_level.number + 1),
                   onReplay: () => _loadLevel(_level.number),
+                  onLevels: _openLevelPicker,
+                  onHome: () => Navigator.of(context).pop(),
                 ),
             ],
           ),
@@ -995,45 +1010,47 @@ class _PaperIconButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Material(
-      color: Colors.white,
-      borderRadius: BorderRadius.circular(18),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(18),
-        onTap: onTap,
-        child: Container(
-          padding: EdgeInsets.symmetric(
-            horizontal: label.isEmpty ? 9 : 11,
-            vertical: 7,
-          ),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(18),
-            border: Border.all(color: const Color(0xFFE5E0D5)),
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(icon, size: 17, color: const Color(0xFF1E242B)),
-              if (label.isNotEmpty) ...[
-                const SizedBox(width: 4),
-                Text(
-                  label,
-                  style: const TextStyle(
-                    fontSize: 12.5,
-                    fontWeight: FontWeight.w800,
-                    color: Color(0xFF1E242B),
-                  ),
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        padding: EdgeInsets.symmetric(
+          horizontal: label.isEmpty ? 9 : 11,
+          vertical: 7,
+        ),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(color: const Color(0xFF1E242B), width: 1.6),
+          boxShadow: const [
+            BoxShadow(
+              color: Color(0xFF1E242B),
+              offset: Offset(1.5, 2),
+            ),
+          ],
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(icon, size: 17, color: const Color(0xFF1E242B)),
+            if (label.isNotEmpty) ...[
+              const SizedBox(width: 4),
+              Text(
+                label,
+                style: const TextStyle(
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.w800,
+                  color: Color(0xFF1E242B),
                 ),
-              ],
+              ),
             ],
-          ),
+          ],
         ),
       ),
     );
   }
 }
 
-class _PaperActionButton extends StatelessWidget {
+class _PaperActionButton extends StatefulWidget {
   final IconData icon;
   final String label;
   final Color? primaryColor;
@@ -1047,45 +1064,64 @@ class _PaperActionButton extends StatelessWidget {
   });
 
   @override
+  State<_PaperActionButton> createState() => _PaperActionButtonState();
+}
+
+class _PaperActionButtonState extends State<_PaperActionButton> {
+  bool _pressed = false;
+
+  @override
   Widget build(BuildContext context) {
-    final isPrimary = primaryColor != null;
-    return Material(
-      color: isPrimary ? primaryColor : Colors.white,
-      borderRadius: BorderRadius.circular(14),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(14),
-        onTap: onTap,
-        child: Container(
-          padding: const EdgeInsets.symmetric(vertical: 11, horizontal: 8),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(14),
-            border: Border.all(
-              color: isPrimary ? primaryColor! : const Color(0xFFE5E0D5),
-            ),
-          ),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Icon(
-                icon,
-                size: 18,
-                color: isPrimary ? Colors.white : const Color(0xFF1E242B),
+    final isPrimary = widget.primaryColor != null;
+    return GestureDetector(
+      onTapDown: (_) => setState(() => _pressed = true),
+      onTapUp: (_) {
+        setState(() => _pressed = false);
+        widget.onTap();
+      },
+      onTapCancel: () => setState(() => _pressed = false),
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 90),
+        transform: Matrix4.translationValues(
+          _pressed ? 1.5 : 0.0,
+          _pressed ? 2.0 : 0.0,
+          0.0,
+        ),
+        padding: const EdgeInsets.symmetric(vertical: 11, horizontal: 8),
+        decoration: BoxDecoration(
+          color: isPrimary ? widget.primaryColor : Colors.white,
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: const Color(0xFF1E242B), width: 1.6),
+          boxShadow: [
+            if (!_pressed)
+              const BoxShadow(
+                color: Color(0xFF1E242B),
+                offset: Offset(1.8, 2.5),
               ),
-              const SizedBox(width: 5),
-              Flexible(
-                child: Text(
-                  label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: 12.5,
-                    fontWeight: FontWeight.w800,
-                    color: isPrimary ? Colors.white : const Color(0xFF1E242B),
-                  ),
+          ],
+        ),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(
+              widget.icon,
+              size: 18,
+              color: isPrimary ? Colors.white : const Color(0xFF1E242B),
+            ),
+            const SizedBox(width: 5),
+            Flexible(
+              child: Text(
+                widget.label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.w800,
+                  color: isPrimary ? Colors.white : const Color(0xFF1E242B),
                 ),
               ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );
@@ -1097,19 +1133,23 @@ class _PostcardWinOverlay extends StatelessWidget {
   final int rewardCoins;
   final VoidCallback onNext;
   final VoidCallback onReplay;
+  final VoidCallback onLevels;
+  final VoidCallback onHome;
 
   const _PostcardWinOverlay({
     required this.level,
     required this.rewardCoins,
     required this.onNext,
     required this.onReplay,
+    required this.onLevels,
+    required this.onHome,
   });
 
   @override
   Widget build(BuildContext context) {
     final theme = level.theme;
     return ColoredBox(
-      color: Colors.black.withAlpha(135),
+      color: Colors.black.withAlpha(145),
       child: Center(
         child: TweenAnimationBuilder<double>(
           tween: Tween(begin: 0.85, end: 1.0),
@@ -1120,17 +1160,16 @@ class _PostcardWinOverlay extends StatelessWidget {
             child: child,
           ),
           child: Container(
-            width: math.min(340, MediaQuery.sizeOf(context).width - 40),
-            padding: const EdgeInsets.fromLTRB(22, 24, 22, 18),
+            width: math.min(350, MediaQuery.sizeOf(context).width - 36),
+            padding: const EdgeInsets.fromLTRB(20, 22, 20, 18),
             decoration: BoxDecoration(
               color: const Color(0xFFFAF8F2),
               borderRadius: BorderRadius.circular(24),
-              border: Border.all(color: const Color(0xFFE5E0D5)),
+              border: Border.all(color: const Color(0xFF1E242B), width: 2),
               boxShadow: const [
                 BoxShadow(
-                  color: Color(0x331E242B),
-                  blurRadius: 24,
-                  offset: Offset(0, 10),
+                  color: Color(0xFF1E242B),
+                  offset: Offset(3.5, 5),
                 ),
               ],
             ),
@@ -1142,12 +1181,32 @@ class _PostcardWinOverlay extends StatelessWidget {
                   height: 64,
                   decoration: BoxDecoration(
                     color: theme.softTint,
-                    borderRadius: BorderRadius.circular(20),
-                    border: Border.all(color: theme.accent.withAlpha(90)),
+                    borderRadius: BorderRadius.circular(18),
+                    border: Border.all(
+                      color: const Color(0xFF1E242B),
+                      width: 1.8,
+                    ),
+                    boxShadow: const [
+                      BoxShadow(
+                        color: Color(0xFF1E242B),
+                        offset: Offset(2, 2.5),
+                      ),
+                    ],
                   ),
-                  child: Icon(theme.icon, size: 34, color: theme.accent),
+                  child: Icon(theme.icon, size: 32, color: theme.accent),
                 ),
                 const SizedBox(height: 12),
+                const Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Icon(Icons.star_rounded, color: Color(0xFFFBBF24), size: 28),
+                    SizedBox(width: 4),
+                    Icon(Icons.star_rounded, color: Color(0xFFFBBF24), size: 34),
+                    SizedBox(width: 4),
+                    Icon(Icons.star_rounded, color: Color(0xFFFBBF24), size: 28),
+                  ],
+                ),
+                const SizedBox(height: 8),
                 Text(
                   '${level.title} Complete',
                   textAlign: TextAlign.center,
@@ -1175,7 +1234,10 @@ class _PostcardWinOverlay extends StatelessWidget {
                   decoration: BoxDecoration(
                     color: Colors.white,
                     borderRadius: BorderRadius.circular(99),
-                    border: Border.all(color: const Color(0xFFE5E0D5)),
+                    border: Border.all(
+                      color: const Color(0xFF1E242B),
+                      width: 1.4,
+                    ),
                   ),
                   child: Text(
                     '+$rewardCoins Coins Collected',
@@ -1186,42 +1248,114 @@ class _PostcardWinOverlay extends StatelessWidget {
                     ),
                   ),
                 ),
-                const SizedBox(height: 20),
-                SizedBox(
-                  width: double.infinity,
-                  child: ElevatedButton(
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: theme.accent,
-                      foregroundColor: Colors.white,
-                      padding: const EdgeInsets.symmetric(vertical: 14),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(14),
-                      ),
-                    ),
-                    onPressed: onNext,
-                    child: const Text(
-                      'Next Puzzle',
-                      style: TextStyle(
-                        fontSize: 15,
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-                  ),
+                const SizedBox(height: 18),
+                _WsNeoButton(
+                  icon: Icons.arrow_forward_rounded,
+                  label: 'Next Puzzle',
+                  bg: theme.accent,
+                  fg: Colors.white,
+                  onTap: onNext,
                 ),
-                const SizedBox(height: 6),
-                TextButton(
-                  onPressed: onReplay,
-                  child: const Text(
-                    'Replay Puzzle',
+                const SizedBox(height: 10),
+                Row(
+                  children: [
+                    Expanded(
+                      child: _WsNeoButton(
+                        icon: Icons.refresh_rounded,
+                        label: 'Replay',
+                        bg: Colors.white,
+                        fg: const Color(0xFF1E242B),
+                        onTap: onReplay,
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: _WsNeoButton(
+                        icon: Icons.grid_view_rounded,
+                        label: 'Levels',
+                        bg: theme.softTint,
+                        fg: const Color(0xFF1E242B),
+                        onTap: onLevels,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                TextButton.icon(
+                  onPressed: onHome,
+                  icon: const Icon(
+                    Icons.home_rounded,
+                    size: 17,
+                    color: Color(0xFF6B7280),
+                  ),
+                  label: const Text(
+                    'Back to Hub',
                     style: TextStyle(
                       color: Color(0xFF6B7280),
-                      fontWeight: FontWeight.w700,
+                      fontWeight: FontWeight.w800,
                     ),
                   ),
                 ),
               ],
             ),
           ),
+        ),
+      ),
+    );
+  }
+}
+
+class _WsNeoButton extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final Color bg;
+  final Color fg;
+  final VoidCallback onTap;
+
+  const _WsNeoButton({
+    required this.icon,
+    required this.label,
+    required this.bg,
+    required this.fg,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        width: double.infinity,
+        padding: const EdgeInsets.symmetric(vertical: 13, horizontal: 10),
+        decoration: BoxDecoration(
+          color: bg,
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: const Color(0xFF1E242B), width: 1.7),
+          boxShadow: const [
+            BoxShadow(
+              color: Color(0xFF1E242B),
+              offset: Offset(2, 3),
+            ),
+          ],
+        ),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(icon, size: 18, color: fg),
+            const SizedBox(width: 6),
+            Flexible(
+              child: Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w900,
+                  color: fg,
+                ),
+              ),
+            ),
+          ],
         ),
       ),
     );

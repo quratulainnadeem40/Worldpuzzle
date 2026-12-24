@@ -206,24 +206,19 @@ class AudioManager with WidgetsBindingObserver {
     }
   }
 
-  Future<void> playHomeMusic() {
-    _currentPlanetId = null;
-    return playMusic(homeTrack);
-  }
+  /// Home and Splash stay silent; only active games play audio.
+  Future<void> playHomeMusic() => stopMusic();
 
-  Future<void> playSplashMusic() {
-    _currentPlanetId = null;
-    return playMusic(splashTrack);
-  }
+  Future<void> playSplashMusic() => stopMusic();
 
   Future<void> playPlanetMusic(int planetId) {
     _currentPlanetId = planetId;
     return playMusic(trackForPlanet(planetId));
   }
 
-  Future<void> playSplashVoice() => playVoice('assets/audio/voice/splash.wav');
+  Future<void> playSplashVoice() => Future<void>.value();
 
-  Future<void> playHomeVoice() => playVoice('assets/audio/voice/home.wav');
+  Future<void> playHomeVoice() => Future<void>.value();
 
   Future<void> playPlanetVoice(int planetId) async {
     _currentPlanetId = planetId;

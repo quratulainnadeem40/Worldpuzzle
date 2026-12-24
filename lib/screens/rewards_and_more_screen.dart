@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:world_puzzle/core/theme.dart';
 import 'package:world_puzzle/model/hub_modal.dart';
-import 'package:world_puzzle/service/feedback_service.dart';
 import 'package:world_puzzle/service/storage_service.dart';
 import 'package:world_puzzle/widgets/arcade_button.dart';
 import 'package:world_puzzle/widgets/puzzle_hub_ui.dart';
@@ -103,7 +102,6 @@ class RewardsAndMoreScreen extends StatelessWidget {
                           NeoCircleIconButton(
                             icon: Icons.arrow_back_rounded,
                             onTap: () {
-                              FeedbackService.navigation();
                               Navigator.of(context).pop();
                             },
                           ),
@@ -233,7 +231,6 @@ class RewardsAndMoreScreen extends StatelessWidget {
                                       child: InkWell(
                                         borderRadius: BorderRadius.circular(20),
                                         onTap: () {
-                                          FeedbackService.navigation();
                                           item.onTap();
                                         },
                                         child: Padding(
@@ -554,12 +551,7 @@ class _DailyBonusModalState extends State<DailyBonusModal> {
                                 return GestureDetector(
                                   onTap: isCurrent
                                       ? () async {
-                                          final claimed =
-                                              await state.claimDailyBonus();
-                                          if (claimed) {
-                                            await FeedbackService.coin();
-                                            await FeedbackService.gem();
-                                          }
+                                          await state.claimDailyBonus();
                                         }
                                       : null,
                                   child: Container(
@@ -691,11 +683,7 @@ class _DailyBonusModalState extends State<DailyBonusModal> {
                   borderRadius: 16,
                   onTap: () async {
                     if (!state.dailyClaimedToday) {
-                      final claimed = await state.claimDailyBonus();
-                      if (claimed) {
-                        await FeedbackService.coin();
-                        await FeedbackService.gem();
-                      }
+                      await state.claimDailyBonus();
                     } else {
                       Navigator.of(context).pop();
                     }

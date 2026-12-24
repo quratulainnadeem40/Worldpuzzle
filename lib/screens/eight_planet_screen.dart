@@ -6,7 +6,6 @@ import 'package:world_puzzle/games/teatilt/teatilt_entry.dart';
 import 'package:world_puzzle/games/water_sort/water_sort_entry.dart';
 import 'package:world_puzzle/games/word_search/word_search_entry.dart';
 import 'package:world_puzzle/model/game_model.dart';
-import 'package:world_puzzle/service/feedback_service.dart';
 import 'package:world_puzzle/service/storage_service.dart';
 import 'package:world_puzzle/widgets/puzzle_hub_ui.dart';
 
@@ -37,7 +36,6 @@ class _EightPlanetsScreenState extends State<EightPlanetsScreen> {
     Offset? origin,
   }) {
     if (!isUnlocked) {
-      FeedbackService.error();
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
@@ -103,7 +101,6 @@ class _EightPlanetsScreenState extends State<EightPlanetsScreen> {
                                 _RoundHeaderButton(
                                   icon: Icons.arrow_back_rounded,
                                   onTap: () {
-                                    FeedbackService.navigation();
                                     Navigator.of(context).pop();
                                   },
                                 ),
@@ -128,7 +125,6 @@ class _EightPlanetsScreenState extends State<EightPlanetsScreen> {
                                     : Icons.tune_rounded,
                                 active: _unlockedOnly,
                                 onTap: () {
-                                  FeedbackService.navigation();
                                   setState(
                                     () => _unlockedOnly = !_unlockedOnly,
                                   );
@@ -217,7 +213,6 @@ class _EightPlanetsScreenState extends State<EightPlanetsScreen> {
                                   selected: selected,
                                   count: count,
                                   onTap: () {
-                                    FeedbackService.navigation();
                                     setState(() => _category = cat);
                                   },
                                 );

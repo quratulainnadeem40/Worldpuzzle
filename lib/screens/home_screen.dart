@@ -16,7 +16,6 @@ import 'package:world_puzzle/screens/rewards_and_more_screen.dart'
     hide ShopModal;
 import 'package:world_puzzle/service/app_route_observer.dart';
 import 'package:world_puzzle/service/audio_manager.dart';
-import 'package:world_puzzle/service/feedback_service.dart';
 import 'package:world_puzzle/service/storage_service.dart';
 import 'package:world_puzzle/widgets/mascot_avatar.dart';
 import 'package:world_puzzle/widgets/puzzle_hub_ui.dart';
@@ -52,14 +51,12 @@ class _MainHubScreenState extends State<MainHubScreen> with RouteAware {
 
   @override
   void didPush() {
-    unawaited(AudioManager.instance.playHomeMusic());
-    unawaited(AudioManager.instance.playHomeVoice());
+    unawaited(AudioManager.instance.stopMusic());
   }
 
   @override
   void didPopNext() {
-    unawaited(AudioManager.instance.playHomeMusic());
-    unawaited(AudioManager.instance.playHomeVoice());
+    unawaited(AudioManager.instance.stopMusic());
   }
 
   @override
@@ -118,7 +115,6 @@ class _MainHubScreenState extends State<MainHubScreen> with RouteAware {
   }) {
     final state = GameState.instance;
     if (!state.isPlanetUnlocked(planet.id)) {
-      FeedbackService.error();
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
@@ -194,7 +190,6 @@ class _MainHubScreenState extends State<MainHubScreen> with RouteAware {
             currentIndex: _tabIndex,
             notificationsCount: state.totalNotificationCount,
             onSelect: (index) {
-              FeedbackService.navigation();
               setState(() => _tabIndex = index);
             },
           ),
@@ -272,7 +267,6 @@ class _MainHubScreenState extends State<MainHubScreen> with RouteAware {
                           // Coin Pill -> opens Cosmic Shop
                           GestureDetector(
                             onTap: () {
-                              FeedbackService.navigation();
                               showHubModal(context, const ShopModal());
                             },
                             child: Container(
@@ -347,7 +341,6 @@ class _MainHubScreenState extends State<MainHubScreen> with RouteAware {
                             icon: Icons.settings_outlined,
                             size: 40,
                             onTap: () {
-                              FeedbackService.navigation();
                               showHubModal(context, const SettingsModal());
                             },
                           ),
@@ -371,7 +364,6 @@ class _MainHubScreenState extends State<MainHubScreen> with RouteAware {
                           countdownText: _dailyCountdownText(),
                           featuredName: featured.name,
                           onPlayNow: () {
-                            FeedbackService.navigation();
                             _openPlanetDestination(context, featured);
                           },
                         ),
@@ -399,7 +391,6 @@ class _MainHubScreenState extends State<MainHubScreen> with RouteAware {
                               selected: selected,
                               count: count,
                               onTap: () {
-                                FeedbackService.navigation();
                                 setState(() => _homeCategory = cat);
                               },
                             );
@@ -425,7 +416,6 @@ class _MainHubScreenState extends State<MainHubScreen> with RouteAware {
                           ),
                           TextButton(
                             onPressed: () {
-                              FeedbackService.navigation();
                               setState(() => _tabIndex = 1);
                             },
                             child: const Row(
