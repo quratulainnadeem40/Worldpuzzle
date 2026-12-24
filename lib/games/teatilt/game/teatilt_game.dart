@@ -206,7 +206,7 @@ class TeaTiltGame extends FlameGame {
   // ------------------------------------------------------------- geometry
 
   double get ppm => size.x / viewWidth;
-  double get riderY => size.y * 0.72;
+  double get riderY => size.y * 0.62;
   double get bikeCentre => x - bikeLength / 2;
   bool get nitroActive => nitroTime > 0;
   int get lane => Road.laneAt(lateral);
@@ -323,8 +323,8 @@ class TeaTiltGame extends FlameGame {
     _updateCombo(dt);
 
     // A closer camera keeps the rider and the cups big and readable; it
-    // widens a little with speed so there is time to react.
-    final targetView = (12.0 + speed * 0.12).clamp(12.0, 15.5);
+    // widens with speed so there is comfortable time to react ahead.
+    final targetView = (12.6 + speed * 0.14).clamp(12.6, 16.5);
     viewWidth += (targetView - viewWidth) * min(1, dt * 1.8);
 
     _sound.updateEngine(throttle * 0.5 + speed / bike.topSpeed * 0.5);
@@ -452,19 +452,29 @@ class TeaTiltGame extends FlameGame {
   }
 
   void _updateSteering(double dt) {
-    final reach = bike.handling * (speed / 6).clamp(0.15, 1.0);
+    final reach = bike.handling * (speed / 5).clamp(0.48, 1.0);
+    if (input.steer.abs() > 0.05) {
+      input.targetLane = null;
+    }
     final target = input.targetLane;
     double desired;
     final aim = input.targetLateral;
     if (aim != null) {
-      desired = ((aim - lateral) * 3).clamp(-reach, reach);
+      desired = ((aim - lateral) * 3.2).clamp(-reach, reach);
     } else if (target != null) {
-      desired = ((Road.laneCentre(target) - lateral) * 4).clamp(-reach, reach);
+      final targetX = Road.laneCentre(target);
+      final diff = targetX - lateral;
+      if (diff.abs() < 0.08) {
+        input.targetLane = null;
+        desired = diff * 2;
+      } else {
+        desired = (diff * 4.5).clamp(-reach, reach);
+      }
     } else if (input.steer.abs() > 0.05) {
       desired = input.steer * reach;
     } else {
       // Hands off the steering: drift gently to the middle of the lane.
-      desired = ((Road.laneCentre(lane) - lateral) * 1.2).clamp(-1.0, 1.0);
+      desired = ((Road.laneCentre(lane) - lateral) * 1.4).clamp(-1.0, 1.0);
     }
 
     final before = lateralVelocity;
@@ -486,12 +496,13 @@ class TeaTiltGame extends FlameGame {
       final side = lateral.sign;
       lateral = side * (limit - 0.25);
       lateralVelocity = -side * 1.5;
+      input.targetLane = null;
       if (_invulnerable == 0 && speed > 2) {
-        speed *= 0.7;
+        speed *= 0.78;
         crashes++;
-        tray.crash(0.6);
-        _shake = 9;
-        _invulnerable = 1.0;
+        tray.crash(0.32);
+        _shake = 7;
+        _invulnerable = 1.2;
         combo = 0;
         _comboClock = 0;
         post('You scraped the wall!', Tone.bad);

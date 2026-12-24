@@ -11,6 +11,7 @@ import '../../data/cities.dart';
 import '../../data/delivery_result.dart';
 import '../../game/controls.dart';
 import '../../game/hud_state.dart';
+import '../../game/level_layout.dart';
 import '../../game/teatilt_game.dart';
 import '../../state/profile.dart';
 import '../widgets/controls.dart';
@@ -61,7 +62,7 @@ class _RideScreenState extends State<RideScreen> with WidgetsBindingObserver {
     );
     WidgetsBinding.instance.addObserver(this);
     SoundBoard.instance.play(Sfx.tick);
-    _timer = Timer.periodic(const Duration(milliseconds: 750), (t) {
+    _timer = Timer.periodic(const Duration(milliseconds: 450), (t) {
       if (_paused) return;
       setState(() {
         final next = (_countdown ?? 0) - 1;
@@ -231,7 +232,22 @@ class _RideScreenState extends State<RideScreen> with WidgetsBindingObserver {
         body: Stack(
           fit: StackFit.expand,
           children: [
-            GameWidget(game: _game),
+            GestureDetector(
+              behavior: HitTestBehavior.translucent,
+              onHorizontalDragEnd: (details) {
+                if (!_controlsLive ||
+                    _profile.controls != ControlScheme.buttons) {
+                  return;
+                }
+                final vx = details.velocity.pixelsPerSecond.dx;
+                if (vx.abs() < 120) return;
+                final current = _input.targetLane ?? _game.lane;
+                final nextLane =
+                    (current + (vx > 0 ? 1 : -1)).clamp(0, Road.lanes - 1);
+                _input.targetLane = nextLane;
+              },
+              child: GameWidget(game: _game),
+            ),
             ValueListenableBuilder<HudState>(
               valueListenable: _game.hud,
               builder: (context, hud, _) => RideHud(

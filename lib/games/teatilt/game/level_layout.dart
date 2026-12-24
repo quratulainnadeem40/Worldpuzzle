@@ -60,8 +60,8 @@ class TrafficSignal {
   SignalLight? forced;
 
   static const green = 6.0;
-  static const yellow = 2.5;
-  static const red = 6.0;
+  static const yellow = 2.2;
+  static const red = 4.2;
   static const cycle = green + yellow + red;
 
   SignalLight lightAt(double t) {

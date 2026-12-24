@@ -27,6 +27,7 @@ class RideHud extends StatelessWidget {
     // One slim, see-through bar at the very top so the road ahead stays
     // clear. Messages float above the rider instead of covering the road.
     final showCoach = state.coach != null && level.global <= 4;
+    final slosh = (state.forward.abs() > state.side.abs() ? state.forward.abs() : state.side.abs()).clamp(0.0, 1.0);
     return SafeArea(
       child: Padding(
         padding: const EdgeInsets.fromLTRB(8, 4, 8, 0),
@@ -38,7 +39,12 @@ class RideHud extends StatelessWidget {
               decoration: BoxDecoration(
                 color: const Color(0xB31A0610),
                 borderRadius: BorderRadius.circular(22),
-                border: Border.all(color: Palette.gold.withValues(alpha: 0.6), width: 1.2),
+                border: Border.all(
+                  color: slosh > 0.72
+                      ? Palette.danger
+                      : Palette.gold.withValues(alpha: 0.6),
+                  width: slosh > 0.72 ? 1.8 : 1.2,
+                ),
               ),
               child: Column(
                 children: [
@@ -67,6 +73,13 @@ class RideHud extends StatelessWidget {
                 ],
               ),
             ),
+            if (state.hazard != null && !level.tutorial) ...[
+              const SizedBox(height: 5),
+              Align(
+                alignment: Alignment.centerLeft,
+                child: _HazardChip(hazard: state.hazard!),
+              ),
+            ],
             if (state.lesson != null) ...[
               const SizedBox(height: 6),
               _Lesson(text: state.lesson!),
@@ -76,6 +89,41 @@ class RideHud extends StatelessWidget {
             ],
           ],
         ),
+      ),
+    );
+  }
+}
+
+class _HazardChip extends StatelessWidget {
+  const _HazardChip({required this.hazard});
+  final Hazard hazard;
+
+  @override
+  Widget build(BuildContext context) {
+    final isFinish = hazard.kind == HazardKind.finish;
+    final bg = isFinish ? Palette.emerald : const Color(0xCC1A0610);
+    final border = isFinish ? Palette.goldSoft : Palette.gold;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+      decoration: BoxDecoration(
+        color: bg,
+        borderRadius: BorderRadius.circular(999),
+        border: Border.all(color: border, width: 1.2),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(
+            hazardIcon(hazard.kind),
+            size: 14,
+            color: isFinish ? Palette.ivory : Palette.goldSoft,
+          ),
+          const SizedBox(width: 5),
+          Text(
+            '${hazard.label} · ${hazard.metres.round()} m',
+            style: AppText.strong(11.5, color: Palette.ivory),
+          ),
+        ],
       ),
     );
   }
