@@ -309,6 +309,13 @@ class _Countdown extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             children: [
               Text(level.title, style: AppText.title(22, color: Palette.goldSoft)),
+              if (!level.tutorial) ...[
+                const SizedBox(height: 4),
+                Text(
+                  'Order ${level.global} · ${level.length.round()} m delivery',
+                  style: AppText.strong(13, color: Palette.ivory),
+                ),
+              ],
               const SizedBox(height: 8),
               TweenAnimationBuilder<double>(
                 key: ValueKey(value),

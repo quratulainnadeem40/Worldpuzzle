@@ -85,24 +85,24 @@ class _Scene {
   double get stepX => cw + gap;
   double get stepY => ch + gap;
 
-  Offset cellXY(int i) => Offset(boardX + pad + (i % 8) * stepX, pad + (i ~/ 8) * stepY);
+  Offset cellXY(int i) => Offset(boardX + pad + (i % kGridSize) * stepX, pad + (i ~/ kGridSize) * stepY);
 
   void layout(double width, double freeHeight) {
-    const targetAspect = 1.18;
-    final desiredTrayH = min(195.0, max(122.0, (freeHeight - 12) * 0.27)).roundToDouble();
+    const targetAspect = 1.15;
+    final desiredTrayH = min(195.0, max(124.0, (freeHeight - 12) * 0.27)).roundToDouble();
     final availBoardH = max(220.0, freeHeight - 12 - desiredTrayH);
     bw = max(220.0, min(width, availBoardH)).floorToDouble();
     w = max(width, bw);
-    pad = (bw * 0.028).roundToDouble();
-    gap = max(2.0, (bw * 0.006).roundToDouble());
-    cw = (bw - pad * 2 - gap * 7) / 8;
-    final maxCellH = (availBoardH - pad * 2 - gap * 7) / 8;
-    ch = max(cw * 0.94, min(cw * targetAspect, maxCellH));
-    bh = (pad * 2 + ch * 8 + gap * 7).floorToDouble();
+    pad = (bw * 0.032).roundToDouble();
+    gap = max(5.0, (bw * 0.015).roundToDouble());
+    cw = (bw - pad * 2 - gap * (kGridSize - 1)) / kGridSize;
+    final maxCellH = (availBoardH - pad * 2 - gap * (kGridSize - 1)) / kGridSize;
+    ch = max(cw * 0.96, min(cw * targetAspect, maxCellH));
+    bh = (pad * 2 + ch * kGridSize + gap * (kGridSize - 1)).floorToDouble();
     tcW = (cw * 0.72).floorToDouble();
     tcH = (ch * 0.72).floorToDouble();
     trayY = bh + 12;
-    trayH = min(195.0, max(118.0, freeHeight - trayY)).roundToDouble();
+    trayH = min(195.0, max(120.0, freeHeight - trayY)).roundToDouble();
     boardX = (w - bw) / 2;
     // Three pieces, all the same size.
     const g = 8.0;
@@ -193,12 +193,23 @@ class _GamePainter extends CustomPainter {
             ..maskFilter = const MaskFilter.blur(BlurStyle.solid, 6));
     }
 
+    // thick crisp grid divider lines inside the sunken well
+    final gridLinePaint = Paint()
+      ..color = const Color(0x28FFFFFF)
+      ..strokeWidth = max(1.5, s.gap * 0.34);
+    for (var k = 1; k < kGridSize; k++) {
+      final lx = x + pad + k * s.stepX - s.gap / 2;
+      c.drawLine(Offset(lx, pad * 0.8), Offset(lx, bh - pad * 0.8), gridLinePaint);
+      final ly = pad + k * s.stepY - s.gap / 2;
+      c.drawLine(Offset(x + pad * 0.8, ly), Offset(x + bw - pad * 0.8, ly), gridLinePaint);
+    }
+
     // sockets
     final sockPaint = Paint();
     final sockR = min(cw, ch) * 0.14;
-    for (var i = 0; i < 64; i++) {
+    for (var i = 0; i < kGridCells; i++) {
       final p = s.cellXY(i);
-      final gold = st.goldR != null && i ~/ 8 == st.goldR;
+      final gold = st.goldR != null && i ~/ kGridSize == st.goldR;
       sockPaint.color = gold ? const Color(0x38FFD43B) : const Color(0x0BFFFFFF);
       c.drawRRect(_rr(p.dx, p.dy, cw, ch, sockR), sockPaint);
       sockPaint.color = const Color(0x40000000);
@@ -217,7 +228,7 @@ class _GamePainter extends CustomPainter {
     // blocks
     final pv = s.preview;
     final glow = (pv != null && pv.ok) ? pv.glow : null;
-    for (var i = 0; i < 64; i++) {
+    for (var i = 0; i < kGridCells; i++) {
       final v = st.g[i];
       if (v == 0) continue;
       final p = s.cellXY(i);
@@ -645,8 +656,8 @@ class _GameScreenState extends State<GameScreen> with SingleTickerProviderStateM
     if (p.dy < sc.bh) {
       final c = ((p.dx - sc.boardX - sc.pad) / sc.stepX).floor();
       final r = ((p.dy - sc.pad) / sc.stepY).floor();
-      if (r < 0 || r > 7 || c < 0 || c > 7) return;
-      final i = r * 8 + c;
+      if (r < 0 || r >= kGridSize || c < 0 || c >= kGridSize) return;
+      final i = r * kGridSize + c;
       if (st.bombMode) {
         st.useBomb(i);
         return;
@@ -655,8 +666,8 @@ class _GameScreenState extends State<GameScreen> with SingleTickerProviderStateM
       if (key == null) return;
       final piece = _pieceAt(key);
       if (piece == null) return;
-      final rr = min(r, 8 - piece.shape.h);
-      final cc = min(c, 8 - piece.shape.w);
+      final rr = min(r, kGridSize - piece.shape.h);
+      final cc = min(c, kGridSize - piece.shape.w);
       sc.sel = null;
       if (!st.place(key, rr, cc)) {
         Fb.medium();
@@ -710,7 +721,7 @@ class _GameScreenState extends State<GameScreen> with SingleTickerProviderStateM
   /// almost-right drop still lands instead of bouncing back.
   Preview? _snap(Piece piece, double fc, double fr) {
     final shp = piece.shape;
-    final maxC = 8 - shp.w, maxR = 8 - shp.h;
+    final maxC = kGridSize - shp.w, maxR = kGridSize - shp.h;
     // Too far off the board: no preview.
     if (fc < -1.6 || fr < -1.6 || fc > maxC + 1.6 || fr > maxR + 1.6) return null;
     final cc = fc.clamp(0.0, maxC.toDouble()), cr = fr.clamp(0.0, maxR.toDouble());
@@ -916,7 +927,7 @@ class _GameScreenState extends State<GameScreen> with SingleTickerProviderStateM
         if (sc.slots.isEmpty || sc.dragPiece != null) return const SizedBox();
         final sl = sc.slots.first;
         final from = Offset(sl.x + sl.w / 2, sl.y + sl.h / 2 + 16);
-        final cell = sc.cellXY(62);
+        final cell = sc.cellXY(kGridCells - 2);
         final to = Offset(cell.dx + sc.cw / 2, cell.dy + sc.ch / 2 + 16);
         final t = (now() % 2200) / 2200;
         double e, op;

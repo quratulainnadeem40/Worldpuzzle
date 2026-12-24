@@ -198,7 +198,7 @@ Level _level(String cityId, int number, String title, int g, {List<Weather> weat
     number: number,
     title: title,
     global: g,
-    length: min(2200, 520 + g * 24).toDouble(),
+    length: min(920, 400 + g * 6).toDouble(),
     weather: weather,
     cup: cup,
     cupCount: min(5, 2 + g ~/ 14),
@@ -484,12 +484,12 @@ abstract final class Cities {
     const cups = [Cups.glass, Cups.karak, Cups.matka, Cups.normal];
     final cup = royal ? Cups.ceramic : cups[globalNumber % cups.length];
 
-    return Level(
+  return Level(
       cityId: cycleCity.id,
       number: globalNumber,
       title: 'Endless #$extra · ${cycleCity.name}',
       global: globalNumber,
-      length: min(3400, 2240 + extra * 35).toDouble(),
+      length: min(1100, 920 + extra * 5).toDouble(),
       weather: weather,
       cup: cup,
       cupCount: min(6, 4 + extra ~/ 12),

@@ -11,6 +11,10 @@ import 'progress.dart';
 import 'seeded_random.dart';
 import 'shapes.dart';
 
+/// Grid side length (6x6 keeps blocks large and gameplay low-complexity).
+const int kGridSize = 6;
+const int kGridCells = kGridSize * kGridSize;
+
 int basePoints(int lines) {
   if (lines <= 0) return 0;
   if (lines == 1) return 10;
@@ -93,7 +97,7 @@ class GameState extends ChangeNotifier {
 
   String get modeId => kModes[mode]!.id;
 
-  List<int> g = List.filled(64, 0);
+  List<int> g = List.filled(kGridCells, 0);
   List<Piece?> tray = [null, null, null];
   Piece? hold;
   int score = 0;
@@ -207,15 +211,15 @@ class GameState extends ChangeNotifier {
     for (final cell in p.shape.cells) {
       final rr = r + cell[0];
       final cc = c + cell[1];
-      if (rr < 0 || cc < 0 || rr > 7 || cc > 7 || g[rr * 8 + cc] != 0) return false;
+      if (rr < 0 || cc < 0 || rr >= kGridSize || cc >= kGridSize || g[rr * kGridSize + cc] != 0) return false;
     }
     return true;
   }
 
   bool fitsAny(Piece? p) {
     if (p == null) return false;
-    for (var r = 0; r < 8; r++) {
-      for (var c = 0; c < 8; c++) {
+    for (var r = 0; r < kGridSize; r++) {
+      for (var c = 0; c < kGridSize; c++) {
         if (fits(p, r, c)) return true;
       }
     }
@@ -226,7 +230,7 @@ class GameState extends ChangeNotifier {
 
   bool get danger {
     if (mode == GameMode.zen) return false;
-    final filled = g.where((v) => v != 0).length / 64;
+    final filled = g.where((v) => v != 0).length / kGridCells;
     final fitN = tray.where(fitsAny).length + (fitsAny(hold) ? 1 : 0);
     final live = tray.where((x) => x != null).length;
     return filled > 0.62 || (live > 0 && fitN <= 1 && filled > 0.4);
@@ -235,20 +239,20 @@ class GameState extends ChangeNotifier {
   (List<int>, List<int>) lineScan(List<int> grid) {
     final rows = <int>[];
     final cols = <int>[];
-    for (var r = 0; r < 8; r++) {
+    for (var r = 0; r < kGridSize; r++) {
       var full = true;
-      for (var c = 0; c < 8; c++) {
-        if (grid[r * 8 + c] == 0) {
+      for (var c = 0; c < kGridSize; c++) {
+        if (grid[r * kGridSize + c] == 0) {
           full = false;
           break;
         }
       }
       if (full) rows.add(r);
     }
-    for (var c = 0; c < 8; c++) {
+    for (var c = 0; c < kGridSize; c++) {
       var full = true;
-      for (var r = 0; r < 8; r++) {
-        if (grid[r * 8 + c] == 0) {
+      for (var r = 0; r < kGridSize; r++) {
+        if (grid[r * kGridSize + c] == 0) {
           full = false;
           break;
         }
@@ -289,13 +293,14 @@ class GameState extends ChangeNotifier {
   void newGame({required bool tut}) {
     if (tut && mode == GameMode.classic) {
       tutorial = true;
-      const ks = [1, 5, 4, 6, 7];
-      for (var c = 0; c < 5; c++) {
-        g[56 + c] = ks[c];
+      const ks = [1, 5, 4, 6];
+      const bottomRowStart = (kGridSize - 1) * kGridSize;
+      for (var c = 0; c < kGridSize - 2; c++) {
+        g[bottomRowStart + c] = ks[c % ks.length];
       }
       genSet();
-      final three = shapes.indexWhere((s) => s.h == 1 && s.w == 3);
-      tray[0] = Piece(three, 3);
+      final two = shapes.indexWhere((s) => s.h == 1 && s.w == 2);
+      if (two >= 0) tray[0] = Piece(two, 3);
     } else {
       genSet();
     }
@@ -307,8 +312,8 @@ class GameState extends ChangeNotifier {
     for (final cell in p.shape.cells) {
       final rr = r + cell[0];
       final cc = c + cell[1];
-      if (rr >= 0 && rr < 8 && cc >= 0 && cc < 8) {
-        cells.add(rr * 8 + cc);
+      if (rr >= 0 && rr < kGridSize && cc >= 0 && cc < kGridSize) {
+        cells.add(rr * kGridSize + cc);
         inside++;
       }
     }
@@ -318,23 +323,23 @@ class GameState extends ChangeNotifier {
     if (ok) {
       final copy = List<int>.from(g);
       for (final cell in p.shape.cells) {
-        copy[(r + cell[0]) * 8 + c + cell[1]] = p.k;
+        copy[(r + cell[0]) * kGridSize + c + cell[1]] = p.k;
       }
       final (rows, cols) = lineScan(copy);
       for (final rr in rows) {
-        for (var x = 0; x < 8; x++) {
-          glow.add(rr * 8 + x);
+        for (var x = 0; x < kGridSize; x++) {
+          glow.add(rr * kGridSize + x);
         }
       }
       for (final cc in cols) {
-        for (var x = 0; x < 8; x++) {
-          glow.add(x * 8 + cc);
+        for (var x = 0; x < kGridSize; x++) {
+          glow.add(x * kGridSize + cc);
         }
       }
       if (p.lucky) {
-        for (var x = 0; x < 8; x++) {
-          glow.add(r * 8 + x);
-          glow.add(x * 8 + c);
+        for (var x = 0; x < kGridSize; x++) {
+          glow.add(r * kGridSize + x);
+          glow.add(x * kGridSize + c);
         }
       }
     }
@@ -350,17 +355,17 @@ class GameState extends ChangeNotifier {
     for (var slot = 0; slot < 3; slot++) {
       final p = tray[slot];
       if (p == null) continue;
-      for (var r = 0; r < 8; r++) {
-        for (var c = 0; c < 8; c++) {
+      for (var r = 0; r < kGridSize; r++) {
+        for (var c = 0; c < kGridSize; c++) {
           if (!fits(p, r, c)) continue;
           final pv = previewFor(p, r, c)!;
-          final lines = pv.glow.length ~/ 8;
+          final lines = pv.glow.length ~/ kGridSize;
           var touch = 0;
           for (final cell in p.shape.cells) {
             final rr = r + cell[0], cc = c + cell[1];
             for (final d in const [(-1, 0), (1, 0), (0, -1), (0, 1)]) {
               final nr = rr + d.$1, nc = cc + d.$2;
-              if (nr < 0 || nr > 7 || nc < 0 || nc > 7 || g[nr * 8 + nc] != 0) touch++;
+              if (nr < 0 || nr >= kGridSize || nc < 0 || nc >= kGridSize || g[nr * kGridSize + nc] != 0) touch++;
             }
           }
           final s = lines * 100.0 + touch + p.shape.size * 0.5;
@@ -449,8 +454,13 @@ class GameState extends ChangeNotifier {
     if (s == null) return null;
     try {
       final m = jsonDecode(s) as Map<String, dynamic>;
+      final loadedGrid = List<int>.from(m['g'] as List);
+      if (loadedGrid.length != kGridCells) return null;
       final st = GameState();
       st._load(m);
+      for (final p in st.tray) {
+        if (p != null && p.s >= shapes.length) return null;
+      }
       st.undo = m['undo'] as int;
       st.bombs = m['bombs'] as int;
       st.shuf = m['shuf'] as int;
@@ -473,7 +483,7 @@ class GameState extends ChangeNotifier {
 
     placedCells = {};
     for (final cell in p.shape.cells) {
-      final i = (r + cell[0]) * 8 + c + cell[1];
+      final i = (r + cell[0]) * kGridSize + c + cell[1];
       g[i] = p.k;
       placedCells.add(i);
     }
@@ -488,20 +498,20 @@ class GameState extends ChangeNotifier {
     final (rows, cols) = lineScan(g);
     final clear = <int>{};
     for (final rr in rows) {
-      for (var x = 0; x < 8; x++) {
-        clear.add(rr * 8 + x);
+      for (var x = 0; x < kGridSize; x++) {
+        clear.add(rr * kGridSize + x);
       }
     }
     for (final cc in cols) {
-      for (var x = 0; x < 8; x++) {
-        clear.add(x * 8 + cc);
+      for (var x = 0; x < kGridSize; x++) {
+        clear.add(x * kGridSize + cc);
       }
     }
     var lines = rows.length + cols.length;
     if (p.lucky) {
-      for (var x = 0; x < 8; x++) {
-        clear.add(r * 8 + x);
-        clear.add(x * 8 + c);
+      for (var x = 0; x < kGridSize; x++) {
+        clear.add(r * kGridSize + x);
+        clear.add(x * kGridSize + c);
       }
       if (!rows.contains(r)) lines++;
       if (!cols.contains(c)) lines++;
@@ -634,15 +644,15 @@ class GameState extends ChangeNotifier {
 
   void _explode() {
     final bi = bombI!;
-    final br = bi ~/ 8;
-    final bc = bi % 8;
+    final br = bi ~/ kGridSize;
+    final bc = bi % kGridSize;
     for (var y = -1; y <= 1; y++) {
       for (var x = -1; x <= 1; x++) {
         final rr = br + y;
         final cc = bc + x;
-        if (rr >= 0 && rr < 8 && cc >= 0 && cc < 8 && g[rr * 8 + cc] == 0) {
-          g[rr * 8 + cc] = kStone;
-          placedCells.add(rr * 8 + cc);
+        if (rr >= 0 && rr < kGridSize && cc >= 0 && cc < kGridSize && g[rr * kGridSize + cc] == 0) {
+          g[rr * kGridSize + cc] = kStone;
+          placedCells.add(rr * kGridSize + cc);
         }
       }
     }
@@ -661,19 +671,19 @@ class GameState extends ChangeNotifier {
     final a = eventRng.nextInt(1 << 20);
     final b = eventRng.nextInt(1 << 20);
     final empties = <int>[
-      for (var i = 0; i < 64; i++)
+      for (var i = 0; i < kGridCells; i++)
         if (g[i] == 0) i
     ];
     final goldRows = <int>[];
-    for (var r = 0; r < 8; r++) {
+    for (var r = 0; r < kGridSize; r++) {
       var n = 0;
-      for (var c = 0; c < 8; c++) {
-        if (g[r * 8 + c] != 0) n++;
+      for (var c = 0; c < kGridSize; c++) {
+        if (g[r * kGridSize + c] != 0) n++;
       }
-      if (n >= 3 && n <= 7) goldRows.add(r);
+      if (n >= 2 && n <= kGridSize - 1) goldRows.add(r);
     }
     final opts = <String>['lucky'];
-    if (empties.length >= 12 && bombI == null && mode != GameMode.zen) opts.addAll(['bomb', 'bomb']);
+    if (empties.length >= 8 && bombI == null && mode != GameMode.zen) opts.addAll(['bomb', 'bomb']);
     if (goldRows.isNotEmpty && goldR == null) opts.addAll(['gold', 'gold']);
     final e = opts[a % opts.length];
 
@@ -725,18 +735,18 @@ class GameState extends ChangeNotifier {
 
   // ---------------- Zen and Time Rush ----------------
 
-  /// Zen / Rush never end on a full board: the three fullest rows are cleared instead.
+  /// Zen / Rush never end on a full board: the two fullest rows are cleared instead.
   void _refreshBoard() {
-    final rowsByFill = List<int>.generate(8, (r) => r)
+    final rowsByFill = List<int>.generate(kGridSize, (r) => r)
       ..sort((a, b) {
-        int f(int r) => [for (var c = 0; c < 8; c++) g[r * 8 + c]].where((v) => v != 0).length;
+        int f(int r) => [for (var c = 0; c < kGridSize; c++) g[r * kGridSize + c]].where((v) => v != 0).length;
         return f(b).compareTo(f(a));
       });
     popping = {};
     popId++;
-    for (final r in rowsByFill.take(3)) {
-      for (var c = 0; c < 8; c++) {
-        final i = r * 8 + c;
+    for (final r in rowsByFill.take(2)) {
+      for (var c = 0; c < kGridSize; c++) {
+        final i = r * kGridSize + c;
         if (g[i] != 0) {
           popping[i] = g[i];
           g[i] = 0;
@@ -841,16 +851,16 @@ class GameState extends ChangeNotifier {
       return;
     }
     _pushHist();
-    final br = i ~/ 8;
-    final bc = i % 8;
+    final br = i ~/ kGridSize;
+    final bc = i % kGridSize;
     popping = {};
     popId++;
     for (var y = -1; y <= 1; y++) {
       for (var x = -1; x <= 1; x++) {
         final rr = br + y;
         final cc = bc + x;
-        if (rr >= 0 && rr < 8 && cc >= 0 && cc < 8) {
-          final j = rr * 8 + cc;
+        if (rr >= 0 && rr < kGridSize && cc >= 0 && cc < kGridSize) {
+          final j = rr * kGridSize + cc;
           if (g[j] != 0) {
             popping[j] = g[j];
             g[j] = 0;

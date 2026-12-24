@@ -57,8 +57,12 @@ class RideHud extends StatelessWidget {
                     ],
                   ),
                   if (!level.tutorial) ...[
-                    const SizedBox(height: 4),
-                    _Progress(progress: state.progress, metresLeft: state.metresLeft),
+                    const SizedBox(height: 5),
+                    _Progress(
+                      level: level,
+                      progress: state.progress,
+                      metresLeft: state.metresLeft,
+                    ),
                   ],
                 ],
               ),
@@ -228,28 +232,57 @@ class _ChaiMeter extends StatelessWidget {
 }
 
 class _Progress extends StatelessWidget {
-  const _Progress({required this.progress, required this.metresLeft});
+  const _Progress({
+    required this.level,
+    required this.progress,
+    required this.metresLeft,
+  });
 
+  final Level level;
   final double progress;
   final double metresLeft;
 
   @override
   Widget build(BuildContext context) {
-    return Row(
+    final orderLabel = level.global > 0 ? 'Order ${level.global} · ${level.title}' : level.title;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Expanded(
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(3),
-            child: LinearProgressIndicator(
-              value: progress,
-              minHeight: 3,
-              backgroundColor: Palette.maroon.withValues(alpha: 0.8),
-              color: Palette.goldSoft,
+        Row(
+          children: [
+            Expanded(
+              child: Text(
+                orderLabel,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: AppText.strong(11, color: Palette.goldSoft),
+              ),
             ),
-          ),
+            const SizedBox(width: 8),
+            const Icon(Icons.flag_rounded, size: 12, color: Palette.gold),
+            const SizedBox(width: 3),
+            Text(
+              'Finish: ${metresLeft.round()} m',
+              style: AppText.strong(11, color: Palette.ivory),
+            ),
+          ],
         ),
-        const SizedBox(width: 8),
-        Text('${metresLeft.round()} m', style: AppText.strong(11, color: Palette.ivory)),
+        const SizedBox(height: 3),
+        Row(
+          children: [
+            Expanded(
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(4),
+                child: LinearProgressIndicator(
+                  value: progress,
+                  minHeight: 5,
+                  backgroundColor: Palette.maroon.withValues(alpha: 0.85),
+                  color: Palette.gold,
+                ),
+              ),
+            ),
+          ],
+        ),
       ],
     );
   }

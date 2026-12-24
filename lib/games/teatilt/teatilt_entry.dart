@@ -10,7 +10,6 @@ import 'core/sprites.dart';
 import 'core/storage/save_store.dart';
 import 'core/theme/app_theme.dart';
 import 'core/theme/palette.dart';
-import 'data/cities.dart';
 import 'state/profile.dart';
 import 'ui/screens/ride_screen.dart';
 
@@ -104,9 +103,7 @@ class _TeaTiltEntryScreenState extends State<TeaTiltEntryScreen> {
                       key: _navKey,
                       onGenerateRoute: (_) => MaterialPageRoute<void>(
                         builder: (_) => RideScreen(
-                          level: profile.tutorialDone
-                              ? profile.nextLevel
-                              : Cities.tutorial,
+                          level: profile.nextLevel,
                           onExitHub: _exitToHub,
                         ),
                       ),
