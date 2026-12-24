@@ -5,8 +5,10 @@ import 'package:world_puzzle/games/block_blast/block_blast_entry.dart';
 import 'package:world_puzzle/games/color_block_jam/color_block_jam_entry.dart';
 import 'package:world_puzzle/games/game_2048/game_2048_entry.dart';
 import 'package:world_puzzle/games/teatilt/core/storage/save_store.dart';
+import 'package:world_puzzle/games/teatilt/data/cities.dart';
 import 'package:world_puzzle/games/teatilt/state/profile.dart';
 import 'package:world_puzzle/games/teatilt/teatilt_entry.dart';
+import 'package:world_puzzle/games/teatilt/ui/screens/ride_screen.dart';
 import 'package:world_puzzle/games/water_sort/water_sort_entry.dart';
 import 'package:world_puzzle/games/word_search/word_search_entry.dart';
 import 'package:world_puzzle/screens/eight_planet_screen.dart';
@@ -177,7 +179,7 @@ void main() {
   });
 
   testWidgets(
-      'TeaTilt nested Navigator opens Start delivery sheet with Profile provider',
+      'TeaTilt launches RideScreen directly and exits cleanly to Hub',
       (tester) async {
     tester.view.physicalSize = const Size(430, 932);
     tester.view.devicePixelRatio = 1;
@@ -188,6 +190,16 @@ void main() {
     final store = await SaveStore.open();
     final profile = Profile(store);
     await profile.load();
+
+    // Verify endless progressive TeaTilt levels 85+ scale up in difficulty.
+    final lvl84 = Cities.levelForGlobal(84);
+    final lvl85 = Cities.levelForGlobal(85);
+    final lvl105 = Cities.levelForGlobal(105);
+    expect(lvl85.endless, isTrue);
+    expect(lvl85.traffic, greaterThan(lvl84.traffic));
+    expect(lvl105.length, greaterThan(lvl85.length));
+    expect(lvl105.traffic, greaterThan(lvl85.traffic));
+    expect(lvl105.breakers, greaterThan(lvl85.breakers));
 
     await tester.pumpWidget(
       MaterialApp(
@@ -214,31 +226,23 @@ void main() {
     await tester.tap(find.text('Open TeaTilt'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 450));
-    expect(find.text('TeaTilt'), findsOneWidget);
+    expect(find.byType(RideScreen), findsOneWidget);
     expect(tester.takeException(), isNull);
 
-    await tester.scrollUntilVisible(
-      find.text('Start delivery'),
-      250,
-      scrollable: find.byType(Scrollable).first,
-    );
+    await tester.tap(find.byIcon(Icons.pause_rounded));
     await tester.pump();
-    await tester.tap(find.text('Start delivery'));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 450));
-    expect(find.text('Start ride'), findsOneWidget);
-    expect(tester.takeException(), isNull);
+    await tester.pump(const Duration(milliseconds: 250));
+    expect(find.text('Paused'), findsOneWidget);
+    expect(find.text('Levels'), findsOneWidget);
+    expect(find.text('Back to Hub'), findsOneWidget);
 
-    Navigator.of(tester.element(find.text('Start ride'))).pop();
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 450));
     await tester.scrollUntilVisible(
-      find.text('Hub'),
-      -250,
-      scrollable: find.byType(Scrollable).first,
+      find.text('Back to Hub'),
+      200,
+      scrollable: find.byType(Scrollable).last,
     );
     await tester.pump();
-    await tester.tap(find.text('Hub'));
+    await tester.tap(find.text('Back to Hub'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 450));
     expect(find.text('Open TeaTilt'), findsOneWidget);

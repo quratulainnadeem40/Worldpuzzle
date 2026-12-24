@@ -4,6 +4,7 @@ import 'dart:math' as math;
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:world_puzzle/service/audio_manager.dart';
 
 import 'levels.dart';
 import 'models.dart';
@@ -83,11 +84,25 @@ class _Game2048ScreenState extends State<Game2048Screen> {
   }
 
   void _hapticLight() {
-    if (_soundOn) HapticFeedback.selectionClick();
+    if (!_soundOn) return;
+    HapticFeedback.lightImpact();
+    unawaited(
+      AudioManager.instance.playEvent(
+        AudioEvent.pickup,
+        cooldown: const Duration(milliseconds: 60),
+      ),
+    );
   }
 
   void _hapticMerge() {
-    if (_soundOn) HapticFeedback.mediumImpact();
+    if (!_soundOn) return;
+    HapticFeedback.heavyImpact();
+    unawaited(
+      AudioManager.instance.playEvent(
+        AudioEvent.place,
+        cooldown: const Duration(milliseconds: 60),
+      ),
+    );
   }
 
   Future<void> _applyMove(SwipeDir dir) async {
@@ -127,8 +142,19 @@ class _Game2048ScreenState extends State<Game2048Screen> {
     unawaited(Game2048Store.saveBoard(_config.number, nextBoard));
 
     if (reachedTarget && !_config.isFreePlay) {
+      if (_soundOn) {
+        unawaited(HapticFeedback.heavyImpact());
+        unawaited(
+          AudioManager.instance.playEvent(
+            AudioEvent.victory,
+            cooldown: Duration.zero,
+          ),
+        );
+      }
       unawaited(Game2048Store.markLevelCleared(_config.number));
       unawaited(Game2048Store.setUnlockedLevel(_config.number + 1));
+    } else if (dead && !reachedTarget && _soundOn) {
+      unawaited(HapticFeedback.vibrate());
     }
   }
 
@@ -581,12 +607,38 @@ class _Game2048ScreenState extends State<Game2048Screen> {
                             _WarmPillButton(
                               icon: _soundOn
                                   ? Icons.vibration_rounded
-                                  : Icons.do_not_disturb_on_outlined,
-                              label: '',
+                                  : Icons.mobile_off_rounded,
+                              label: _soundOn ? '' : 'Off',
+                              muted: !_soundOn,
                               onTap: () async {
                                 final next = !_soundOn;
+                                final messenger = ScaffoldMessenger.of(context);
                                 await Game2048Store.setSoundEnabled(next);
-                                if (mounted) setState(() => _soundOn = next);
+                                if (next) {
+                                  unawaited(HapticFeedback.heavyImpact());
+                                  unawaited(
+                                    AudioManager.instance.playEvent(
+                                      AudioEvent.tap,
+                                      cooldown: Duration.zero,
+                                    ),
+                                  );
+                                }
+                                if (mounted) {
+                                  setState(() => _soundOn = next);
+                                  messenger
+                                    ..hideCurrentSnackBar()
+                                    ..showSnackBar(
+                                      SnackBar(
+                                        content: Text(
+                                          next
+                                              ? 'Vibration & Sound ON'
+                                              : 'Vibration & Sound OFF',
+                                        ),
+                                        duration:
+                                            const Duration(milliseconds: 1100),
+                                      ),
+                                    );
+                                }
                               },
                             ),
                           ],
@@ -1112,15 +1164,18 @@ class _WarmPillButton extends StatelessWidget {
   final IconData icon;
   final String label;
   final VoidCallback onTap;
+  final bool muted;
 
   const _WarmPillButton({
     required this.icon,
     required this.label,
     required this.onTap,
+    this.muted = false,
   });
 
   @override
   Widget build(BuildContext context) {
+    final fg = muted ? const Color(0xFF9C8F82) : const Color(0xFF5D534A);
     return GestureDetector(
       onTap: onTap,
       child: Container(
@@ -1129,28 +1184,31 @@ class _WarmPillButton extends StatelessWidget {
           vertical: 8,
         ),
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: muted ? const Color(0xFFEDE6DA) : Colors.white,
           borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: const Color(0xFF5D534A), width: 1.6),
-          boxShadow: const [
+          border: Border.all(
+            color: muted ? const Color(0xFFB5A99B) : const Color(0xFF5D534A),
+            width: 1.6,
+          ),
+          boxShadow: [
             BoxShadow(
-              color: Color(0xFF5D534A),
-              offset: Offset(1.5, 2),
+              color: muted ? const Color(0xFFB5A99B) : const Color(0xFF5D534A),
+              offset: const Offset(1.5, 2),
             ),
           ],
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(icon, size: 17, color: const Color(0xFF5D534A)),
+            Icon(icon, size: 17, color: fg),
             if (label.isNotEmpty) ...[
               const SizedBox(width: 4),
               Text(
                 label,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 13,
                   fontWeight: FontWeight.w800,
-                  color: Color(0xFF5D534A),
+                  color: fg,
                 ),
               ),
             ],

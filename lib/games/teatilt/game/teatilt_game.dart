@@ -648,12 +648,11 @@ class TeaTiltGame extends FlameGame {
   }
 
   /// How many vehicles should be around the rider at any moment.
-  /// 1.0 on the first level, up to 1.5 on the last: traffic gets quicker
-  /// and denser a little at a time.
-  double get pace => 1 + (level.global - 1).clamp(0, 83) * 0.006;
+  /// Scales smoothly across campaign and endless stages so later runs get busier.
+  double get pace => 1 + (level.global - 1).clamp(0, 180) * 0.0055;
 
   /// How many vehicles should be around the rider at any moment.
-  int get _trafficTarget => min(9, 4 + level.global ~/ 10);
+  int get _trafficTarget => min(14, 4 + level.global ~/ 10);
 
   /// A random lane next to [from] that isn't [from].
   int _neighbour(int from) => from == 0
@@ -732,8 +731,8 @@ class TeaTiltGame extends FlameGame {
   }
 
   /// Gentle, frequent unevenness: real Pakistani roads are never glass.
-  /// Rougher on later levels, but never enough to make a run unfair.
-  double get roughness => (0.35 + level.global * 0.008).clamp(0.35, 1.0);
+  /// Rougher on later levels, scaling up gently through endless stages.
+  double get roughness => (0.35 + level.global * 0.008).clamp(0.35, 1.3);
 
   void _roadTexture() {
     if (level.tutorial || x < _nextRough) return;

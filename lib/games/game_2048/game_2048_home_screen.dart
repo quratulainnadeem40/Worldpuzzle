@@ -1,7 +1,9 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:world_puzzle/service/audio_manager.dart';
 import 'package:world_puzzle/widgets/puzzle_hub_ui.dart';
 
 import 'game_2048_screen.dart';
@@ -91,112 +93,127 @@ class _Game2048HomeScreenState extends State<Game2048HomeScreen>
 
   void _openBestScoresSheet() {
     _haptic();
+    const scoreSizes = [3, 4, 5, 6, 8];
     showModalBottomSheet<void>(
       context: context,
+      isScrollControlled: true,
       backgroundColor: const Color(0xFFFAF8EF),
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
       builder: (ctx) {
         return SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(20, 16, 20, 18),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Row(
-                  children: [
-                    Container(
-                      width: 38,
-                      height: 38,
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFF5C518),
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                      child: const Icon(
-                        Icons.emoji_events_rounded,
-                        color: Colors.white,
-                        size: 22,
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    const Expanded(
-                      child: Text(
-                        'Best Scores',
-                        style: TextStyle(
-                          fontSize: 19,
-                          fontWeight: FontWeight.w900,
-                          color: Color(0xFF4A453F),
+          child: ConstrainedBox(
+            constraints: BoxConstraints(
+              maxHeight: MediaQuery.sizeOf(ctx).height * 0.78,
+            ),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(20, 16, 20, 18),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Row(
+                    children: [
+                      Container(
+                        width: 38,
+                        height: 38,
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFF5C518),
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        child: const Icon(
+                          Icons.emoji_events_rounded,
+                          color: Colors.white,
+                          size: 22,
                         ),
                       ),
-                    ),
-                    IconButton(
-                      onPressed: () => Navigator.of(ctx).pop(),
-                      icon: const Icon(Icons.close_rounded),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 12),
-                for (final size in const [4, 5, 6, 8, 3])
-                  Container(
-                    margin: const EdgeInsets.only(bottom: 8),
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 14,
-                      vertical: 11,
-                    ),
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(14),
-                      border: Border.all(color: const Color(0xFFE7E0D3)),
-                    ),
-                    child: Row(
-                      children: [
-                        Container(
+                      const SizedBox(width: 12),
+                      const Expanded(
+                        child: Text(
+                          'Best Scores',
+                          style: TextStyle(
+                            fontSize: 19,
+                            fontWeight: FontWeight.w900,
+                            color: Color(0xFF4A453F),
+                          ),
+                        ),
+                      ),
+                      IconButton(
+                        onPressed: () => Navigator.of(ctx).pop(),
+                        icon: const Icon(Icons.close_rounded),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+                  Flexible(
+                    child: ListView.separated(
+                      shrinkWrap: true,
+                      itemCount: scoreSizes.length,
+                      separatorBuilder: (_, __) => const SizedBox(height: 8),
+                      itemBuilder: (_, idx) {
+                        final size = scoreSizes[idx];
+                        return Container(
                           padding: const EdgeInsets.symmetric(
-                            horizontal: 10,
-                            vertical: 5,
+                            horizontal: 14,
+                            vertical: 11,
                           ),
                           decoration: BoxDecoration(
-                            color: const Color(0xFFBBADA0),
-                            borderRadius: BorderRadius.circular(8),
+                            color: Colors.white,
+                            borderRadius: BorderRadius.circular(14),
+                            border: Border.all(color: const Color(0xFFE7E0D3)),
                           ),
-                          child: Text(
-                            '${size}x$size',
-                            style: const TextStyle(
-                              color: Colors.white,
-                              fontWeight: FontWeight.w900,
-                              fontSize: 13,
-                            ),
+                          child: Row(
+                            children: [
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 10,
+                                  vertical: 5,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: const Color(0xFFBBADA0),
+                                  borderRadius: BorderRadius.circular(8),
+                                ),
+                                child: Text(
+                                  '${size}x$size',
+                                  style: const TextStyle(
+                                    color: Colors.white,
+                                    fontWeight: FontWeight.w900,
+                                    fontSize: 13,
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: Text(
+                                  'Best: ${Game2048Store.bestScoreForSize(size)}',
+                                  style: const TextStyle(
+                                    fontSize: 15,
+                                    fontWeight: FontWeight.w800,
+                                    color: Color(0xFF5D554D),
+                                  ),
+                                ),
+                              ),
+                              TextButton(
+                                onPressed: () {
+                                  Navigator.of(ctx).pop();
+                                  _launchSelectedGame(100 + size);
+                                },
+                                child: const Text(
+                                  'Play',
+                                  style: TextStyle(
+                                    fontWeight: FontWeight.w900,
+                                    color: Color(0xFFF25C3B),
+                                  ),
+                                ),
+                              ),
+                            ],
                           ),
-                        ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: Text(
-                            'Best: ${Game2048Store.bestScoreForSize(size)}',
-                            style: const TextStyle(
-                              fontSize: 15,
-                              fontWeight: FontWeight.w800,
-                              color: Color(0xFF5D554D),
-                            ),
-                          ),
-                        ),
-                        TextButton(
-                          onPressed: () {
-                            Navigator.of(ctx).pop();
-                            _launchSelectedGame(100 + size);
-                          },
-                          child: const Text(
-                            'Play',
-                            style: TextStyle(
-                              fontWeight: FontWeight.w900,
-                              color: Color(0xFFF25C3B),
-                            ),
-                          ),
-                        ),
-                      ],
+                        );
+                      },
                     ),
                   ),
-              ],
+                ],
+              ),
             ),
           ),
         );
@@ -412,12 +429,38 @@ class _Game2048HomeScreenState extends State<Game2048HomeScreen>
                           _HomeCirclePill(
                             icon: _soundOn
                                 ? Icons.vibration_rounded
-                                : Icons.do_not_disturb_on_outlined,
-                            label: '',
+                                : Icons.mobile_off_rounded,
+                            label: _soundOn ? '' : 'Off',
+                            muted: !_soundOn,
                             onTap: () async {
                               final next = !_soundOn;
+                              final messenger = ScaffoldMessenger.of(context);
                               await Game2048Store.setSoundEnabled(next);
-                              if (mounted) setState(() => _soundOn = next);
+                              if (next) {
+                                unawaited(HapticFeedback.heavyImpact());
+                                unawaited(
+                                  AudioManager.instance.playEvent(
+                                    AudioEvent.tap,
+                                    cooldown: Duration.zero,
+                                  ),
+                                );
+                              }
+                              if (mounted) {
+                                setState(() => _soundOn = next);
+                                messenger
+                                  ..hideCurrentSnackBar()
+                                  ..showSnackBar(
+                                    SnackBar(
+                                      content: Text(
+                                        next
+                                            ? 'Vibration & Sound ON'
+                                            : 'Vibration & Sound OFF',
+                                      ),
+                                      duration:
+                                          const Duration(milliseconds: 1100),
+                                    ),
+                                  );
+                              }
                             },
                           ),
                         ],
@@ -1113,16 +1156,19 @@ class _HomeCirclePill extends StatelessWidget {
     required this.icon,
     required this.label,
     required this.onTap,
+    this.muted = false,
   });
 
   final IconData icon;
   final String label;
   final VoidCallback onTap;
+  final bool muted;
 
   @override
   Widget build(BuildContext context) {
+    final fgColor = muted ? const Color(0xFF9E9489) : const Color(0xFF776E65);
     return Material(
-      color: Colors.white,
+      color: muted ? const Color(0xFFEBE5DA) : Colors.white,
       borderRadius: BorderRadius.circular(14),
       child: InkWell(
         borderRadius: BorderRadius.circular(14),
@@ -1134,20 +1180,22 @@ class _HomeCirclePill extends StatelessWidget {
           ),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(14),
-            border: Border.all(color: const Color(0xFFE5DFD3)),
+            border: Border.all(
+              color: muted ? const Color(0xFFD5CCC0) : const Color(0xFFE5DFD3),
+            ),
           ),
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(icon, size: 17, color: const Color(0xFF776E65)),
+              Icon(icon, size: 17, color: fgColor),
               if (label.isNotEmpty) ...[
                 const SizedBox(width: 4),
                 Text(
                   label,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 12.5,
                     fontWeight: FontWeight.w800,
-                    color: Color(0xFF776E65),
+                    color: fgColor,
                   ),
                 ),
               ],

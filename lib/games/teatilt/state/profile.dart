@@ -160,23 +160,53 @@ class Profile extends ChangeNotifier {
   bool isCityUnlocked(City c) => totalStars >= c.starsToUnlock;
 
   bool isLevelUnlocked(Level l) {
+    if (l.endless) {
+      if (l.global <= 85) {
+        return starsFor(Cities.allLevels.last) > 0;
+      }
+      return starsFor(Cities.levelForGlobal(l.global - 1)) > 0;
+    }
     final city = Cities.byId(l.cityId);
     if (!isCityUnlocked(city)) return false;
     if (l.number == 1) return true;
     return starsFor(city.levels[l.number - 2]) > 0;
   }
 
+  /// Highest endless level global number unlocked (`>= 85`, or `0` if locked).
+  int get highestUnlockedEndless {
+    if (starsFor(Cities.allLevels.last) == 0) return 0;
+    var g = 85;
+    while (starsFor(Cities.levelForGlobal(g)) > 0 && g < 10000) {
+      g++;
+    }
+    return g;
+  }
+
   bool hasSeenCup(String cupId) => _seenCups.contains(cupId);
 
-  /// The first level the player hasn't passed yet, or the last one played.
+  /// The first level the player hasn't passed yet, advancing infinitely into
+  /// endless progressive stages once all 84 campaign levels are beaten.
   Level get nextLevel {
     for (final level in Cities.allLevels) {
       if (isLevelUnlocked(level) && starsFor(level) == 0) return level;
     }
+    final endlessNext = highestUnlockedEndless;
+    if (endlessNext >= 85) {
+      return Cities.levelForGlobal(endlessNext);
+    }
     return Cities.allLevels.lastWhere(isLevelUnlocked);
   }
 
-  List<Level> get unlockedLevels => Cities.allLevels.where(isLevelUnlocked).toList();
+  List<Level> get unlockedLevels {
+    final base = Cities.allLevels.where(isLevelUnlocked).toList();
+    final endlessMax = highestUnlockedEndless;
+    if (endlessMax >= 85) {
+      for (var g = 85; g <= endlessMax; g++) {
+        base.add(Cities.levelForGlobal(g));
+      }
+    }
+    return base;
+  }
 
   DailyFarman get todaysFarman => DailyFarman.forDate(DateTime.now(), unlockedLevels);
 

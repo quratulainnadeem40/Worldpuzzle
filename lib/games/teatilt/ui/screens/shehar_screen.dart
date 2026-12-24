@@ -11,22 +11,31 @@ import '../widgets/ornaments.dart';
 import 'order_sheet.dart';
 
 class SheharScreen extends StatelessWidget {
-  const SheharScreen({super.key});
+  const SheharScreen({super.key, this.onPickLevel});
+
+  final ValueChanged<Level>? onPickLevel;
 
   @override
   Widget build(BuildContext context) {
     final profile = context.watch<Profile>();
+    final endlessMax = profile.highestUnlockedEndless;
 
     return ListView(
       padding: const EdgeInsets.fromLTRB(20, 20, 20, 28),
       children: [
         Text('Cities', style: AppText.display(32)),
         const SizedBox(height: 4),
-        Text('${profile.totalStars} of ${Cities.allLevels.length * 3} stars collected',
+        Text('${profile.totalStars} of ${Cities.allLevels.length * 3}+ stars collected',
             style: AppText.body(14, color: Palette.ivoryDim)),
         const SizedBox(height: 20),
+        _EndlessSection(
+          profile: profile,
+          endlessMax: endlessMax,
+          onPickLevel: onPickLevel,
+        ),
+        const SizedBox(height: 26),
         for (final city in Cities.all) ...[
-          _CitySection(city: city, profile: profile),
+          _CitySection(city: city, profile: profile, onPickLevel: onPickLevel),
           const SizedBox(height: 26),
         ],
       ],
@@ -34,11 +43,97 @@ class SheharScreen extends StatelessWidget {
   }
 }
 
+class _EndlessSection extends StatelessWidget {
+  const _EndlessSection({
+    required this.profile,
+    required this.endlessMax,
+    this.onPickLevel,
+  });
+
+  final Profile profile;
+  final int endlessMax;
+  final ValueChanged<Level>? onPickLevel;
+
+  @override
+  Widget build(BuildContext context) {
+    final unlocked = endlessMax >= 85;
+    final countToShow = unlocked ? (endlessMax - 84 + 2).clamp(3, 30) : 0;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Container(
+          padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(14),
+            gradient: const LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [Color(0xFF4A2545), Color(0xFF1F1228)],
+            ),
+            border: Border.all(color: Palette.gold, width: 1.5),
+          ),
+          child: Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('Endless Highway (85+)', style: AppText.title(22, color: Palette.goldSoft)),
+                    const SizedBox(height: 2),
+                    Text(
+                      unlocked
+                          ? 'Unlimited progressive orders — each run gets faster & harder'
+                          : 'Complete all 84 city orders to unlock unlimited endless runs',
+                      style: AppText.body(12.5, color: Palette.ivoryDim, weight: 700),
+                    ),
+                  ],
+                ),
+              ),
+              Icon(
+                unlocked ? Icons.all_inclusive_rounded : Icons.lock_outline,
+                color: Palette.goldSoft,
+                size: 26,
+              ),
+            ],
+          ),
+        ),
+        if (unlocked) ...[
+          const SizedBox(height: 12),
+          GridView.count(
+            crossAxisCount: 3,
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            mainAxisSpacing: 10,
+            crossAxisSpacing: 10,
+            childAspectRatio: 0.7,
+            children: [
+              for (var i = 0; i < countToShow; i++)
+                Builder(
+                  builder: (context) {
+                    final lvl = Cities.levelForGlobal(85 + i);
+                    return _LevelTile(
+                      level: lvl,
+                      stars: profile.starsFor(lvl),
+                      unlocked: profile.isLevelUnlocked(lvl),
+                      onPickLevel: onPickLevel,
+                    );
+                  },
+                ),
+            ],
+          ),
+        ],
+      ],
+    );
+  }
+}
+
 class _CitySection extends StatelessWidget {
-  const _CitySection({required this.city, required this.profile});
+  const _CitySection({required this.city, required this.profile, this.onPickLevel});
 
   final City city;
   final Profile profile;
+  final ValueChanged<Level>? onPickLevel;
 
   @override
   Widget build(BuildContext context) {
@@ -136,6 +231,7 @@ class _CitySection extends StatelessWidget {
                   level: level,
                   stars: profile.starsFor(level),
                   unlocked: profile.isLevelUnlocked(level),
+                  onPickLevel: onPickLevel,
                 ),
             ],
           ),
@@ -146,11 +242,17 @@ class _CitySection extends StatelessWidget {
 }
 
 class _LevelTile extends StatelessWidget {
-  const _LevelTile({required this.level, required this.stars, required this.unlocked});
+  const _LevelTile({
+    required this.level,
+    required this.stars,
+    required this.unlocked,
+    this.onPickLevel,
+  });
 
   final Level level;
   final int stars;
   final bool unlocked;
+  final ValueChanged<Level>? onPickLevel;
 
   @override
   Widget build(BuildContext context) {
@@ -162,7 +264,13 @@ class _LevelTile extends StatelessWidget {
       label: '${level.title}, ${unlocked ? '$stars stars' : 'locked'}',
       child: GestureDetector(
         onTap: unlocked
-            ? () => showOrderSheet(context, level)
+            ? () {
+                if (onPickLevel != null) {
+                  onPickLevel!(level);
+                } else {
+                  showOrderSheet(context, level);
+                }
+              }
             : () => ScaffoldMessenger.of(context).showSnackBar(
                   const SnackBar(content: Text('Finish the previous order to open this one')),
                 ),

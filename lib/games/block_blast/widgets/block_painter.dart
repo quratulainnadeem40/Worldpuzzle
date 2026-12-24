@@ -47,14 +47,26 @@ TextPainter _text(String t, double size, Color color, {Color? glow}) {
 
 /// Draws a beveled 3D gem block: light top and left edges, dark right and bottom edges,
 /// a gradient face and a glossy highlight.
-void paintBlock(Canvas canvas, double x, double y, double s, int k, {double alpha = 1, bool symbols = true, GameTheme? theme}) {
+void paintBlock(
+  Canvas canvas,
+  double x,
+  double y,
+  double s,
+  int k, {
+  double? height,
+  double alpha = 1,
+  bool symbols = true,
+  GameTheme? theme,
+}) {
   final gems = _gemsOf(theme ?? P.th);
   if (k <= 0 || k >= gems.length) return;
+  final hh = height ?? s;
+  final ref = s < hh ? s : hh;
   final g = gems[k]!;
-  final b = s * 0.15;
-  final rect = Rect.fromLTWH(x, y, s, s);
+  final b = ref * 0.15;
+  final rect = Rect.fromLTWH(x, y, s, hh);
   canvas.save();
-  canvas.clipRRect(RRect.fromRectAndRadius(rect, Radius.circular(s * 0.14)));
+  canvas.clipRRect(RRect.fromRectAndRadius(rect, Radius.circular(ref * 0.14)));
   final p = Paint();
 
   p.color = _a(g.right, alpha);
@@ -75,22 +87,22 @@ void paintBlock(Canvas canvas, double x, double y, double s, int k, {double alph
       Path()
         ..moveTo(x, y)
         ..lineTo(x + b, y + b)
-        ..lineTo(x + b, y + s - b)
-        ..lineTo(x, y + s)
+        ..lineTo(x + b, y + hh - b)
+        ..lineTo(x, y + hh)
         ..close(),
       p);
 
   p.color = _a(g.bot, alpha);
   canvas.drawPath(
       Path()
-        ..moveTo(x, y + s)
-        ..lineTo(x + b, y + s - b)
-        ..lineTo(x + s - b, y + s - b)
-        ..lineTo(x + s, y + s)
+        ..moveTo(x, y + hh)
+        ..lineTo(x + b, y + hh - b)
+        ..lineTo(x + s - b, y + hh - b)
+        ..lineTo(x + s, y + hh)
         ..close(),
       p);
 
-  final face = Rect.fromLTWH(x + b, y + b, s - 2 * b, s - 2 * b);
+  final face = Rect.fromLTWH(x + b, y + b, s - 2 * b, hh - 2 * b);
   canvas.drawRect(
     face,
     Paint()
@@ -104,27 +116,29 @@ void paintBlock(Canvas canvas, double x, double y, double s, int k, {double alph
   // Gloss
   p.color = Color.fromRGBO(255, 255, 255, 0.55 * alpha);
   canvas.drawRRect(
-      RRect.fromRectAndRadius(Rect.fromLTWH(x + b * 1.3, y + b * 1.3, s * 0.22, s * 0.09), Radius.circular(s * 0.045)), p);
+      RRect.fromRectAndRadius(Rect.fromLTWH(x + b * 1.3, y + b * 1.3, s * 0.22, hh * 0.09), Radius.circular(ref * 0.045)), p);
   p.color = Color.fromRGBO(255, 255, 255, 0.35 * alpha);
-  canvas.drawRect(Rect.fromLTWH(x + b * 1.3, y + b * 1.3 + s * 0.13, s * 0.07, s * 0.07), p);
+  canvas.drawRect(Rect.fromLTWH(x + b * 1.3, y + b * 1.3 + hh * 0.13, ref * 0.07, ref * 0.07), p);
   canvas.restore();
 
-  if (symbols && alpha >= 1 && settings.cb && k <= 7 && s >= 18) {
-    final tp = _text(P.symbol[k], s * 0.4, const Color(0x73000000));
-    tp.paint(canvas, Offset(x + (s - tp.width) / 2, y + (s - tp.height) / 2));
+  if (symbols && alpha >= 1 && settings.cb && k <= 7 && ref >= 18) {
+    final tp = _text(P.symbol[k], ref * 0.4, const Color(0x73000000));
+    tp.paint(canvas, Offset(x + (s - tp.width) / 2, y + (hh - tp.height) / 2));
   }
 }
 
 /// Time bomb (with its countdown) and lucky star blocks.
-void paintSpecial(Canvas canvas, double x, double y, double s, int k, {String label = '', double alpha = 1}) {
-  paintBlock(canvas, x, y, s, k, alpha: alpha, symbols: false);
+void paintSpecial(Canvas canvas, double x, double y, double s, int k, {double? height, String label = '', double alpha = 1}) {
+  final hh = height ?? s;
+  final ref = s < hh ? s : hh;
+  paintBlock(canvas, x, y, s, k, height: hh, alpha: alpha, symbols: false);
   if (alpha < 1) return;
   if (k == 9 && label.isNotEmpty) {
-    final tp = _text(label, s * 0.5, Colors.white, glow: P.danger);
-    tp.paint(canvas, Offset(x + (s - tp.width) / 2, y + (s - tp.height) / 2));
+    final tp = _text(label, ref * 0.5, Colors.white, glow: P.danger);
+    tp.paint(canvas, Offset(x + (s - tp.width) / 2, y + (hh - tp.height) / 2));
   } else if (k == 10) {
-    final tp = _text('★', s * 0.6, Colors.white, glow: const Color(0xCC963C00));
-    tp.paint(canvas, Offset(x + (s - tp.width) / 2, y + (s - tp.height) / 2));
+    final tp = _text('★', ref * 0.6, Colors.white, glow: const Color(0xCC963C00));
+    tp.paint(canvas, Offset(x + (s - tp.width) / 2, y + (hh - tp.height) / 2));
   }
 }
 

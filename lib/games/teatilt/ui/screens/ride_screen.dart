@@ -15,14 +15,18 @@ import '../../game/teatilt_game.dart';
 import '../../state/profile.dart';
 import '../widgets/controls.dart';
 import '../widgets/controls_picker.dart';
+import '../widgets/ornaments.dart';
+import 'astabal_screen.dart';
 import 'result_screen.dart';
 import 'ride_controls.dart';
 import 'ride_hud.dart';
+import 'shehar_screen.dart';
 
 class RideScreen extends StatefulWidget {
-  const RideScreen({super.key, required this.level});
+  const RideScreen({super.key, required this.level, this.onExitHub});
 
   final Level level;
+  final VoidCallback? onExitHub;
 
   @override
   State<RideScreen> createState() => _RideScreenState();
@@ -106,7 +110,90 @@ class _RideScreenState extends State<RideScreen> with WidgetsBindingObserver {
 
   void _restart() {
     Navigator.of(context).pushReplacement(
-      MaterialPageRoute(builder: (_) => RideScreen(level: widget.level)),
+      MaterialPageRoute(
+        builder: (_) => RideScreen(
+          level: widget.level,
+          onExitHub: widget.onExitHub,
+        ),
+      ),
+    );
+  }
+
+  void _startLevel(Level level) {
+    Navigator.of(context).pushReplacement(
+      MaterialPageRoute(
+        builder: (_) => RideScreen(
+          level: level,
+          onExitHub: widget.onExitHub,
+        ),
+      ),
+    );
+  }
+
+  Future<void> _openLevels() async {
+    final picked = await Navigator.of(context).push<Level>(
+      MaterialPageRoute(
+        builder: (ctx) => Scaffold(
+          body: JaaliBackground(
+            child: SafeArea(
+              child: Column(
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(12, 8, 16, 0),
+                    child: Row(
+                      children: [
+                        IconButton(
+                          onPressed: () => Navigator.of(ctx).pop(),
+                          icon: const Icon(Icons.arrow_back_rounded, color: Palette.ivory),
+                        ),
+                        Text('Select Order', style: AppText.title(20)),
+                      ],
+                    ),
+                  ),
+                  Expanded(
+                    child: SheharScreen(
+                      onPickLevel: (lvl) => Navigator.of(ctx).pop(lvl),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    if (picked != null && mounted) {
+      _startLevel(picked);
+    }
+  }
+
+  Future<void> _openGarage() async {
+    await Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (ctx) => Scaffold(
+          body: JaaliBackground(
+            child: SafeArea(
+              child: Column(
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(12, 8, 16, 0),
+                    child: Row(
+                      children: [
+                        IconButton(
+                          onPressed: () => Navigator.of(ctx).pop(),
+                          icon: const Icon(Icons.arrow_back_rounded, color: Palette.ivory),
+                        ),
+                        Text('Back to Ride', style: AppText.body(14, color: Palette.goldSoft, weight: 800)),
+                      ],
+                    ),
+                  ),
+                  const Expanded(child: AstabalScreen()),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
     );
   }
 
@@ -124,7 +211,10 @@ class _RideScreenState extends State<RideScreen> with WidgetsBindingObserver {
     if (!mounted) return;
     Navigator.of(context).pushReplacement(PageRouteBuilder(
       transitionDuration: const Duration(milliseconds: 400),
-      pageBuilder: (_, __, ___) => ResultScreen(outcome: outcome),
+      pageBuilder: (_, __, ___) => ResultScreen(
+        outcome: outcome,
+        onExitHub: widget.onExitHub,
+      ),
       transitionsBuilder: (_, a, __, child) => FadeTransition(opacity: a, child: child),
     ));
   }
@@ -173,6 +263,8 @@ class _RideScreenState extends State<RideScreen> with WidgetsBindingObserver {
             if (_paused)
               _PauseMenu(
                 onResume: _resume,
+                onLevels: _openLevels,
+                onGarage: _openGarage,
                 onControls: () async {
                   await showControlsSheet(context);
                   _input.release();
@@ -183,6 +275,14 @@ class _RideScreenState extends State<RideScreen> with WidgetsBindingObserver {
                 onQuit: () {
                   setState(() => _paused = false);
                   _game.quit();
+                },
+                onExitHub: () {
+                  SoundBoard.instance.stopEngine();
+                  if (widget.onExitHub != null) {
+                    widget.onExitHub!();
+                  } else {
+                    Navigator.of(context).pop();
+                  }
                 },
               ),
           ],
@@ -236,12 +336,23 @@ class _Countdown extends StatelessWidget {
 }
 
 class _PauseMenu extends StatelessWidget {
-  const _PauseMenu({required this.onResume, required this.onControls, required this.onRestart, required this.onQuit});
+  const _PauseMenu({
+    required this.onResume,
+    required this.onLevels,
+    required this.onGarage,
+    required this.onControls,
+    required this.onRestart,
+    required this.onQuit,
+    required this.onExitHub,
+  });
 
   final VoidCallback onResume;
+  final VoidCallback onLevels;
+  final VoidCallback onGarage;
   final VoidCallback onControls;
   final VoidCallback onRestart;
   final VoidCallback onQuit;
+  final VoidCallback onExitHub;
 
   @override
   Widget build(BuildContext context) {
@@ -266,16 +377,48 @@ class _PauseMenu extends StatelessWidget {
                 const SizedBox(height: 22),
                 ShahiButton(label: 'Resume', onPressed: onResume),
                 const SizedBox(height: 10),
+                Row(
+                  children: [
+                    Expanded(
+                      child: ShahiButton(
+                        label: 'Levels',
+                        icon: Icons.map_outlined,
+                        filled: false,
+                        height: 48,
+                        onPressed: onLevels,
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: ShahiButton(
+                        label: 'Garage',
+                        icon: Icons.two_wheeler_outlined,
+                        filled: false,
+                        height: 48,
+                        onPressed: onGarage,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 10),
                 ShahiButton(
                     label: 'Controls',
                     icon: Icons.sports_esports_outlined,
                     filled: false,
-                    height: 50,
+                    height: 48,
                     onPressed: onControls),
                 const SizedBox(height: 10),
-                ShahiButton(label: 'Restart order', filled: false, height: 50, onPressed: onRestart),
+                ShahiButton(label: 'Restart order', filled: false, height: 48, onPressed: onRestart),
                 const SizedBox(height: 10),
-                ShahiButton(label: 'Cancel delivery', filled: false, height: 50, onPressed: onQuit),
+                ShahiButton(label: 'Cancel delivery', filled: false, height: 48, onPressed: onQuit),
+                const SizedBox(height: 10),
+                ShahiButton(
+                  label: 'Back to Hub',
+                  icon: Icons.arrow_back_rounded,
+                  filled: false,
+                  height: 48,
+                  onPressed: onExitHub,
+                ),
               ],
             ),
           ),

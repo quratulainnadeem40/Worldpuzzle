@@ -10,8 +10,9 @@ import 'core/sprites.dart';
 import 'core/storage/save_store.dart';
 import 'core/theme/app_theme.dart';
 import 'core/theme/palette.dart';
+import 'data/cities.dart';
 import 'state/profile.dart';
-import 'ui/screens/shell.dart';
+import 'ui/screens/ride_screen.dart';
 
 class TeaTiltEntryScreen extends StatefulWidget {
   const TeaTiltEntryScreen({super.key, this.initialProfile});
@@ -25,7 +26,6 @@ class TeaTiltEntryScreen extends StatefulWidget {
 
 class _TeaTiltEntryScreenState extends State<TeaTiltEntryScreen> {
   final GlobalKey<NavigatorState> _navKey = GlobalKey<NavigatorState>();
-  final GlobalKey<ShellState> _shellKey = GlobalKey<ShellState>();
   Profile? _profile;
 
   @override
@@ -97,17 +97,16 @@ class _TeaTiltEntryScreenState extends State<TeaTiltEntryScreen> {
                       nav.pop();
                       return;
                     }
-                    if (_shellKey.currentState?.handleTabBack() ?? false) {
-                      return;
-                    }
                     _exitToHub();
                   },
                   child: HeroControllerScope.none(
                     child: Navigator(
                       key: _navKey,
                       onGenerateRoute: (_) => MaterialPageRoute<void>(
-                        builder: (_) => Shell(
-                          key: _shellKey,
+                        builder: (_) => RideScreen(
+                          level: profile.tutorialDone
+                              ? profile.nextLevel
+                              : Cities.tutorial,
                           onExitHub: _exitToHub,
                         ),
                       ),

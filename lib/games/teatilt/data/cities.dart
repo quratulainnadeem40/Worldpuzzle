@@ -100,6 +100,7 @@ class Level {
     this.global = 0,
     this.royal = false,
     this.tutorial = false,
+    this.endless = false,
   });
 
   final String cityId;
@@ -135,7 +136,10 @@ class Level {
   /// The guided first ride. Never fails and earns no stars.
   final bool tutorial;
 
-  String get id => '$cityId-$number';
+  /// Endless procedural stage beyond the 84 campaign orders.
+  final bool endless;
+
+  String get id => endless ? 'endless-$global' : '$cityId-$number';
 
   /// The ride only ends early when the cups are as good as empty.
   double get passMark => tutorial ? 0 : 0.02;
@@ -448,11 +452,61 @@ abstract final class Cities {
 
   static Level level(String levelId) {
     final parts = levelId.split('-');
+    if (parts.first == 'endless') {
+      return levelForGlobal(int.parse(parts.last));
+    }
     final city = byId(parts.first);
     return city.levels[int.parse(parts.last) - 1];
   }
 
   static Iterable<Level> get allLevels => all.expand((c) => c.levels);
+
+  /// Returns campaign level 1..84 or an endless progressive level for 85+.
+  /// Complexity and difficulty keep climbing as [globalNumber] increases.
+  static Level levelForGlobal(int globalNumber) {
+    if (globalNumber <= 0) return tutorial;
+    final campaign = allLevels.toList();
+    if (globalNumber <= campaign.length) {
+      return campaign[globalNumber - 1];
+    }
+
+    final extra = globalNumber - campaign.length;
+    final cycleCity = all[(extra - 1) % all.length];
+    const hardWeathers = [
+      Weather.rainy,
+      Weather.foggy,
+      Weather.windy,
+      Weather.night,
+      Weather.sunny,
+    ];
+    final weather = hardWeathers[(globalNumber * 3 + extra) % hardWeathers.length];
+    final royal = extra % 5 == 0;
+    const cups = [Cups.glass, Cups.karak, Cups.matka, Cups.normal];
+    final cup = royal ? Cups.ceramic : cups[globalNumber % cups.length];
+
+    return Level(
+      cityId: cycleCity.id,
+      number: globalNumber,
+      title: 'Endless #$extra · ${cycleCity.name}',
+      global: globalNumber,
+      length: min(3400, 2240 + extra * 35).toDouble(),
+      weather: weather,
+      cup: cup,
+      cupCount: min(6, 4 + extra ~/ 12),
+      traffic: min(140, 66 + extra * 2),
+      signals: min(18, 9 + extra ~/ 5),
+      breakers: min(24, 10 + extra ~/ 3),
+      potholes: min(26, 8 + extra ~/ 3),
+      mud: min(14, 7 + extra ~/ 6),
+      crossings: min(18, 8 + extra ~/ 5),
+      works: min(12, 5 + extra ~/ 7),
+      oncoming: true,
+      cutIns: true,
+      reward: ((80 + globalNumber * 12) * (royal ? 2.5 : 1)).round(),
+      royal: royal,
+      endless: true,
+    );
+  }
 
   /// Ustad ki Class: the road is built step by step by the tutorial itself.
   static const tutorial = Level(

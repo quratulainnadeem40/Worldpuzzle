@@ -4,8 +4,8 @@ import 'package:flutter/material.dart';
 import 'package:world_puzzle/service/audio_manager.dart';
 import 'package:world_puzzle/widgets/cosmic_ui.dart';
 
-import 'screens/home_screen.dart';
-import 'services/music.dart';
+import 'game/modes.dart';
+import 'screens/game_screen.dart';
 import 'services/storage.dart';
 import 'theme.dart';
 
@@ -16,36 +16,21 @@ class BlockBlastEntryScreen extends StatefulWidget {
   State<BlockBlastEntryScreen> createState() => _BlockBlastEntryScreenState();
 }
 
-class _BlockBlastEntryScreenState extends State<BlockBlastEntryScreen>
-    with WidgetsBindingObserver {
+class _BlockBlastEntryScreenState extends State<BlockBlastEntryScreen> {
   bool _ready = false;
 
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addObserver(this);
     _init();
   }
 
   Future<void> _init() async {
     unawaited(AudioManager.instance.stopMusic());
     await Store.init();
-    Music.setAppVisible(true);
     if (mounted) {
       setState(() => _ready = true);
     }
-  }
-
-  @override
-  void didChangeAppLifecycleState(AppLifecycleState state) {
-    Music.setAppVisible(state == AppLifecycleState.resumed);
-  }
-
-  @override
-  void dispose() {
-    WidgetsBinding.instance.removeObserver(this);
-    unawaited(Music.setAppVisible(false));
-    super.dispose();
   }
 
   @override
@@ -71,7 +56,7 @@ class _BlockBlastEntryScreenState extends State<BlockBlastEntryScreen>
     return Theme(
       data: theme,
       child: _ready
-          ? const HomeScreen()
+          ? GameScreen(resume: Store.save != null, mode: GameMode.classic)
           : const Scaffold(
               body: CosmicBackground(
                 child: Center(

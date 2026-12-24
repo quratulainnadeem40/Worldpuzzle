@@ -8,29 +8,74 @@ import '../../data/delivery_result.dart';
 import '../../state/profile.dart';
 import '../widgets/controls.dart';
 import '../widgets/ornaments.dart';
-import 'order_sheet.dart';
 import 'ride_screen.dart';
+import 'shehar_screen.dart';
 
 class ResultScreen extends StatelessWidget {
-  const ResultScreen({super.key, required this.outcome});
+  const ResultScreen({super.key, required this.outcome, this.onExitHub});
 
   final RideOutcome outcome;
+  final VoidCallback? onExitHub;
 
   DeliveryResult get r => outcome.result;
 
-  Level? _nextLevel() {
-    final city = Cities.byId(r.level.cityId);
-    if (r.level.number < city.levels.length) return city.levels[r.level.number];
-    final i = Cities.all.indexOf(city);
-    return i + 1 < Cities.all.length ? Cities.all[i + 1].levels.first : null;
+  Level _nextLevel() => Cities.levelForGlobal(r.level.global + 1);
+
+  void _exitHub(BuildContext context) {
+    if (onExitHub != null) {
+      onExitHub!();
+    } else {
+      Navigator.of(context).pop();
+    }
+  }
+
+  Future<void> _openLevels(BuildContext context) async {
+    final picked = await Navigator.of(context).push<Level>(
+      MaterialPageRoute(
+        builder: (ctx) => Scaffold(
+          body: JaaliBackground(
+            child: SafeArea(
+              child: Column(
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(12, 8, 16, 0),
+                    child: Row(
+                      children: [
+                        IconButton(
+                          onPressed: () => Navigator.of(ctx).pop(),
+                          icon: const Icon(Icons.arrow_back_rounded, color: Palette.ivory),
+                        ),
+                        Text('Select Order', style: AppText.title(20)),
+                      ],
+                    ),
+                  ),
+                  Expanded(
+                    child: SheharScreen(
+                      onPickLevel: (lvl) => Navigator.of(ctx).pop(lvl),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    if (picked != null && context.mounted) {
+      Navigator.of(context).pushReplacement(
+        MaterialPageRoute(
+          builder: (_) => RideScreen(level: picked, onExitHub: onExitHub),
+        ),
+      );
+    }
   }
 
   @override
   Widget build(BuildContext context) {
     final profile = context.watch<Profile>();
     final next = _nextLevel();
-    final canGoNext = r.passed && next != null && profile.isLevelUnlocked(next);
-    if (r.level.tutorial) return _TutorialDone(outcome: outcome);
+    final canGoNext = r.passed && profile.isLevelUnlocked(next);
+    if (r.level.tutorial) return _TutorialDone(outcome: outcome, onExitHub: onExitHub);
     final cancelled = r.reason == EndReason.quit;
     final headline = switch (r.grade) {
       _ when cancelled => 'Cancelled by rider',
@@ -87,16 +132,20 @@ class ResultScreen extends StatelessWidget {
                 ShahiButton(
                   label: 'Next order',
                   onPressed: () {
-                    final navigator = Navigator.of(context);
-                    navigator.pop();
-                    showOrderSheet(navigator.context, next);
+                    Navigator.of(context).pushReplacement(
+                      MaterialPageRoute(
+                        builder: (_) => RideScreen(level: next, onExitHub: onExitHub),
+                      ),
+                    );
                   },
                 ),
               if (!r.passed)
                 ShahiButton(
                   label: 'Try again',
                   onPressed: () => Navigator.of(context).pushReplacement(
-                    MaterialPageRoute(builder: (_) => RideScreen(level: r.level)),
+                    MaterialPageRoute(
+                      builder: (_) => RideScreen(level: r.level, onExitHub: onExitHub),
+                    ),
                   ),
                 ),
               const SizedBox(height: 10),
@@ -109,7 +158,9 @@ class ResultScreen extends StatelessWidget {
                         filled: false,
                         height: 50,
                         onPressed: () => Navigator.of(context).pushReplacement(
-                          MaterialPageRoute(builder: (_) => RideScreen(level: r.level)),
+                          MaterialPageRoute(
+                            builder: (_) => RideScreen(level: r.level, onExitHub: onExitHub),
+                          ),
                         ),
                       ),
                     ),
@@ -117,10 +168,19 @@ class ResultScreen extends StatelessWidget {
                   ],
                   Expanded(
                     child: ShahiButton(
-                      label: 'Home',
+                      label: 'Levels',
                       filled: false,
                       height: 50,
-                      onPressed: () => Navigator.of(context).pop(),
+                      onPressed: () => _openLevels(context),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: ShahiButton(
+                      label: 'Hub',
+                      filled: false,
+                      height: 50,
+                      onPressed: () => _exitHub(context),
                     ),
                   ),
                 ],
@@ -265,8 +325,9 @@ class _Banner extends StatelessWidget {
 }
 
 class _TutorialDone extends StatelessWidget {
-  const _TutorialDone({required this.outcome});
+  const _TutorialDone({required this.outcome, this.onExitHub});
   final RideOutcome outcome;
+  final VoidCallback? onExitHub;
 
   @override
   Widget build(BuildContext context) {
@@ -304,13 +365,29 @@ class _TutorialDone extends StatelessWidget {
                   ShahiButton(
                     label: 'Take the first order',
                     onPressed: () {
-                      final navigator = Navigator.of(context);
-                      navigator.pop();
-                      showOrderSheet(navigator.context, profile.nextLevel);
+                      Navigator.of(context).pushReplacement(
+                        MaterialPageRoute(
+                          builder: (_) => RideScreen(
+                            level: profile.nextLevel,
+                            onExitHub: onExitHub,
+                          ),
+                        ),
+                      );
                     },
                   ),
                   const SizedBox(height: 10),
-                  ShahiButton(label: 'Home', filled: false, height: 50, onPressed: () => Navigator.of(context).pop()),
+                  ShahiButton(
+                    label: 'Back to Hub',
+                    filled: false,
+                    height: 50,
+                    onPressed: () {
+                      if (onExitHub != null) {
+                        onExitHub!();
+                      } else {
+                        Navigator.of(context).pop();
+                      }
+                    },
+                  ),
                 ],
               ),
             ),

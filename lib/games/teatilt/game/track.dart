@@ -71,27 +71,31 @@ class Track {
     var lastUTurnSide = 0;
     var sinceUTurn = 1e9;
 
+    final extra = max(0, g - 84);
+    final minUTurnGap = max(230.0, 400.0 - extra * 4.0);
+    final minStraight = max(24.0, 40.0 - extra / 4.0);
+
     while (s < finishStraight) {
       final room = finishStraight - s;
       final roll = rng.nextDouble();
       final side = rng.nextBool() ? 1.0 : -1.0;
 
-      if (g >= 5 && roll < 0.16 && sinceUTurn > 400 && room > 120) {
+      if (g >= 5 && roll < min(0.28, 0.16 + extra * 0.002) && sinceUTurn > minUTurnGap && room > 120) {
         // U-turn: a tight hairpin, alternating sides so the road snakes
         // rather than spiralling back onto itself.
         final dir = lastUTurnSide == 0 ? side : -lastUTurnSide.toDouble();
-        const radius = 13.0;
+        final radius = max(11.0, 13.0 - extra * 0.03);
         add(pi * radius, dir / radius);
         lastUTurnSide = dir.toInt();
         sinceUTurn = 0;
-      } else if (g >= 3 && roll < 0.45 && room > 60) {
+      } else if (g >= 3 && roll < min(0.56, 0.45 + extra * 0.002) && room > 60) {
         // A proper turn, like taking a corner at a chowk.
-        final radius = 22 + rng.nextDouble() * 14;
+        final radius = max(17.0, 22 - extra * 0.08) + rng.nextDouble() * 12;
         final angle = (60 + rng.nextDouble() * 30) * pi / 180;
         add(angle * radius, side / radius);
       } else if (roll < 0.8 && room > 70) {
         // An S-bend: a gentle curve one way and then back.
-        final radius = 45 + rng.nextDouble() * 35;
+        final radius = max(32.0, 45 - extra * 0.18) + rng.nextDouble() * 30;
         final angle = (20 + rng.nextDouble() * 25) * pi / 180;
         add(angle * radius, side / radius);
         add(8 + rng.nextDouble() * 12, 0);
@@ -101,7 +105,7 @@ class Track {
         final angle = (25 + rng.nextDouble() * 35) * pi / 180;
         add(angle * radius, side / radius);
       }
-      final straight = 40 + rng.nextDouble() * 70;
+      final straight = minStraight + rng.nextDouble() * 60;
       add(straight, 0);
       sinceUTurn += pieces[pieces.length - 2].length + straight;
     }
