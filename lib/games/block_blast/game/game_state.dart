@@ -11,8 +11,8 @@ import 'progress.dart';
 import 'seeded_random.dart';
 import 'shapes.dart';
 
-/// Grid side length (10x10 gives extra room so pieces fit easily with low complexity).
-const int kGridSize = 10;
+/// Grid side length (8x8 with maximized cell sizing and low-complexity 1-4 block shapes).
+const int kGridSize = 8;
 const int kGridCells = kGridSize * kGridSize;
 
 int basePoints(int lines) {

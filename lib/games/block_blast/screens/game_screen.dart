@@ -88,14 +88,14 @@ class _Scene {
   Offset cellXY(int i) => Offset(boardX + pad + (i % kGridSize) * step, pad + (i ~/ kGridSize) * step);
 
   void layout(double width, double freeHeight) {
-    bs = max(220.0, min(width, (freeHeight - 12) / 1.34)).floorToDouble();
+    bs = max(220.0, min(width, (freeHeight - 10) / 1.30)).floorToDouble();
     w = max(width, bs);
-    pad = (bs * 0.028).roundToDouble();
-    gap = max(2.0, (bs * 0.006).roundToDouble());
+    pad = max(5.0, (bs * 0.016).roundToDouble());
+    gap = max(2.0, (bs * 0.005).roundToDouble());
     cs = (bs - pad * 2 - gap * (kGridSize - 1)) / kGridSize;
-    tc = (cs * 0.66).floorToDouble();
+    tc = (cs * 0.68).floorToDouble();
     trayY = bs + 12;
-    trayH = min(170.0, max(100.0, bs * 0.34)).roundToDouble();
+    trayH = min(176.0, max(104.0, bs * 0.34)).roundToDouble();
     boardX = (w - bs) / 2;
     // Three pieces, all the same size.
     const g = 8.0;
@@ -817,16 +817,16 @@ class _GameScreenState extends State<GameScreen> with SingleTickerProviderStateM
       body: GameBackground(
         child: SafeArea(
           child: LayoutBuilder(builder: (context, cons) {
-            final width = min(cons.maxWidth - 16, 464.0);
-            final free = cons.maxHeight - 14 - 48 - 80 - 16 - 86;
+            final width = min(cons.maxWidth - 6, 480.0);
+            final free = cons.maxHeight - 14 - 48 - 76 - 16 - 86;
             sc.layout(width, free);
             // If the screen is too short, the whole game shrinks to fit instead of overflowing.
             final avail = cons.maxHeight - 14;
-            final needed = 48 + 80 + 16 + sc.height + 86 + 8;
-            final colW = min(cons.maxWidth, 480.0) - 16;
+            final needed = 48 + 76 + 16 + sc.height + 86 + 8;
+            final colW = min(cons.maxWidth, 486.0) - 6;
             return Stack(children: [
               Padding(
-                padding: const EdgeInsets.fromLTRB(8, 6, 8, 8),
+                padding: const EdgeInsets.fromLTRB(3, 6, 3, 8),
                 child: Center(
                   child: FittedBox(
                     fit: BoxFit.scaleDown,

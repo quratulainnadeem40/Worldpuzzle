@@ -14,7 +14,7 @@ class Shape {
   int get size => cells.length;
 }
 
-/// Base shapes aur un ka wazan (simple 1-4 cell shapes keep complexity low on 10x10).
+/// Base shapes aur un ka wazan (simple 1-4 cell shapes keep complexity low on 8x8).
 const List<(List<List<int>>, double)> _base = [
   ([[0, 0]], 3.5), // 1 block
   ([[0, 0], [0, 1]], 4.5), // 2 line
