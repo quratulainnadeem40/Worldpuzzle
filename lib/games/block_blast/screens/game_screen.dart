@@ -7,7 +7,6 @@ import 'package:flutter/scheduler.dart';
 
 import '../game/game_state.dart';
 import '../game/modes.dart';
-import '../game/progress.dart';
 import '../services/ads.dart';
 import '../game/shapes.dart';
 import '../services/feedback.dart';
@@ -88,14 +87,14 @@ class _Scene {
   Offset cellXY(int i) => Offset(boardX + pad + (i % kGridSize) * step, pad + (i ~/ kGridSize) * step);
 
   void layout(double width, double freeHeight) {
-    bs = max(220.0, min(width, (freeHeight - 10) / 1.30)).floorToDouble();
+    bs = max(220.0, min(width, (freeHeight - 10) / 1.28)).floorToDouble();
     w = max(width, bs);
-    pad = max(5.0, (bs * 0.016).roundToDouble());
-    gap = max(2.0, (bs * 0.005).roundToDouble());
+    pad = 5.0;
+    gap = 1.8;
     cs = (bs - pad * 2 - gap * (kGridSize - 1)) / kGridSize;
-    tc = (cs * 0.68).floorToDouble();
+    tc = (cs * 0.72).floorToDouble();
     trayY = bs + 12;
-    trayH = min(176.0, max(104.0, bs * 0.34)).roundToDouble();
+    trayH = min(180.0, max(106.0, bs * 0.34)).roundToDouble();
     boardX = (w - bs) / 2;
     // Three pieces, all the same size.
     const g = 8.0;
@@ -156,19 +155,19 @@ class _GamePainter extends CustomPainter {
 
   void _board(Canvas c, double t) {
     final x = s.boardX, bs = s.bs, pad = s.pad, cs = s.cs;
-    final outer = _rr(x, 0, bs, bs, pad * 1.6);
-    // drop shadow
-    c.drawRRect(outer.shift(const Offset(0, 10)), Paint()
-      ..color = const Color(0x99000000)
-      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 14));
-    // raised frame
+    final outer = _rr(x, 0, bs, bs, 10);
+    // crisp drop shadow
+    c.drawRRect(outer.shift(const Offset(0, 6)), Paint()
+      ..color = const Color(0x66000000)
+      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 10));
+    // dark navy outer frame matching Hungry Studio Block Blast
     c.drawRRect(
         outer,
         Paint()
           ..shader = LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [P.frameTop, P.frameBottom])
               .createShader(outer.outerRect));
-    // sunken well
-    final inner = _rr(x + pad * 0.55, pad * 0.55, bs - pad * 1.1, bs - pad * 1.1, pad * 1.1);
+    // sunken grid well
+    final inner = _rr(x + pad * 0.55, pad * 0.55, bs - pad * 1.1, bs - pad * 1.1, 8);
     c.drawRRect(
         inner,
         Paint()
@@ -178,27 +177,28 @@ class _GamePainter extends CustomPainter {
     if (s.danger) {
       final a = 0.45 + 0.35 * sin(t / 180);
       c.drawRRect(
-          _rr(x + 2, 2, bs - 4, bs - 4, pad * 1.5),
+          _rr(x + 2, 2, bs - 4, bs - 4, 10),
           Paint()
             ..style = PaintingStyle.stroke
-            ..strokeWidth = 4
+            ..strokeWidth = 3.5
             ..color = P.danger.withAlpha((a * 255).round())
-            ..maskFilter = const MaskFilter.blur(BlurStyle.solid, 6));
+            ..maskFilter = const MaskFilter.blur(BlurStyle.solid, 5));
     }
 
     // sockets
     final sockPaint = Paint();
+    final r = cs * 0.08;
     for (var i = 0; i < kGridCells; i++) {
       final p = s.cellXY(i);
       final gold = st.goldR != null && i ~/ kGridSize == st.goldR;
-      sockPaint.color = gold ? const Color(0x38FFD43B) : const Color(0x0BFFFFFF);
-      c.drawRRect(_rr(p.dx, p.dy, cs, cs, cs * 0.14), sockPaint);
-      sockPaint.color = const Color(0x40000000);
-      c.drawRRect(_rr(p.dx, p.dy + cs * 0.82, cs, cs * 0.18, cs * 0.08), sockPaint);
+      sockPaint.color = gold ? const Color(0x38FFD43B) : const Color(0x16000000);
+      c.drawRRect(_rr(p.dx, p.dy, cs, cs, r), sockPaint);
+      sockPaint.color = gold ? const Color(0x28FFD43B) : const Color(0x12FFFFFF);
+      c.drawRRect(_rr(p.dx + 0.8, p.dy + 0.8, cs - 1.6, cs - 1.6, r), sockPaint);
       if (gold) {
         final a = 0.6 + 0.4 * sin(t / 200 + i);
         c.drawRRect(
-            _rr(p.dx + 1, p.dy + 1, cs - 2, cs - 2, cs * 0.14),
+            _rr(p.dx + 1, p.dy + 1, cs - 2, cs - 2, r),
             Paint()
               ..style = PaintingStyle.stroke
               ..strokeWidth = 2
@@ -817,16 +817,16 @@ class _GameScreenState extends State<GameScreen> with SingleTickerProviderStateM
       body: GameBackground(
         child: SafeArea(
           child: LayoutBuilder(builder: (context, cons) {
-            final width = min(cons.maxWidth - 6, 480.0);
-            final free = cons.maxHeight - 14 - 48 - 76 - 16 - 86;
+            final width = min(cons.maxWidth - 4, 490.0);
+            final free = cons.maxHeight - 10 - 42 - 64 - 12 - 50;
             sc.layout(width, free);
             // If the screen is too short, the whole game shrinks to fit instead of overflowing.
-            final avail = cons.maxHeight - 14;
-            final needed = 48 + 76 + 16 + sc.height + 86 + 8;
-            final colW = min(cons.maxWidth, 486.0) - 6;
+            final avail = cons.maxHeight - 10;
+            final needed = 42 + 64 + 12 + sc.height + 50 + 6;
+            final colW = min(cons.maxWidth, 494.0) - 4;
             return Stack(children: [
               Padding(
-                padding: const EdgeInsets.fromLTRB(3, 6, 3, 8),
+                padding: const EdgeInsets.fromLTRB(2, 4, 2, 6),
                 child: Center(
                   child: FittedBox(
                     fit: BoxFit.scaleDown,
@@ -1077,47 +1077,59 @@ class _GameScreenState extends State<GameScreen> with SingleTickerProviderStateM
 
   Widget _hud() {
     final best = max(bestFor(st.mode), st.score);
-    final label = st.mode == GameMode.classic ? 'Best ' : '${kModes[st.mode]!.title} best ';
+    final label = st.mode == GameMode.classic ? 'Best ' : '${kModes[st.mode]!.title} ';
     return SizedBox(
-      height: 48,
-      child: Row(children: [
-        RoundIconButton(icon: Icons.pause_rounded, size: 42, tooltip: 'Pause', onTap: () => setState(() => showPause = true)),
-        Expanded(
-          child: GestureDetector(
+      height: 42,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 6),
+        child: Row(children: [
+          RoundIconButton(icon: Icons.arrow_back_rounded, size: 36, tooltip: 'Back to Hub', onTap: _home),
+          const SizedBox(width: 8),
+          GestureDetector(
             onTap: _openModesSheet,
             behavior: HitTestBehavior.opaque,
-            child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+            child: Row(mainAxisSize: MainAxisSize.min, children: [
               const GameIcon('crown', size: 22),
               const SizedBox(width: 5),
-              Flexible(child: Text(label, overflow: TextOverflow.ellipsis, style: nun(14, color: P.soft))),
-              Text(fmt(best), style: nun(14)),
+              Text(label, style: nun(13, color: P.soft)),
+              Text(fmt(best), style: nun(15)),
             ]),
           ),
-        ),
-        StatPill(icon: 'coin', text: fmt(st.coins)),
-        const SizedBox(width: 6),
-        StatPill(icon: 'flame', text: '${Streak.count}'),
-      ]),
+          const Spacer(),
+          Container(
+            height: 32,
+            padding: const EdgeInsets.symmetric(horizontal: 10),
+            decoration: BoxDecoration(color: P.dim, borderRadius: BorderRadius.circular(16)),
+            child: Row(mainAxisSize: MainAxisSize.min, children: [
+              const GameIcon('coin', size: 18),
+              const SizedBox(width: 4),
+              Text(fmt(st.coins), style: nun(13)),
+            ]),
+          ),
+          const SizedBox(width: 8),
+          RoundIconButton(icon: Icons.settings_rounded, size: 36, tooltip: 'Settings & Pause', onTap: () => setState(() => showPause = true)),
+        ]),
+      ),
     );
   }
 
   Widget _scoreBox() {
     return SizedBox(
-      height: 80,
+      height: 64,
       child: Column(children: [
         SizedBox(
-          height: 56,
+          height: 44,
           child: Center(
             child: TweenAnimationBuilder<double>(
               tween: Tween(end: st.score.toDouble()),
               duration: const Duration(milliseconds: 450),
               curve: Curves.easeOutCubic,
-              builder: (_, v, __) => FittedBox(fit: BoxFit.scaleDown, child: Text3D(fmt(v.round()), size: 50)),
+              builder: (_, v, __) => FittedBox(fit: BoxFit.scaleDown, child: Text3D(fmt(v.round()), size: 46)),
             ),
           ),
         ),
         SizedBox(
-          height: 24,
+          height: 20,
           child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
             if (st.mode == GameMode.rush) ...[_timerPill(), const SizedBox(width: 8)],
             AnimatedSwitcher(
@@ -1240,22 +1252,58 @@ class _GameScreenState extends State<GameScreen> with SingleTickerProviderStateM
   }
 
   Widget _powers() {
-    final row = Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-      PowerOrb(icon: 'undo', label: 'Undo', count: st.countOf('undo'), off: st.hist.isEmpty, onTap: () => st.doUndo()),
-      PowerOrb(
-        icon: 'bomb',
-        label: 'Bomb',
-        count: st.countOf('bomb'),
-        armed: st.bombMode,
+    Widget chip(String icon, String label, int count, VoidCallback onTap, {bool off = false, bool armed = false}) {
+      return GestureDetector(
         onTap: () {
-          sc.sel = null;
-          st.toggleBombMode();
+          Fb.light();
+          onTap();
         },
+        child: Container(
+          height: 40,
+          padding: const EdgeInsets.symmetric(horizontal: 11),
+          decoration: BoxDecoration(
+            color: armed ? const Color(0xCCFF4D6D) : const Color(0x550D133B),
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(color: armed ? P.danger : const Color(0x28FFFFFF), width: 1.2),
+          ),
+          child: Row(mainAxisSize: MainAxisSize.min, children: [
+            Opacity(opacity: off ? 0.4 : 1, child: GameIcon(icon, size: 20)),
+            const SizedBox(width: 5),
+            Text(label, style: nun(12, color: off ? const Color(0x70FFFFFF) : Colors.white)),
+            if (count > 0) ...[
+              const SizedBox(width: 5),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFFFD43B),
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Text('$count', style: nun(11, color: P.goldInk)),
+              ),
+            ],
+          ]),
+        ),
+      );
+    }
+
+    return SizedBox(
+      height: 50,
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+          chip('undo', 'Undo', st.countOf('undo'), () => st.doUndo(), off: st.hist.isEmpty),
+          const SizedBox(width: 8),
+          chip('bomb', 'Bomb', st.countOf('bomb'), () {
+            sc.sel = null;
+            st.toggleBombMode();
+          }, armed: st.bombMode),
+          const SizedBox(width: 8),
+          chip('shuffle', 'Shuffle', st.countOf('shuf'), () => st.shuffle()),
+          const SizedBox(width: 8),
+          chip('bulb', 'Hint', st.countOf('hint'), _hint),
+        ]),
       ),
-      PowerOrb(icon: 'shuffle', label: 'Shuffle', count: st.countOf('shuf'), onTap: () => st.shuffle()),
-      PowerOrb(icon: 'bulb', label: 'Hint', count: st.countOf('hint'), onTap: _hint),
-    ]);
-    return SizedBox(height: 86, child: FittedBox(fit: BoxFit.scaleDown, child: row));
+    );
   }
 
   // ---------------- popups ----------------

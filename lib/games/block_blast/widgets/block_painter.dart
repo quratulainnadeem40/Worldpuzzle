@@ -63,10 +63,10 @@ void paintBlock(
   final hh = height ?? s;
   final ref = s < hh ? s : hh;
   final g = gems[k]!;
-  final b = ref * 0.15;
+  final b = ref * 0.14;
   final rect = Rect.fromLTWH(x, y, s, hh);
   canvas.save();
-  canvas.clipRRect(RRect.fromRectAndRadius(rect, Radius.circular(ref * 0.14)));
+  canvas.clipRRect(RRect.fromRectAndRadius(rect, Radius.circular(ref * 0.08)));
   final p = Paint();
 
   p.color = _a(g.right, alpha);
@@ -113,12 +113,12 @@ void paintBlock(
       ).createShader(face),
   );
 
-  // Gloss
-  p.color = Color.fromRGBO(255, 255, 255, 0.55 * alpha);
+  // Crisp corner facet highlight (Block Blast faceted jewel look)
+  p.color = Color.fromRGBO(255, 255, 255, 0.34 * alpha);
   canvas.drawRRect(
-      RRect.fromRectAndRadius(Rect.fromLTWH(x + b * 1.3, y + b * 1.3, s * 0.22, hh * 0.09), Radius.circular(ref * 0.045)), p);
-  p.color = Color.fromRGBO(255, 255, 255, 0.35 * alpha);
-  canvas.drawRect(Rect.fromLTWH(x + b * 1.3, y + b * 1.3 + hh * 0.13, ref * 0.07, ref * 0.07), p);
+      RRect.fromRectAndRadius(Rect.fromLTWH(x + b * 1.25, y + b * 1.25, (s - 2 * b) * 0.36, hh * 0.07), Radius.circular(ref * 0.03)), p);
+  p.color = Color.fromRGBO(255, 255, 255, 0.14 * alpha);
+  canvas.drawRect(Rect.fromLTWH(x + b * 1.25, y + b * 1.25, ref * 0.08, (hh - 2 * b) * 0.34), p);
   canvas.restore();
 
   if (symbols && alpha >= 1 && settings.cb && k <= 7 && ref >= 18) {
